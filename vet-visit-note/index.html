@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Last Vet Visit Note Template | PawConnect</title>
-<meta name="description" content="Copy a free template for your pet's last vet visit. Keep the visit recap, reports, follow-up instructions and next appointment together.">
+<title>Free Pet Vet Visit Notes Template | PawConnect</title>
+<meta name="description" content="A free, copyable vet-visit notes template for cats and dogs, with a filled example and a real PawAI demo.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Last vet visit note template">
-<meta property="og:description" content="A free note to copy after your pet’s vet visit.">
+<meta property="og:title" content="Free Pet Vet Visit Notes Template | PawConnect">
+<meta property="og:description" content="A free, copyable vet-visit notes template for cats and dogs, with a filled example and a real PawAI demo.">
+<meta property="og:image" content="https://pawconnectsocial.com/assets/vet-note/pet-by-window.jpg">
 <link rel="canonical" href="https://pawconnectsocial.com/vet-visit-note/">
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/vet-visit-note/">
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/vet-visit-note/">
 <link rel="icon" href="/assets/logo-primary.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site.css?v=6">
-<link rel="stylesheet" href="/assets/vet-visit-note.css">
+<link rel="stylesheet" href="/assets/vet-visit-note.css?v=2">
 <script src="/assets/vet-visit-note.js" defer></script>
 </head>
 <body>
@@ -22,39 +23,71 @@
   <a class="brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
   <a class="note-language" href="/zh/vet-visit-note/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a>
 </header>
-<main id="main" class="note-main wrap">
-  <section class="note-hero" aria-labelledby="note-title">
-    <div>
-      <h1 id="note-title">What did the vet say last time?</h1>
-      <p class="lead">Keep one note after each visit. Copy this free template into Notes or share it with someone who helps care for your pet.</p>
+<main id="main">
+  <section class="note-hero wrap" aria-labelledby="note-title">
+    <div class="note-intro">
+      <p class="eyebrow">A free resource for pet owners</p>
+      <h1 id="note-title">What did the vet<br>say last time?</h1>
+      <p class="lead">The report is in your email. The follow-up is in a text. Put the details you’ll need next time into one note.</p>
+      <a class="btn note-hero-button" href="#template">Get the free template</a>
     </div>
-    <div class="note-card">
-      <label for="visit-note">Last vet visit note</label>
-      <textarea id="visit-note" rows="9" readonly spellcheck="false">Pet:
-Visit date and clinic:
+    <figure class="note-photo">
+      <img src="/assets/vet-note/pet-by-window.jpg" alt="A long-haired white cat sitting by a sunlit window" width="959" height="1286" fetchpriority="high">
+      <figcaption>Photo by Harvey Moe Hein</figcaption>
+    </figure>
+  </section>
+  <section id="template" class="note-template" aria-labelledby="template-title">
+    <div class="wrap">
+      <h2 id="template-title">One note for the next visit.</h2>
+      <p class="lead">Copy the blank template into Notes and fill in what your clinic told you. Keep the original report alongside it.</p>
+      <div class="note-grid">
+        <div class="note-card note-blank">
+          <label for="visit-note">Blank vet visit note</label>
+          <textarea id="visit-note" rows="10" readonly spellcheck="false">Pet and visit date:
+Clinic or vet:
 
+Why we went:
 What the vet said:
-Report or paperwork to keep:
-What to follow up on:
-Next visit or check-in:</textarea>
-      <button class="btn" type="button" data-copy hidden>Copy template</button>
-      <p class="note-status" role="status" data-copy-status data-success="Copied. Paste it into your notes." data-fallback="Selected. Use your device’s Copy command."></p>
+Reports or paperwork to keep:
+Instructions to follow at home:
+Next visit or check-in:
+Questions for next time:</textarea>
+          <div class="note-actions">
+            <button class="btn" type="button" data-copy hidden>Copy template</button>
+            <p class="note-status" role="status" data-copy-status data-success="Copied. Paste it into Notes." data-fallback="Template selected. Use your device’s Copy command."></p>
+          </div>
+        </div>
+        <div class="note-card note-example">
+          <h3>A filled example</h3>
+          <p>Mochi · 12 November · Sample record</p>
+          <dl>
+        <div><dt>Why we went</dt><dd>Intermittent stomach discomfort.</dd></div>
+        <div><dt>What happened</dt><dd>The vet performed an abdominal ultrasound.</dd></div>
+        <div><dt>What to keep</dt><dd>The written ultrasound report.</dd></div>
+        <div><dt>Follow-up</dt><dd>The report says to keep an appetite diary and bring it to the next visit.</dd></div>
+        <div><dt>Next visit</dt><dd>Recheck booked for 3 December.</dd></div>
+          </dl>
+          <p class="fine">Use your own vet’s instructions and dates.</p>
+        </div>
+      </div>
     </div>
   </section>
-  <section class="note-demo" aria-labelledby="demo-title">
+  <section class="note-demo wrap" aria-labelledby="demo-title">
     <div>
-      <h2 id="demo-title">Ask about the visit later.</h2>
-      <p class="lead">Save the note and written report in PawConnect. When you need to remember the follow-up, ask PawAI to recap what the vet recorded.</p>
-      <p class="note-example">In the demo, PawAI finds the vet’s instruction to keep an appetite diary and shows the saved recheck date.</p>
-      <p class="fine">The example uses a demo record. Check health questions with your vet.</p>
+      <h2 id="demo-title">From a saved report to an answer.</h2>
+      <p class="lead">When you’re getting ready for the next appointment, you can ask PawAI about the visit notes and written reports you’ve saved for your pet.</p>
+      <blockquote>“What happened at Mochi’s last vet visit for stomach discomfort, and what’s changed since?”</blockquote>
+      <p>In this demo, PawAI opened the saved report and found the instruction to keep a daily appetite diary. It also explains which details the report doesn’t contain.</p>
+      <p class="fine">For health questions, check with your vet.</p>
       <div class="cta">
         <a class="btn" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=vet-visit-note&amp;mt=8">Download for iPhone</a>
         <a class="text-link" href="/pawai/">Explore PawAI</a>
       </div>
     </div>
-    <video width="1080" height="1920" controls playsinline preload="none" poster="/assets/vet-visit-note-poster.jpg" aria-label="PawAI demo using a saved vet report">
-      <source src="/assets/marketing/pawai-vet-recall-reel-a6efbfeaebe0.mp4" type="video/mp4">
-    </video>
+    <figure class="note-proof">
+      <figcaption><img src="/assets/logo-primary.svg" alt="" width="25" height="25">PawAI reply · Sample pet and report</figcaption>
+      <img src="/assets/vet-note/pawai-recap.png" width="820" height="452" loading="lazy" alt="PawAI’s genuine reply about Mochi’s last visit and the written follow-up in the saved ultrasound report.">
+    </figure>
   </section>
 </main>
 <footer class="note-footer wrap"><a href="/">PawConnect</a><a href="/privacy.html">Privacy</a></footer>
