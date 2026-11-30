@@ -1,0 +1,56 @@
+.note-header, .note-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 70px;
+}
+.note-language, .note-footer a { text-underline-offset: 4px; }
+.note-language { padding: 10px 0; }
+.note-hero, .note-demo {
+  display: grid;
+  align-items: center;
+  gap: clamp(32px, 6vw, 84px);
+  padding: clamp(40px, 8vw, 118px) 0;
+}
+.note-hero h1 { font-size: clamp(46px, 7vw, 98px); }
+.note-card {
+  min-width: 0;
+  padding: clamp(18px, 3.3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg-2);
+}
+.note-card label { display: block; margin: 0 0 10px; font-weight: 800; }
+.note-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 244px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  resize: vertical;
+  background: var(--card);
+  color: var(--ink);
+  font: 600 1rem/1.45 var(--text);
+}
+.note-card .btn { margin-top: 14px; border: 0; cursor: pointer; }
+.note-card .btn[hidden] { display: none; }
+.note-status { margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
+.note-status:empty { display: none; }
+.note-demo { border-top: 1px solid var(--line); }
+.note-demo h2 { font-size: clamp(36px, 5vw, 72px); }
+.note-demo video {
+  width: min(100%, 290px);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  justify-self: center;
+  border-radius: 24px;
+  background: var(--bg-2);
+}
+.note-footer { border-top: 1px solid var(--line); font-size: .875rem; }
+@media (min-width: 760px) {
+  .note-hero { grid-template-columns: 1.12fr 1fr; }
+  .note-demo { grid-template-columns: 1.12fr 1fr; }
+}
+.note-header .brand span { display: inline; }
+.note-example { max-width: 35em; margin: 15px 0 0; }
