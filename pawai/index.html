@@ -1,69 +1,109 @@
 <!doctype html>
-<html lang="en" data-alt="/zh/pawai/">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<title>PawAI: what it does and what it does not | PawConnect</title>
-<meta name="description" content="Real PawAI answers recorded with made-up pets, what PawAI does not do, and how it uses your data. PawAI is in beta and is not a vet.">
+<title>What’s changed since the vet visit? PawAI in PawConnect</title>
+<meta name="description" content="PawConnect keeps the vet’s report, the weigh-ins you log afterwards and the recheck date with your pet. Ask PawAI, and it reads them together.">
 <link rel="canonical" href="https://pawconnectsocial.com/pawai/">
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/pawai/">
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/pawai/">
-<link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/pawai/">
-<meta name="theme-color" content="#FFF8F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FFF8F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171211" media="(prefers-color-scheme: dark)">
 <meta name="apple-itunes-app" content="app-id=6760605721">
 <meta property="og:site_name" content="PawConnect">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="en_US">
+<meta property="og:type" content="article">
 <meta property="og:url" content="https://pawconnectsocial.com/pawai/">
-<meta property="og:title" content="PawAI: what it does and what it does not | PawConnect">
-<meta property="og:description" content="Real PawAI answers recorded with made-up pets, what PawAI does not do, and how it uses your data. PawAI is in beta and is not a vet.">
-<meta property="og:image" content="https://pawconnectsocial.com/assets/og-image.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="PawConnect. Life with your pet, in one place. The creator of PawConnect, beside the app's name.">
+<meta property="og:title" content="What’s changed since the vet visit? PawAI in PawConnect">
+<meta property="og:description" content="PawConnect keeps the vet’s report, the weigh-ins you log afterwards and the recheck date with your pet. Ask PawAI, and it reads them together.">
+<meta property="og:image" content="https://pawconnectsocial.com/assets/vet-story/pawai-vet-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<script>(function(){try{var t=localStorage.getItem("pc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
-<link rel="stylesheet" href="/site.css?v=6">
-<script src="/site.js?v=5" defer></script>
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=1">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="wrap">
-<a class="brand" href="/" aria-label="PawConnect, back to the top"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
-<nav class="nav" aria-label="Main"><a href="/#app">The app</a><a href="/#pawai" aria-current="true">PawAI</a><a href="/#about">About</a><a href="/#questions">Questions</a><a href="/support.html">Support</a></nav>
-<nav class="lang" aria-label="Language"><span aria-current="true">EN</span><a href="/zh/pawai/" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh">中文</a></nav>
-<button type="button" class="theme-toggle" aria-label="Switch theme"><svg class="ico-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button>
-<a class="btn header-cta" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721">Get the app</a>
-<details class="menu"><summary aria-label="Open the menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
-<nav class="menu__panel" aria-label="Menu"><a href="/#app">The app</a><a href="/#pawai" aria-current="true">PawAI</a><a href="/#about">About</a><a href="/#questions">Questions</a><a href="/support.html">Support</a></nav></details>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/" aria-label="PawConnect"><img src="/assets/logo-primary.svg" alt="" width="30" height="30"><span>PawConnect</span></a>
+<nav aria-label="Site"><a href="/guides/">Guides</a><a href="/press/">Press</a><a href="/zh/pawai/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></nav>
 </div></header>
 <main id="main">
-<div class="backbar"><div class="wrap"><a class="back-pill" href="/#pawai" data-back aria-label="Go back"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></a></div></div><section class="pawai-hero" aria-labelledby="pawai-title"><div class="wrap">
-<p class="eyebrow">PawAI (beta)</p>
-<h1 id="pawai-title">Ask PawAI about your pet.<a class="fn" href="#footnote" aria-label="Footnote">*</a></h1>
-<p class="lead">PawAI looks at your pet's saved records and shows them as charts. Ask in English or Chinese; PawAI answers in the language you wrote in. PawAI (beta) can also read questions in Malay, Indonesian, Thai, Vietnamese and Filipino.</p>
-<p class="fine">PawAI is not a vet. It gives general information. PawAI is in beta.</p>
-<div class="cta"><a class="badge" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="156" height="52"></a></div>
+<section class="hero"><div class="wrap hero-grid">
+<div class="hero-text">
+<p class="eyebrow">PawAI · between vet visits</p>
+<h1>What’s changed since the vet visit?</h1>
+<p class="deck">The vet’s report, the weigh-ins since, the recheck date. PawConnect keeps them with your pet, and PawAI reads them together when you ask.</p>
+<div class="actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="150" height="50"></a><a class="text-link" href="#reply">Read PawAI’s full reply</a></div>
+</div>
+<figure class="phone-figure">
+<div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-en.jpg" width="720" height="1564" aria-label="A real recording of the PawConnect iPhone app (version 2.1). Mochi, her clinic and her records are made up for this demo. The typing is sped up; nothing else is changed."><source src="/assets/vet-story/pawai-vet-en.mp4" type="video/mp4"></video></div>
+<figcaption>A real recording of the PawConnect iPhone app (version 2.1). Mochi, her clinic and her records are made up for this demo. The typing is sped up; nothing else is changed.</figcaption>
+</figure>
 </div></section>
-<section aria-label="Ask PawAI about your pet."><div class="wrap exlist"><article class="ex" id="chart"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="In the picture: Is Mochi's weight healthy?"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_chart-360.avif 360w, /assets/app/stills/pawai_chart-540.avif 540w, /assets/app/stills/pawai_chart-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_chart-360.webp 360w, /assets/app/stills/pawai_chart-540.webp 540w, /assets/app/stills/pawai_chart-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_chart-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture><video data-src="/assets/app/clips/pawai_chart.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" poster="/assets/app/stills/pawai_chart-540.webp"></video></div><span class="island"></span></figure><button type="button" class="pause-btn" aria-pressed="false" data-pause="Pause app demo" data-play="Play app demo" aria-label="Pause app demo"><svg class="ico-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="ico-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div></div><div class="ex__text"><h2>Your pet's records, as a chart</h2><p class="claim">PawAI looks at your pet's saved records and shows them as charts.</p><p class="claim">You choose which pets PawAI can see.</p><div class="qa" lang="en"><p class="q">Is Mochi's weight healthy?</p><p class="a-head">Mochi’s vet recorded her weight as healthy at her last checkup, but weight alone can’t confirm body condition.</p><p>At Mochi’s September checkup, the note says “Healthy weight.” Her recorded weight has risen gradually over the logs; a vet can assess whether her current body condition is ideal by checking her shape and body condition score.</p></div></div></article><article class="ex" id="steps"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="In the picture: How do I switch Mochi to a new food?"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_steps-360.avif 360w, /assets/app/stills/pawai_steps-540.avif 540w, /assets/app/stills/pawai_steps-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_steps-360.webp 360w, /assets/app/stills/pawai_steps-540.webp 540w, /assets/app/stills/pawai_steps-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_steps-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture><video data-src="/assets/app/clips/pawai_steps.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" poster="/assets/app/stills/pawai_steps-540.webp"></video></div><span class="island"></span></figure><button type="button" class="pause-btn" aria-pressed="false" data-pause="Pause app demo" data-play="Play app demo" aria-label="Pause app demo"><svg class="ico-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="ico-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div></div><div class="ex__text"><h2>See it work. Get a clear answer.</h2><p class="claim">See what PawAI is doing while it works.</p><p class="claim">Clear answers: a verdict, a checklist, a timeline or a table instead of a wall of text.</p><div class="qa" lang="en"><p class="q">How do I switch Mochi to a new food?</p><p class="a-head">Switch Mochi’s food gradually over about a week, and watch how she responds.</p><p>Mix the new food into her current food, increasing the new food little by little over <strong>7–10 days</strong>. If she develops vomiting, diarrhea, refuses food, or seems unwell, pause the transition and contact your vet. For a prescription diet or a health condition, check with your vet before switching.</p><div class="block"><b>Gradual transition</b><ol><li><strong>Days 1–2</strong> About 25% new food and 75% current food.</li><li><strong>Days 3–4</strong> About half new food and half current food.</li><li><strong>Days 5–6</strong> About 75% new food and 25% current food.</li><li><strong>Days 7–10</strong> Feed the new food alone if Mochi is tolerating the change.</li></ol></div></div></div></article><article class="ex" id="emergency"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="In the picture: My dog Biscuit just ate a handful of grapes!"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_emergency-360.avif 360w, /assets/app/stills/pawai_emergency-540.avif 540w, /assets/app/stills/pawai_emergency-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_emergency-360.webp 360w, /assets/app/stills/pawai_emergency-540.webp 540w, /assets/app/stills/pawai_emergency-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_emergency-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture><video data-src="/assets/app/clips/pawai_emergency.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" poster="/assets/app/stills/pawai_emergency-540.webp"></video></div><span class="island"></span></figure><button type="button" class="pause-btn" aria-pressed="false" data-pause="Pause app demo" data-play="Play app demo" aria-label="Pause app demo"><svg class="ico-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="ico-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div></div><div class="ex__text"><h2>In an emergency, a vet first</h2><p class="claim">In an emergency PawAI tells you to contact a vet right away.</p><div class="qa" lang="en"><p class="q">My dog Biscuit just ate a handful of grapes!</p><p class="a-head urgent">Grapes can be toxic to dogs—contact a veterinarian immediately for Biscuit.</p><p><strong>Call a local veterinarian or emergency veterinary clinic now</strong> and tell them Biscuit ate a handful of grapes; don’t wait for symptoms. Do not induce vomiting or try home treatment unless a vet instructs you.</p><div class="block"><b>Act now</b>Contact a veterinarian immediately. Tell them when Biscuit ate the grapes and roughly how many; keep any packaging or remaining grapes handy.</div></div></div></article><article class="ex" id="confirm"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="In the picture: Boleh ingatkan saya bawa Biscuit ke klinik haiwan pada hari Isnin depan?"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_confirm-360.avif 360w, /assets/app/stills/pawai_confirm-540.avif 540w, /assets/app/stills/pawai_confirm-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_confirm-360.webp 360w, /assets/app/stills/pawai_confirm-540.webp 540w, /assets/app/stills/pawai_confirm-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_confirm-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture><video data-src="/assets/app/clips/pawai_confirm.mp4" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" poster="/assets/app/stills/pawai_confirm-540.webp"></video></div><span class="island"></span></figure><button type="button" class="pause-btn" aria-pressed="false" data-pause="Pause app demo" data-play="Play app demo" aria-label="Pause app demo"><svg class="ico-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 5v14M17 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><svg class="ico-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></button></div></div><div class="ex__text"><h2>You check it. You tap Confirm.</h2><p class="claim">PawAI can prepare a reminder or a record. You check it and tap Confirm. Nothing is saved without your tap.</p><p class="claim">This question is in Malay: PawAI answers in the language you wrote in.</p><div class="qa" lang="ms"><p class="q">Boleh ingatkan saya bawa Biscuit ke klinik haiwan pada hari Isnin depan?</p><p class="a-head">Peringatan lawatan Biscuit ke klinik haiwan</p><div class="block"><b>Add / Not now</b>Bawa Biscuit ke klinik haiwan. Oct 26, 2026, 9:00 AM</div></div></div></article><article class="ex" id="photo"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="In the picture: Please add the latest vaccination on this card to Mochi's records."><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_photo-360.avif 360w, /assets/app/stills/pawai_photo-540.avif 540w, /assets/app/stills/pawai_photo-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_photo-360.webp 360w, /assets/app/stills/pawai_photo-540.webp 540w, /assets/app/stills/pawai_photo-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_photo-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div><p class="fine">A picture of the app screen (no recording for this one).</p></div><div class="ex__text"><h2>From a photo to a draft</h2><p class="claim">Photograph a vet document and PawAI prepares a draft for you to check and save.</p><div class="qa" lang="en"><p class="q">Please add the latest vaccination on this card to Mochi's records.</p><p class="a-head">The card lists Mochi’s latest entry as an FVRCP booster dated 2025-10-02.</p><p>The image is marked <strong>SAMPLE</strong> and says it was made for software testing, so please verify the details before saving the draft. The card lists the next due date as 2026-10-23.</p><div class="block"><b>Draft record (nothing is saved until you check it and tap Save)</b>FVRCP (3-in-1) booster. Date: 2025-10-02. Next due: 2026-10-23.</div></div></div></article></div></section>
-<section class="band" id="not" aria-labelledby="not-title"><div class="wrap"><h2 id="not-title">What PawAI does not do</h2><div class="acc"><details><summary><span>It does not diagnose</span></summary><div class="acc__body"><p>PawAI does not diagnose your pet and does not give medicine doses. For anything that worries you, contact your vet.</p></div></details><details><summary><span>It can make mistakes</span></summary><div class="acc__body"><p>PawAI can make mistakes. Check what it tells you.</p></div></details><details><summary><span>It does not save by itself</span></summary><div class="acc__body"><p>PawAI does not save anything by itself: a reminder or record needs your tap on Confirm.</p></div></details><details><summary><span>It does not take a seller's word</span></summary><div class="acc__body"><p>PawAI does not call a food suitable because a maker or a shop says so. If it cannot find reliable information, it says so.</p></div></details><details><summary><span>It has a daily allowance</span></summary><div class="acc__body"><p>PawAI has a daily allowance. The app shows how many answers you have left.</p></div></details></div></div></section>
-<section class="band" id="data" aria-labelledby="data-title"><div class="wrap"><h2 id="data-title">How PawAI uses your data</h2><div class="acc"><details><summary><span>It asks you first</span></summary><div class="acc__body"><p>In the current version of the app, PawAI asks you to agree before first use. You can stop at any time and delete what it saved.</p></div></details><details><summary><span>What is sent to OpenAI</span></summary><div class="acc__body"><p>To write an answer, PawAI sends your question, the pictures you attach and the records of the pets you choose (up to three) to OpenAI, a third-party AI provider.</p></div></details><details><summary><span>What it remembers</span></summary><div class="acc__body"><p>PawAI only remembers details if you turn memory on, and you confirm health facts.</p></div></details></div><p>Read the <a href="/privacy.html">Privacy Policy</a>. Questions or a problem with an answer? Use <a href="/support.html">the Support page</a>, or "Report a problem" under any answer in the app.</p></div></section>
-<section class="band" id="emergency-numbers" aria-labelledby="emerg-title"><div class="wrap"><h2 id="emerg-title">Emergency numbers</h2><p>PawAI shows the local emergency number for people in Singapore, Malaysia, Thailand, the Philippines, Brunei, the USA, the UK and Australia.</p><ul class="countries"><li>Singapore</li><li>Malaysia</li><li>Thailand</li><li>Philippines</li><li>Brunei</li><li>USA</li><li>UK</li><li>Australia</li></ul><p>In other countries it tells you to call your local emergency number.</p></div></section>
-<section class="band" aria-label="PawConnect"><div class="wrap"><p>PawAI is in the PawConnect app for iPhone.</p></div></section>
-</main>
-<footer class="site-footer"><div class="wrap">
-<a class="brand" href="/" aria-label="PawConnect, back to the top"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
-<nav aria-label="Footer"><a href="/support.html">Support</a><a href="/report-a-problem.html">Report a problem</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/business/">For business</a><a href="mailto:support@pawconnectsocial.com">support@pawconnectsocial.com</a></nav>
-<p>© 2026 PawConnect. Made in Singapore.</p>
-<p class="takedown">Image shared without your consent? <a href="/terms.html#take-it-down">Take It Down</a></p>
-<p class="footnote" id="footnote">* Screens use made-up pets, people, places and records. PawAI answers are from the real PawAI. PawAI is in beta, gives general information and is not a vet.</p>
 
+<section class="reads"><div class="wrap">
+<h2>What PawAI read</h2>
+<p class="intro">Mochi saw the vet on 12 November for vomiting and eating less. Afterwards, three things were saved in PawConnect.</p>
+<div class="cards">
+<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg"><img src="/assets/vet-story/report-plan.jpg" alt="The plan section of Mochi’s ultrasound report: diet, appetite diary, weekly weighing, recheck in 3 weeks, and when to call the clinic sooner." width="1078" height="385" loading="lazy"></a><p class="zoom-hint"><a href="/assets/vet-story/report-page.jpg">See the whole report</a></p><h3>The vet’s written report</h3><p>Saved as a photo in Health → Documents. The plan says to call before the recheck if she keeps losing weight.</p></article>
+<article class="card"><img src="/assets/vet-story/weight-en.jpg" alt="The weight trend card from PawAI’s reply: 3.9 kg, with the line falling at the end." loading="lazy"><h3>Two weigh-ins at home</h3><p>4.2 kg at the clinic, 4.05 kg a week later, 3.9 kg the week after.</p></article>
+<article class="card date-card"><div class="date"><span>Wednesday 3 December</span><strong>10:00 am, Dr Lim</strong></div><h3>The recheck</h3><p>Saved as a reminder.</p></article>
+</div>
+</div></section>
+
+<section class="said" id="reply"><div class="wrap split">
+<div class="split-head">
+<h2>What PawAI said</h2>
+<p class="asked"><span>The owner asked</span>“What did the vet say to do, and how is Mochi doing since?”</p>
+<p class="note">This is PawAI’s reply, word for word.</p>
+<p class="sources">It listed five sources: the ultrasound report, the 12 November visit, both weigh-ins and the recheck reminder.</p>
+<details class="shot"><summary>See the same reply in the app</summary><img src="/assets/vet-story/answer-en.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+</div>
+<div class="reply">
+<p class="flag">Check with your vet</p>
+<p class="reply-head">Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.</p>
+<p><strong>What the vet said:</strong> Dr Lim’s 12 November ultrasound report described findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection. The home plan was:</p>
+<ul><li>Prescription gastrointestinal food for 7 days, then gradually return to her usual food over 5 days.</li><li>Keep a daily appetite diary and weigh her weekly.</li><li>Recheck after 3 weeks, bringing the diary and weigh-ins. Her appointment is saved for <strong>3 December at 10:00</strong>.</li></ul>
+<p><strong>How she’s doing since:</strong> Her recorded weight has fallen by about <strong>7% in two weeks</strong>, with losses at both weekly checks. That is concerning for an adult cat recovering from vomiting and reduced appetite—not evidence of recovery. <mark>The report specifically says to call before the recheck if she keeps losing weight, so </mark><strong>contact Sunrise Pet Clinic today</strong> and ask whether she should be seen earlier.</p>
+<details class="rest"><summary>Read the rest of the reply</summary>
+<p>There is no saved appetite diary or update confirming that the vomiting stopped or the food transition was completed. Yesterday’s play session is encouraging, but it does not outweigh the weight-loss trend.</p>
+<p>The vet also advised an earlier call for no eating for more than 24 hours, more than two vomits in a day, weakness or hiding. If she is weak, repeatedly vomiting or cannot keep water down now, seek urgent veterinary assessment.</p>
+</details>
+</div>
+</div></section>
+
+<section class="limits"><div class="wrap split">
+<h2>The vet reads the scan. PawAI reads the paperwork.</h2>
+<ul><li>It doesn’t read scans or make a diagnosis. It reads what your vet wrote, and tells you when to call them.</li><li>You choose which pets it can see. PawAI runs on OpenAI models; the <a href="/privacy.html">privacy policy</a> explains how questions are handled.</li><li>It can be wrong. The original report is always in your pet’s Documents, so check it before you act.</li></ul>
+</div></section>
+
+<section class="more"><div class="wrap">
+<h2>Everything PawAI reads lives here</h2>
+<p class="intro">PawAI is only as useful as what you’ve saved. This is where you save it.</p>
+<div class="more-grid"><a class="more-tile" href="/guides/pet-profile/"><img src="/assets/vet-story/more-hub-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>One page per pet</strong><span>Weight, health records, wellness and what’s next, with the people who help care for them.</span></a><a class="more-tile" href="/guides/reminders/"><img src="/assets/vet-story/more-nextup-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Reminders that know the pet</strong><span>Rechecks, vaccines and medicine, each saved under the right pet.</span></a><a class="more-tile" href="/guides/pet-id/"><img src="/assets/vet-story/more-petid-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Pet ID for the collar</strong><span>A QR tag that shows a finder only what you choose. Lost mode is one switch.</span></a><a class="more-tile" href="/guides/nearby/"><img src="/assets/vet-story/more-explore-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Vets and groomers nearby</strong><span>Search care, places and prices around Singapore.</span></a></div>
+<p class="callout"><a href="/guides/">See all 16 guides →</a></p>
+</div></section>
+
+<section class="try"><div class="wrap try-grid">
+<div>
+<h2>Try it after your next visit</h2>
+<ol><li><strong>Save the report.</strong> In Pets, choose your pet, open Health, then Documents. Import the PDF, scan the paper or add photos.</li><li><strong>Log what changes.</strong> Add weigh-ins as they happen, and a reminder for the recheck.</li><li><strong>Ask in your own words.</strong> Open PawAI, pick your pet, and ask what the vet said to do and how they have been since.</li></ol>
+<a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="150" height="50"></a>
+</div>
+<img class="screen" src="/assets/vet-story/documents-en-top.jpg" alt="Mochi’s Documents in PawConnect, with the abdominal ultrasound report from Sunrise Pet Clinic." width="1320" height="1330" loading="lazy">
+</div></section>
+
+<section class="maker"><div class="wrap maker-grid">
+<img src="/assets/vet-story/jun-man-chin-480.jpg" alt="Jun Man Chin, who builds PawConnect" width="480" height="600" loading="lazy">
+<div><h2>Built in Singapore</h2><p>Jun Man Chin is a full-stack software engineer in Singapore. He has spent over a year building PawConnect on his own, after work.</p><p class="links"><a href="/press/">Press kit</a><a href="/guides/">How-to guides</a></p></div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+<a class="brand small" href="/"><img src="/assets/logo-primary.svg" alt="" width="22" height="22"><span>PawConnect</span></a>
+<nav><a href="/guides/">How-to guides</a><a href="/press/">Press kit</a><a href="/privacy.html">Privacy</a>
+<a href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8">Get the app</a></nav>
 </div></footer>
-</body>
-</html>
+</body></html>

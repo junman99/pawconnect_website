@@ -1,71 +1,108 @@
 <!doctype html>
-<html lang="zh-Hans" data-alt="/pawai/">
+<html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<title>PawAI：能做什么，不能做什么 | PawConnect</title>
-<meta name="description" content="用虚构宠物录制的真实 PawAI 回答，PawAI 不会做的事，以及它如何使用你的数据。PawAI 目前为测试版，不是兽医。">
+<title>看诊之后，有什么变化？PawConnect 的 PawAI</title>
+<meta name="description" content="PawConnect 把兽医报告、之后记下的体重和复诊日期存在宠物名下。问 PawAI，它会把这些资料放在一起读。">
 <link rel="canonical" href="https://pawconnectsocial.com/zh/pawai/">
-<link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/pawai/">
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/pawai/">
-<link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/pawai/">
-<meta name="theme-color" content="#FFF8F4" media="(prefers-color-scheme: light)">
+<link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/pawai/">
+<meta name="theme-color" content="#FFF8F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171211" media="(prefers-color-scheme: dark)">
 <meta name="apple-itunes-app" content="app-id=6760605721">
 <meta property="og:site_name" content="PawConnect">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="zh_CN">
+<meta property="og:type" content="article">
 <meta property="og:url" content="https://pawconnectsocial.com/zh/pawai/">
-<meta property="og:title" content="PawAI：能做什么，不能做什么 | PawConnect">
-<meta property="og:description" content="用虚构宠物录制的真实 PawAI 回答，PawAI 不会做的事，以及它如何使用你的数据。PawAI 目前为测试版，不是兽医。">
-<meta property="og:image" content="https://pawconnectsocial.com/assets/og-image.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="PawConnect。和宠物的生活，都在这里。PawConnect 的创作者，与应用名称在一起。">
+<meta property="og:title" content="看诊之后，有什么变化？PawConnect 的 PawAI">
+<meta property="og:description" content="PawConnect 把兽医报告、之后记下的体重和复诊日期存在宠物名下。问 PawAI，它会把这些资料放在一起读。">
+<meta property="og:image" content="https://pawconnectsocial.com/assets/vet-story/pawai-vet-zh.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/noto-sans-sc-display.woff2" as="font" type="font/woff2" crossorigin>
-<script>(function(){try{var t=localStorage.getItem("pc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
-<link rel="stylesheet" href="/site.css?v=6">
-<style>@font-face{font-family:"Noto Sans SC PC";font-style:normal;font-weight:800;font-display:swap;src:url("/assets/fonts/noto-sans-sc-display.woff2") format("woff2")}</style>
-<script src="/site.js?v=5" defer></script>
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=1">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
-<header class="site-header"><div class="wrap">
-<a class="brand" href="/zh/" aria-label="PawConnect，回到顶部"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
-<nav class="nav" aria-label="主导航"><a href="/zh/#app">应用一览</a><a href="/zh/#pawai" aria-current="true">PawAI</a><a href="/zh/#about">关于</a><a href="/zh/#questions">常见问题</a><a href="/zh/support.html">支持</a></nav>
-<nav class="lang" aria-label="语言"><a href="/pawai/" hreflang="en" lang="en" data-lang="en">EN</a><span aria-current="true">中文</span></nav>
-<button type="button" class="theme-toggle" aria-label="切换主题"><svg class="ico-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button>
-<a class="btn header-cta" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721">获取应用</a>
-<details class="menu"><summary aria-label="打开菜单"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
-<nav class="menu__panel" aria-label="菜单"><a href="/zh/#app">应用一览</a><a href="/zh/#pawai" aria-current="true">PawAI</a><a href="/zh/#about">关于</a><a href="/zh/#questions">常见问题</a><a href="/zh/support.html">支持</a></nav></details>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/zh/" aria-label="PawConnect"><img src="/assets/logo-primary.svg" alt="" width="30" height="30"><span>PawConnect</span></a>
+<nav aria-label="网站"><a href="/zh/guides/">使用指南</a><a href="/zh/press/">媒体资料</a><a href="/pawai/" lang="en" hreflang="en">English</a></nav>
 </div></header>
 <main id="main">
-<div class="backbar"><div class="wrap"><a class="back-pill" href="/zh/#pawai" data-back aria-label="返回上一页"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回</span></a></div></div><section class="pawai-hero" aria-labelledby="pawai-title"><div class="wrap">
-<p class="eyebrow">PawAI（测试版）</p>
-<h1 id="pawai-title">向 PawAI 询问你的宠物。<a class="fn" href="#footnote" aria-label="脚注">*</a></h1>
-<p class="lead">PawAI 会查看你宠物已保存的记录，并用图表展示。用英文或中文提问；PawAI 会用你提问的语言回答。PawAI（测试版）也能读懂马来语、印尼语、泰语、越南语和菲律宾语的提问。</p>
-<p class="fine">PawAI 不是兽医，只提供一般性信息。PawAI 目前为测试版。</p>
-<div class="cta"><a class="badge" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a></div>
+<section class="hero"><div class="wrap hero-grid">
+<div class="hero-text">
+<p class="eyebrow">PawAI · 两次看诊之间</p>
+<h1><span class="line">看诊之后，</span><span class="line">有什么变化？</span></h1>
+<p class="deck">兽医的报告、之后的体重、复诊日期，PawConnect 都存在宠物名下。你一问，PawAI 就把它们放在一起读。</p>
+<div class="actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="150" height="50"></a><a class="text-link" href="#reply">看 PawAI 的完整回复</a></div>
+</div>
+<figure class="phone-figure">
+<div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-zh.jpg" width="720" height="1564" aria-label="PawConnect iPhone 应用（2.1 版）的真实录屏。Mochi、诊所和所有记录都是为演示编写的。打字部分加快播放，其余未作改动。"><source src="/assets/vet-story/pawai-vet-zh.mp4" type="video/mp4"></video></div>
+<figcaption>PawConnect iPhone 应用（2.1 版）的真实录屏。Mochi、诊所和所有记录都是为演示编写的。打字部分加快播放，其余未作改动。</figcaption>
+</figure>
 </div></section>
-<section aria-label="向 PawAI 询问你的宠物。"><div class="wrap exlist"><article class="ex" id="chart"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="画面中：Mochi 的体重健康吗？"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_chart_zh-360.avif 360w, /assets/app/stills/pawai_chart_zh-540.avif 540w, /assets/app/stills/pawai_chart_zh-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_chart_zh-360.webp 360w, /assets/app/stills/pawai_chart_zh-540.webp 540w, /assets/app/stills/pawai_chart_zh-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_chart_zh-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div></div><div class="ex__text"><h2>你宠物的记录，变成图表</h2><p class="claim">PawAI 会查看你宠物已保存的记录，并用图表展示。</p><p class="claim">由你选择 PawAI 可以查看哪些宠物。</p><div class="qa" lang="zh-Hans"><p class="q">Mochi 的体重健康吗？</p><p class="a-head">最近一次体检记录称 Mochi 体重健康，但仅凭体重数字无法确认现在是否合适。</p><p>兽医在最近一次体检记录中写道她体重健康；是否合适还要结合体型和身体状况判断。</p></div></div></article><article class="ex" id="steps"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="画面中：怎么给 Mochi 换粮？"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_steps_zh-360.avif 360w, /assets/app/stills/pawai_steps_zh-540.avif 540w, /assets/app/stills/pawai_steps_zh-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_steps_zh-360.webp 360w, /assets/app/stills/pawai_steps_zh-540.webp 540w, /assets/app/stills/pawai_steps_zh-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_steps_zh-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div></div><div class="ex__text"><h2>看它工作，得到清晰的答案</h2><p class="claim">PawAI 工作时，你能看到它在做什么。</p><p class="claim">答案清晰易读：结论、清单、时间线或表格，而不是一大段文字。</p><div class="qa" lang="zh-Hans"><p class="q">怎么给 Mochi 换粮？</p><p class="a-head">给 Mochi 用约 7 天逐步换粮，留意肠胃反应。</p><p>把新旧粮逐步混合，约 <strong>7 天</strong>完成过渡；如果 Mochi 出现呕吐、腹泻或明显不适，暂停换粮并联系兽医。若她有疾病或正在吃处方粮，先按兽医建议调整。</p><div class="block"><b>约 7 天换粮</b><ol><li><strong>第 1–2 天</strong> 约 75% 旧粮 + 25% 新粮</li><li><strong>第 3–4 天</strong> 约一半旧粮、一半新粮</li><li><strong>第 5–6 天</strong> 约 25% 旧粮 + 75% 新粮</li><li><strong>第 7 天起</strong> 若适应良好，改为全新粮</li></ol></div></div></div></article><article class="ex" id="emergency"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="画面中：Biscuit 刚吃了一把葡萄！"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_emergency_zh-360.avif 360w, /assets/app/stills/pawai_emergency_zh-540.avif 540w, /assets/app/stills/pawai_emergency_zh-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_emergency_zh-360.webp 360w, /assets/app/stills/pawai_emergency_zh-540.webp 540w, /assets/app/stills/pawai_emergency_zh-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_emergency_zh-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div></div><div class="ex__text"><h2>紧急情况，先联系兽医</h2><p class="claim">遇到紧急情况，PawAI 会提醒你立即联系兽医。</p><div class="qa" lang="zh-Hans"><p class="q">Biscuit 刚吃了一把葡萄！</p><p class="a-head urgent">葡萄可能导致狗急性肾损伤，请立即联系兽医并带 Biscuit 去急诊。</p><p>即使现在没有症状，也不要等待观察；葡萄的毒性无法仅凭吃下的数量判断。不要自行催吐、喂药或使用偏方，带上剩余葡萄或包装，并告诉兽医大约吃下的时间和数量。</p><div class="block"><b>现在就行动</b>立即联系最近的兽医急诊并出发，不要等出现症状，也不要自行催吐。</div></div></div></article><article class="ex" id="confirm"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="画面中：Boleh ingatkan saya bawa Biscuit ke klinik haiwan pada hari Isnin depan?"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_confirm_zh-360.avif 360w, /assets/app/stills/pawai_confirm_zh-540.avif 540w, /assets/app/stills/pawai_confirm_zh-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_confirm_zh-360.webp 360w, /assets/app/stills/pawai_confirm_zh-540.webp 540w, /assets/app/stills/pawai_confirm_zh-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_confirm_zh-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div></div><div class="ex__text"><h2>由你检查，由你点击确认</h2><p class="claim">PawAI 可以帮你准备提醒或记录，由你检查并点击确认，未经你点击不会保存。</p><p class="claim">这个问题用马来语提出：PawAI 会用你提问的语言回答。</p><div class="qa" lang="ms"><p class="q">Boleh ingatkan saya bawa Biscuit ke klinik haiwan pada hari Isnin depan?</p><p class="a-head">Peringatan lawatan Biscuit ke klinik haiwan</p><div class="block"><b>添加 / 以后再说</b>Bawa Biscuit ke klinik haiwan. 2026年10月26日 9:00</div></div></div></article><article class="ex" id="photo"><div class="ex__phone"><div class="phonebox"><figure class="phone" aria-label="画面中：请把这张卡上最新的疫苗接种添加到 Mochi 的记录里。"><div class="screen"><picture><source type="image/avif" srcset="/assets/app/stills/pawai_photo_zh-360.avif 360w, /assets/app/stills/pawai_photo_zh-540.avif 540w, /assets/app/stills/pawai_photo_zh-720.avif 720w" sizes="(min-width: 900px) 280px, 240px"><source type="image/webp" srcset="/assets/app/stills/pawai_photo_zh-360.webp 360w, /assets/app/stills/pawai_photo_zh-540.webp 540w, /assets/app/stills/pawai_photo_zh-720.webp 720w" sizes="(min-width: 900px) 280px, 240px"><img src="/assets/app/stills/pawai_photo_zh-720.webp" width="720" height="1565" alt="" loading="lazy" decoding="async"></picture></div><span class="island"></span></figure></div><p class="fine">应用画面截图（这个示例没有录屏）。</p></div><div class="ex__text"><h2>从照片到草稿</h2><p class="claim">拍下兽医文件，PawAI 会生成一份草稿，由你核对并保存。</p><div class="qa" lang="zh-Hans"><p class="q">请把这张卡上最新的疫苗接种添加到 Mochi 的记录里。</p><p class="a-head">卡片上最新一条是 2025-10-02 的 FVRCP 加强针，但卡片标明为虚构样本。</p><p>这张卡片明确标有“ SAMPLE”和“Fictional document made for software testing”，因此不能作为 Mochi 实际接种的证明。请核对真实疫苗记录后再保存。</p><div class="block"><b>请先核实</b>卡片标示为虚构样本，不能据此确认 Mochi 已接种疫苗。</div><div class="block"><b>记录草稿（你检查并点击保存之前，不会保存任何内容）</b>FVRCP (3-in-1) booster. 日期: 2025-10-02. 下次到期: 2026-10-23.</div></div></div></article></div></section>
-<section class="band" id="not" aria-labelledby="not-title"><div class="wrap"><h2 id="not-title">PawAI 不会做的事</h2><div class="acc"><details><summary><span>它不会做诊断</span></summary><div class="acc__body"><p>PawAI 不会诊断你的宠物，也不会给出药物剂量。任何让你担心的情况，请联系你的兽医。</p></div></details><details><summary><span>它可能出错</span></summary><div class="acc__body"><p>PawAI 可能出错，请核对它告诉你的内容。</p></div></details><details><summary><span>它不会自己保存</span></summary><div class="acc__body"><p>PawAI 不会自己保存任何内容：提醒或记录需要你点击确认。</p></div></details><details><summary><span>它不会只听厂家或商店的说法</span></summary><div class="acc__body"><p>PawAI 不会因为厂家或商店这样说，就认为某种食物合适。如果找不到可靠的信息，它会如实说明。</p></div></details><details><summary><span>它每天有使用额度</span></summary><div class="acc__body"><p>PawAI 每天有使用额度，应用会显示剩余次数。</p></div></details></div></div></section>
-<section class="band" id="data" aria-labelledby="data-title"><div class="wrap"><h2 id="data-title">PawAI 如何使用你的数据</h2><div class="acc"><details><summary><span>先征得你的同意</span></summary><div class="acc__body"><p>在当前版本的应用中，首次使用 PawAI 前会请你同意。你可以随时停止，并删除它保存的内容。</p></div></details><details><summary><span>会发送给 OpenAI 的内容</span></summary><div class="acc__body"><p>为了写出回答，PawAI 会把你的提问、你附上的图片和你选择的宠物（最多三只）的记录发送给第三方 AI 服务商 OpenAI。</p></div></details><details><summary><span>它会记住什么</span></summary><div class="acc__body"><p>只有你开启记忆，PawAI 才会记住内容；健康信息需要你确认。</p></div></details></div><p>请阅读<a href="/zh/privacy.html">隐私政策（英文为准，附中文摘要）</a>。对回答有疑问或发现问题？请使用<a href="/zh/support.html">支持页面</a>，或点击应用里任何回答下方的“报告问题”。</p></div></section>
-<section class="band" id="emergency-numbers" aria-labelledby="emerg-title"><div class="wrap"><h2 id="emerg-title">紧急电话</h2><p>PawAI 会显示新加坡、马来西亚、泰国、菲律宾、文莱、美国、英国和澳大利亚的当地紧急电话（针对人）。</p><ul class="countries"><li>新加坡</li><li>马来西亚</li><li>泰国</li><li>菲律宾</li><li>文莱</li><li>美国</li><li>英国</li><li>澳大利亚</li></ul><p>在其他国家，它会提醒你拨打当地的紧急电话。</p></div></section>
-<section class="band" aria-label="PawConnect"><div class="wrap"><p>PawAI 在 iPhone 版 PawConnect 应用中。</p></div></section>
-</main>
-<footer class="site-footer"><div class="wrap">
-<a class="brand" href="/zh/" aria-label="PawConnect，回到顶部"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
-<nav aria-label="页脚"><a href="/zh/support.html">支持</a><a href="/zh/report-a-problem.html">报告问题</a><a href="/zh/privacy.html">隐私政策</a><a href="/zh/terms.html">服务条款</a><a href="/business/">商家版</a><a href="mailto:support@pawconnectsocial.com">support@pawconnectsocial.com</a></nav>
-<p>© 2026 PawConnect。新加坡出品。</p>
-<p class="takedown">私密照片未经你同意被分享？<a href="/zh/terms.html#take-it-down" lang="en">Take It Down</a></p>
-<p class="footnote" id="footnote">* 画面中的宠物、人物、地点和记录均为虚构。PawAI 的回答来自真实的 PawAI。PawAI 目前为测试版，只提供一般性信息，不是兽医。</p>
 
+<section class="reads"><div class="wrap">
+<h2>PawAI 读了什么</h2>
+<p class="intro">Mochi 在 11 月 12 日因呕吐和食欲下降看了兽医。之后，PawConnect 里存了三样东西。</p>
+<div class="cards">
+<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg"><img src="/assets/vet-story/report-plan.jpg" alt="Mochi 超声报告的“计划”部分：饮食、食欲日记、每周称重、3 周后复诊，以及何时应提前联系诊所。" width="1078" height="385" loading="lazy"></a><p class="zoom-hint"><a href="/assets/vet-story/report-page.jpg">查看完整报告</a></p><h3>兽医的书面报告</h3><p>以照片保存在“健康 → 文档”。计划里写着：复诊前如果继续掉体重，要提前联系诊所。</p></article>
+<article class="card"><img src="/assets/vet-story/weight-zh.jpg" alt="PawAI 回复里的体重趋势卡片：3.9 公斤，曲线在最后下降。" loading="lazy"><h3>在家称的两次体重</h3><p>看诊时 4.2 公斤，一周后 4.05 公斤，再过一周 3.9 公斤。</p></article>
+<article class="card date-card"><div class="date"><span>12 月 3 日（星期三）</span><strong>上午 10 点，Dr Lim</strong></div><h3>复诊</h3><p>存成提醒。</p></article>
+</div>
+</div></section>
+
+<section class="said" id="reply"><div class="wrap split">
+<div class="split-head">
+<h2>PawAI 怎么回答</h2>
+<p class="asked"><span>主人问</span>“兽医说要做什么？Mochi 之后怎么样了？”</p>
+<p class="note">以下是 PawAI 的原文回复。</p>
+<p class="sources">它列出了五个来源：超声报告、11 月 12 日的就诊记录、两次称重和复诊提醒。</p>
+<details class="shot"><summary>在应用里看同一个回复</summary><img src="/assets/vet-story/answer-zh.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+</div>
+<div class="reply">
+<p class="flag">请咨询兽医</p>
+<p class="reply-head">Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。</p>
+<p><strong>兽医当时怎么说</strong></p>
+<p>我看了11月12日的超声报告：报告描述胃壁轻度增厚，兽医判断符合轻度胃炎，当天未见阻塞迹象；这不能说明她现在已经康复。诊所当时已给予止吐注射，并交代：</p>
+<ul><li>吃肠胃处方粮7天，再用5天逐渐混回原来的食物。</li><li>每天记录食欲，每周称重。</li><li>3周后复查，带上食欲日记和体重记录；目前预约是<strong>12月3日上午10点，Dr Lim</strong>。</li></ul>
+<p><strong>之后的情况意味着什么</strong></p>
+<p>后续两次称重都在下降：从就诊时到11月26日，两周减少约<strong>7.1%</strong>。对成年猫来说，这不是可以忽略的短期波动，尤其她此前有呕吐和食欲下降。11月30日虽然记录了一次玩耍，但这不足以证明胃口或胃肠问题已恢复；现有记录没有交代她后来是否还吐、实际吃了多少。</p>
+<p><strong>建议今天联系诊所</strong>，说明持续减重，询问是否需要把复查提前，不要单纯等到预约日。<mark>报告特别要求：超过24小时不吃、一天呕吐超过两次、虚弱或躲藏、继续减重，都应提前联系。</mark>若现在明显虚弱、反复呕吐或喝水也吐，应立即就医。</p>
+</div>
+</div></section>
+
+<section class="limits"><div class="wrap split">
+<h2>兽医看影像，PawAI 读文字。</h2>
+<ul><li>它不看影像，也不做诊断。它读兽医写下的内容，并告诉你什么时候该联系兽医。</li><li>能看到哪些宠物，由你决定。PawAI 使用 OpenAI 的模型，问题如何处理请见<a href="/zh/privacy.html">隐私政策</a>。</li><li>它也可能出错。报告原件一直在宠物的文档里，行动前先核对。</li></ul>
+</div></section>
+
+<section class="more"><div class="wrap">
+<h2>PawAI 读的资料，都在这里</h2>
+<p class="intro">PawAI 能帮多少，取决于你存了什么。这些就是存资料的地方。</p>
+<div class="more-grid"><a class="more-tile" href="/zh/guides/pet-profile/"><img src="/assets/vet-story/more-hub-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>每只宠物一页</strong><span>体重、健康记录、健康分和接下来的事项，还有一起照顾它的人。</span></a><a class="more-tile" href="/zh/guides/reminders/"><img src="/assets/vet-story/more-nextup-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>提醒跟着宠物走</strong><span>复诊、疫苗和用药，都存在对应的宠物名下。</span></a><a class="more-tile" href="/zh/guides/pet-id/"><img src="/assets/vet-story/more-petid-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>项圈上的宠物身份卡</strong><span>二维码只向拾到者展示你允许的信息。走失模式一键开启。</span></a><a class="more-tile" href="/zh/guides/nearby/"><img src="/assets/vet-story/more-explore-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>附近的兽医和美容店</strong><span>在新加坡搜索护理服务、地点和价格。</span></a></div>
+<p class="callout"><a href="/zh/guides/">查看全部 16 篇指南 →</a></p>
+</div></section>
+
+<section class="try"><div class="wrap try-grid">
+<div>
+<h2>下次看诊后试试</h2>
+<ol><li><strong>保存报告。</strong> 在“宠物”里选中宠物，进入“健康”，再打开“文档”，导入 PDF、扫描纸本或添加照片。</li><li><strong>记下变化。</strong> 随时记录体重，并为复诊设一个提醒。</li><li><strong>用自己的话问。</strong> 打开 PawAI，选好宠物，问兽医交代了什么、之后情况如何。</li></ol>
+<a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="150" height="50"></a>
+</div>
+<img class="screen" src="/assets/vet-story/documents-zh-top.jpg" alt="PawConnect 里 Mochi 的文档，包括 Sunrise Pet Clinic 的腹部超声报告。" width="1320" height="1330" loading="lazy">
+</div></section>
+
+<section class="maker"><div class="wrap maker-grid">
+<img src="/assets/vet-story/jun-man-chin-480.jpg" alt="开发 PawConnect 的 Jun Man Chin" width="480" height="600" loading="lazy">
+<div><h2>在新加坡开发</h2><p>Jun Man Chin 是新加坡的全栈软件工程师。一年多来，他利用下班时间独自开发 PawConnect。</p><p class="links"><a href="/zh/press/">媒体资料</a><a href="/zh/guides/">使用指南</a></p></div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">
+<a class="brand small" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="22" height="22"><span>PawConnect</span></a>
+<nav><a href="/zh/guides/">使用指南</a><a href="/zh/press/">媒体资料</a><a href="/zh/privacy.html">隐私政策</a>
+<a href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8">下载应用</a></nav>
 </div></footer>
-</body>
-</html>
+</body></html>
