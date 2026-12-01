@@ -22,7 +22,8 @@
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/vet-story/story.css?v=1">
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=3">
+<script src="/assets/vet-story/story.js?v=3" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -33,10 +34,10 @@
 <main id="main">
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-text">
-<p class="eyebrow">PawAI · 两次看诊之间</p>
+<p class="kicker">PawAI · 两次看诊之间</p>
 <h1><span class="line">看诊之后，</span><span class="line">有什么变化？</span></h1>
 <p class="deck">兽医的报告、之后的体重、复诊日期，PawConnect 都存在宠物名下。你一问，PawAI 就把它们放在一起读。</p>
-<div class="actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="150" height="50"></a><a class="text-link" href="#reply">看 PawAI 的完整回复</a></div>
+<div class="actions" id="hero-actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="150" height="50"></a><a class="text-link" href="#reply">在下方试试</a></div>
 </div>
 <figure class="phone-figure">
 <div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-zh.jpg" width="720" height="1564" aria-label="PawConnect iPhone 应用（2.1 版）的真实录屏。Mochi、诊所和所有记录都是为演示编写的。打字部分加快播放，其余未作改动。"><source src="/assets/vet-story/pawai-vet-zh.mp4" type="video/mp4"></video></div>
@@ -45,41 +46,55 @@
 </div></section>
 
 <section class="reads"><div class="wrap">
+<p class="kicker">资料</p>
 <h2>PawAI 读了什么</h2>
 <p class="intro">Mochi 在 11 月 12 日因呕吐和食欲下降看了兽医。之后，PawConnect 里存了三样东西。</p>
 <div class="cards">
-<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg"><img src="/assets/vet-story/report-plan.jpg" alt="Mochi 超声报告的“计划”部分：饮食、食欲日记、每周称重、3 周后复诊，以及何时应提前联系诊所。" width="1078" height="385" loading="lazy"></a><p class="zoom-hint"><a href="/assets/vet-story/report-page.jpg">查看完整报告</a></p><h3>兽医的书面报告</h3><p>以照片保存在“健康 → 文档”。计划里写着：复诊前如果继续掉体重，要提前联系诊所。</p></article>
+<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg" data-dialog="report-dialog"><img src="/assets/vet-story/report-plan.jpg" alt="Mochi 超声报告的“计划”部分：饮食、食欲日记、每周称重、3 周后复诊，以及何时应提前联系诊所。" width="1078" height="385" loading="lazy"></a><h3>兽医的书面报告</h3><p>以照片保存在“健康 → 文档”。计划里写着：复诊前如果继续掉体重，要提前联系诊所。</p><p class="more-link"><a href="/assets/vet-story/report-page.jpg" data-dialog="report-dialog">查看完整报告</a></p></article>
 <article class="card"><img src="/assets/vet-story/weight-zh.jpg" alt="PawAI 回复里的体重趋势卡片：3.9 公斤，曲线在最后下降。" loading="lazy"><h3>在家称的两次体重</h3><p>看诊时 4.2 公斤，一周后 4.05 公斤，再过一周 3.9 公斤。</p></article>
 <article class="card date-card"><div class="date"><span>12 月 3 日（星期三）</span><strong>上午 10 点，Dr Lim</strong></div><h3>复诊</h3><p>存成提醒。</p></article>
 </div>
 </div></section>
 
-<section class="said" id="reply"><div class="wrap split">
+<section class="ask" id="reply"><div class="wrap split">
 <div class="split-head">
-<h2>PawAI 怎么回答</h2>
-<p class="asked"><span>主人问</span>“兽医说要做什么？Mochi 之后怎么样了？”</p>
-<p class="note">以下是 PawAI 的原文回复。</p>
-<p class="sources">它列出了五个来源：超声报告、11 月 12 日的就诊记录、两次称重和复诊提醒。</p>
-<details class="shot"><summary>在应用里看同一个回复</summary><img src="/assets/vet-story/answer-zh.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+<p class="kicker">在这里试试</p>
+<h2>问 PawAI</h2>
+<p class="intro">两个关于 Mochi 资料的真实问题。选一个，看 PawAI 的原文回复。</p>
+<div class="ask-chips" role="group" aria-label="问 PawAI"><button type="button" class="ask-chip" id="ask-q0" aria-controls="ask-a0" aria-pressed="true">“兽医说要做什么？Mochi 之后怎么样了？”</button><button type="button" class="ask-chip" id="ask-q1" aria-controls="ask-a1" aria-pressed="false">“Mochi 复诊前我需要注意什么？”</button></div>
+<p class="note">问兽医写了什么，PawAI 就会打开报告；否则它根据你的其他记录回答，并说明哪些没有打开。</p>
 </div>
-<div class="reply">
-<p class="flag">请咨询兽医</p>
-<p class="reply-head">Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。</p>
+<div class="ask-panels" aria-live="polite"><div class="ask-panel" id="ask-a0" role="region" aria-labelledby="ask-q0">
+<div class="used"><p class="used-h">它用了什么</p><ul><li class="use use-read"><span class="use-name">兽医报告</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">体重记录</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">复诊提醒</span><span class="use-state">已读</span></li></ul></div>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。</p>
 <p><strong>兽医当时怎么说</strong></p>
 <p>我看了11月12日的超声报告：报告描述胃壁轻度增厚，兽医判断符合轻度胃炎，当天未见阻塞迹象；这不能说明她现在已经康复。诊所当时已给予止吐注射，并交代：</p>
 <ul><li>吃肠胃处方粮7天，再用5天逐渐混回原来的食物。</li><li>每天记录食欲，每周称重。</li><li>3周后复查，带上食欲日记和体重记录；目前预约是<strong>12月3日上午10点，Dr Lim</strong>。</li></ul>
 <p><strong>之后的情况意味着什么</strong></p>
 <p>后续两次称重都在下降：从就诊时到11月26日，两周减少约<strong>7.1%</strong>。对成年猫来说，这不是可以忽略的短期波动，尤其她此前有呕吐和食欲下降。11月30日虽然记录了一次玩耍，但这不足以证明胃口或胃肠问题已恢复；现有记录没有交代她后来是否还吐、实际吃了多少。</p>
-<p><strong>建议今天联系诊所</strong>，说明持续减重，询问是否需要把复查提前，不要单纯等到预约日。<mark>报告特别要求：超过24小时不吃、一天呕吐超过两次、虚弱或躲藏、继续减重，都应提前联系。</mark>若现在明显虚弱、反复呕吐或喝水也吐，应立即就医。</p>
-</div>
+<p><strong>建议今天联系诊所</strong>，说明持续减重，询问是否需要把复查提前，不要单纯等到预约日。<mark>报告特别要求：超过24小时不吃、一天呕吐超过两次、虚弱或躲藏、继续减重，都应提前联系。</mark>若现在明显虚弱、反复呕吐或喝水也吐，应立即就医。</p></div>
+<details class="shot"><summary>在应用里看同一个回复</summary><img src="/assets/vet-story/answer-zh.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+</div><div class="ask-panel" id="ask-a1" role="region" aria-labelledby="ask-q1" hidden>
+<div class="used"><p class="used-h">它用了什么</p><ul><li class="use use-title"><span class="use-name">兽医报告</span><span class="use-state">只看到标题</span></li><li class="use use-read"><span class="use-name">体重记录</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">复诊提醒</span><span class="use-state">已读</span></li></ul></div>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">复诊前最要紧的是确认 Mochi 是否吃得够、还在呕吐，以及体重是否继续下降。</p>
+<p>Mochi 已预约 <strong>12月3日10:00</strong>找 Dr Lim 复诊。她在11月12日至26日从4.2公斤降至3.9公斤，两周下降约 <strong>7.1%</strong>；结合上次呕吐、食欲下降，这比单看体重数值更值得重视，不能只当作正常波动。</p>
+<p><strong>这两天重点准备：</strong></p>
+<ul><li><strong>记下实际进食量</strong>：食物名称、每天吃多少克或几包、是否吃完，以及喝水、排尿和排便情况。现在没有她日常食物的记录，带上包装或标签照片会很有帮助。</li><li><strong>记录呕吐情况</strong>：次数、与吃饭的间隔、内容物，可拍照供兽医参考；同时留意精神、躲藏或腹部不适。</li><li><strong>再称一次体重</strong>：尽量用同一台秤、相近时段测量，带给兽医比较。</li><li><strong>饮食先保持稳定</strong>：不要突然换粮、加补充剂或自行给药。上次胃肠道饮食原定只用一段时间，若之后怎么喂不明确，先向诊所核实；也不要为了检查自行禁食，尤其她已经掉重，是否需要空腹应由诊所决定。</li></ul>
+<details class="rest"><summary>看完整回复</summary>
+<p><strong>复诊时要问清楚</strong>腹部超声结果、持续掉重的可能原因，以及是否需要进一步检查或调整饮食。我目前只看到超声报告的标题和备注，尚未读取报告内容。</p>
+<p><strong>不要硬等到预约日</strong>：若完全不吃或几乎不吃已接近一天，应当天联系兽医；若反复呕吐、喝水也吐、吐血、明显虚弱或疼痛，应立即就医。</p>
+</details></div>
+
+</div></div>
 </div></section>
 
 <section class="limits"><div class="wrap split">
-<h2>兽医看影像，PawAI 读文字。</h2>
+<div><p class="kicker">它的边界</p><h2>兽医看影像，PawAI 读文字。</h2></div>
 <ul><li>它不看影像，也不做诊断。它读兽医写下的内容，并告诉你什么时候该联系兽医。</li><li>能看到哪些宠物，由你决定。PawAI 使用 OpenAI 的模型，问题如何处理请见<a href="/zh/privacy.html">隐私政策</a>。</li><li>它也可能出错。报告原件一直在宠物的文档里，行动前先核对。</li></ul>
 </div></section>
 
 <section class="more"><div class="wrap">
+<p class="kicker">PawConnect 的其他部分</p>
 <h2>PawAI 读的资料，都在这里</h2>
 <p class="intro">PawAI 能帮多少，取决于你存了什么。这些就是存资料的地方。</p>
 <div class="more-grid"><a class="more-tile" href="/zh/guides/pet-profile/"><img src="/assets/vet-story/more-hub-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>每只宠物一页</strong><span>体重、健康记录、健康分和接下来的事项，还有一起照顾它的人。</span></a><a class="more-tile" href="/zh/guides/reminders/"><img src="/assets/vet-story/more-nextup-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>提醒跟着宠物走</strong><span>复诊、疫苗和用药，都存在对应的宠物名下。</span></a><a class="more-tile" href="/zh/guides/pet-id/"><img src="/assets/vet-story/more-petid-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>项圈上的宠物身份卡</strong><span>二维码只向拾到者展示你允许的信息。走失模式一键开启。</span></a><a class="more-tile" href="/zh/guides/nearby/"><img src="/assets/vet-story/more-explore-zh.jpg" alt="" width="600" height="1304" loading="lazy"><strong>附近的兽医和美容店</strong><span>在新加坡搜索护理服务、地点和价格。</span></a></div>
@@ -88,18 +103,31 @@
 
 <section class="try"><div class="wrap try-grid">
 <div>
+<p class="kicker">轮到你了</p>
 <h2>下次看诊后试试</h2>
 <ol><li><strong>保存报告。</strong> 在“宠物”里选中宠物，进入“健康”，再打开“文档”，导入 PDF、扫描纸本或添加照片。</li><li><strong>记下变化。</strong> 随时记录体重，并为复诊设一个提醒。</li><li><strong>用自己的话问。</strong> 打开 PawAI，选好宠物，问兽医交代了什么、之后情况如何。</li></ol>
 <a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="150" height="50"></a>
 </div>
-<img class="screen" src="/assets/vet-story/documents-zh-top.jpg" alt="PawConnect 里 Mochi 的文档，包括 Sunrise Pet Clinic 的腹部超声报告。" width="1320" height="1330" loading="lazy">
+<img class="screen" src="/assets/vet-story/documents-zh-top.jpg" alt="PawConnect 里 Mochi 的文档，包括 Sunrise Pet Clinic 的腹部超声报告。" width="1320" height="1720" loading="lazy">
 </div></section>
 
 <section class="maker"><div class="wrap maker-grid">
 <img src="/assets/vet-story/jun-man-chin-480.jpg" alt="开发 PawConnect 的 Jun Man Chin" width="480" height="600" loading="lazy">
-<div><h2>在新加坡开发</h2><p>Jun Man Chin 是新加坡的全栈软件工程师。一年多来，他利用下班时间独自开发 PawConnect。</p><p class="links"><a href="/zh/press/">媒体资料</a><a href="/zh/guides/">使用指南</a></p></div>
+<div><p class="kicker">开发者</p><h2>在新加坡开发</h2><p>Jun Man Chin 是新加坡的全栈软件工程师。一年多来，他利用下班时间独自开发 PawConnect。</p><p class="links"><a href="/zh/press/">媒体资料</a><a href="/zh/guides/">使用指南</a></p></div>
 </div></section>
 </main>
+
+<dialog class="report-dialog" id="report-dialog" aria-label="兽医的书面报告（为演示编写）">
+<form method="dialog"><button class="dialog-close" aria-label="关闭">×</button></form>
+<p class="dialog-title">兽医的书面报告（为演示编写）</p>
+<img src="/assets/vet-story/report-page.jpg" alt="兽医的书面报告（为演示编写）" width="1270" height="1797" loading="lazy">
+</dialog>
+
+<div class="app-bar" id="app-bar" hidden>
+<img src="/assets/app-icon.png" alt="" width="40" height="40">
+<div><strong>PawConnect</strong><span>App Store 免费下载</span></div>
+<a class="app-bar-cta" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8">下载应用</a>
+</div>
 <footer class="foot"><div class="wrap">
 <a class="brand small" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="22" height="22"><span>PawConnect</span></a>
 <nav><a href="/zh/guides/">使用指南</a><a href="/zh/press/">媒体资料</a><a href="/zh/privacy.html">隐私政策</a>

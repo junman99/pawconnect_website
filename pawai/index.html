@@ -22,7 +22,8 @@
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/vet-story/story.css?v=1">
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=3">
+<script src="/assets/vet-story/story.js?v=3" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -33,10 +34,10 @@
 <main id="main">
 <section class="hero"><div class="wrap hero-grid">
 <div class="hero-text">
-<p class="eyebrow">PawAI · between vet visits</p>
+<p class="kicker">PawAI · between vet visits</p>
 <h1>What’s changed since the vet visit?</h1>
 <p class="deck">The vet’s report, the weigh-ins since, the recheck date. PawConnect keeps them with your pet, and PawAI reads them together when you ask.</p>
-<div class="actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="150" height="50"></a><a class="text-link" href="#reply">Read PawAI’s full reply</a></div>
+<div class="actions" id="hero-actions"><a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="150" height="50"></a><a class="text-link" href="#reply">Try it below</a></div>
 </div>
 <figure class="phone-figure">
 <div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-en.jpg" width="720" height="1564" aria-label="A real recording of the PawConnect iPhone app (version 2.1). Mochi, her clinic and her records are made up for this demo. The typing is sped up; nothing else is changed."><source src="/assets/vet-story/pawai-vet-en.mp4" type="video/mp4"></video></div>
@@ -45,42 +46,56 @@
 </div></section>
 
 <section class="reads"><div class="wrap">
+<p class="kicker">The records</p>
 <h2>What PawAI read</h2>
 <p class="intro">Mochi saw the vet on 12 November for vomiting and eating less. Afterwards, three things were saved in PawConnect.</p>
 <div class="cards">
-<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg"><img src="/assets/vet-story/report-plan.jpg" alt="The plan section of Mochi’s ultrasound report: diet, appetite diary, weekly weighing, recheck in 3 weeks, and when to call the clinic sooner." width="1078" height="385" loading="lazy"></a><p class="zoom-hint"><a href="/assets/vet-story/report-page.jpg">See the whole report</a></p><h3>The vet’s written report</h3><p>Saved as a photo in Health → Documents. The plan says to call before the recheck if she keeps losing weight.</p></article>
+<article class="card"><a class="zoom" href="/assets/vet-story/report-page.jpg" data-dialog="report-dialog"><img src="/assets/vet-story/report-plan.jpg" alt="The plan section of Mochi’s ultrasound report: diet, appetite diary, weekly weighing, recheck in 3 weeks, and when to call the clinic sooner." width="1078" height="385" loading="lazy"></a><h3>The vet’s written report</h3><p>Saved as a photo in Health → Documents. The plan says to call before the recheck if she keeps losing weight.</p><p class="more-link"><a href="/assets/vet-story/report-page.jpg" data-dialog="report-dialog">See the whole report</a></p></article>
 <article class="card"><img src="/assets/vet-story/weight-en.jpg" alt="The weight trend card from PawAI’s reply: 3.9 kg, with the line falling at the end." loading="lazy"><h3>Two weigh-ins at home</h3><p>4.2 kg at the clinic, 4.05 kg a week later, 3.9 kg the week after.</p></article>
 <article class="card date-card"><div class="date"><span>Wednesday 3 December</span><strong>10:00 am, Dr Lim</strong></div><h3>The recheck</h3><p>Saved as a reminder.</p></article>
 </div>
 </div></section>
 
-<section class="said" id="reply"><div class="wrap split">
+<section class="ask" id="reply"><div class="wrap split">
 <div class="split-head">
-<h2>What PawAI said</h2>
-<p class="asked"><span>The owner asked</span>“What did the vet say to do, and how is Mochi doing since?”</p>
-<p class="note">This is PawAI’s reply, word for word.</p>
-<p class="sources">It listed five sources: the ultrasound report, the 12 November visit, both weigh-ins and the recheck reminder.</p>
-<details class="shot"><summary>See the same reply in the app</summary><img src="/assets/vet-story/answer-en.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+<p class="kicker">Try it here</p>
+<h2>Ask PawAI</h2>
+<p class="intro">Two real questions about Mochi’s records. Pick one to see PawAI’s reply, word for word.</p>
+<div class="ask-chips" role="group" aria-label="Ask PawAI"><button type="button" class="ask-chip" id="ask-q0" aria-controls="ask-a0" aria-pressed="true">“What did the vet say to do, and how is Mochi doing since?”</button><button type="button" class="ask-chip" id="ask-q1" aria-controls="ask-a1" aria-pressed="false">“Anything I should know before Mochi&#x27;s recheck?”</button></div>
+<p class="note">Ask about what the vet wrote, and PawAI opens the report. Otherwise it answers from your other records and says what it didn’t open.</p>
 </div>
-<div class="reply">
-<p class="flag">Check with your vet</p>
-<p class="reply-head">Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.</p>
+<div class="ask-panels" aria-live="polite"><div class="ask-panel" id="ask-a0" role="region" aria-labelledby="ask-q0">
+<div class="used"><p class="used-h">What it used</p><ul><li class="use use-read"><span class="use-name">The vet’s report</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">Weigh-ins</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">The recheck</span><span class="use-state">Read</span></li></ul></div>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.</p>
 <p><strong>What the vet said:</strong> Dr Lim’s 12 November ultrasound report described findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection. The home plan was:</p>
 <ul><li>Prescription gastrointestinal food for 7 days, then gradually return to her usual food over 5 days.</li><li>Keep a daily appetite diary and weigh her weekly.</li><li>Recheck after 3 weeks, bringing the diary and weigh-ins. Her appointment is saved for <strong>3 December at 10:00</strong>.</li></ul>
 <p><strong>How she’s doing since:</strong> Her recorded weight has fallen by about <strong>7% in two weeks</strong>, with losses at both weekly checks. That is concerning for an adult cat recovering from vomiting and reduced appetite—not evidence of recovery. <mark>The report specifically says to call before the recheck if she keeps losing weight, so </mark><strong>contact Sunrise Pet Clinic today</strong> and ask whether she should be seen earlier.</p>
 <details class="rest"><summary>Read the rest of the reply</summary>
 <p>There is no saved appetite diary or update confirming that the vomiting stopped or the food transition was completed. Yesterday’s play session is encouraging, but it does not outweigh the weight-loss trend.</p>
 <p>The vet also advised an earlier call for no eating for more than 24 hours, more than two vomits in a day, weakness or hiding. If she is weak, repeatedly vomiting or cannot keep water down now, seek urgent veterinary assessment.</p>
-</details>
-</div>
+</details></div>
+<details class="shot"><summary>See the same reply in the app</summary><img src="/assets/vet-story/answer-en.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
+</div><div class="ask-panel" id="ask-a1" role="region" aria-labelledby="ask-q1" hidden>
+<div class="used"><p class="used-h">What it used</p><ul><li class="use use-title"><span class="use-name">The vet’s report</span><span class="use-state">Saw the title only</span></li><li class="use use-read"><span class="use-name">Weigh-ins</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">The recheck</span><span class="use-state">Read</span></li></ul></div>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s recent weight loss is the main concern to raise at her December 3 recheck.</p>
+<p><strong>The key change:</strong> Mochi fell from 4.2 kg on November 12 to 3.9 kg on November 26—about <strong>7% in two weeks</strong>, following vomiting and reduced eating. That is meaningful unplanned weight loss for an adult cat, even though she weighed a similar amount earlier this year. Her recent play session is encouraging, but doesn’t rule out an ongoing problem.</p>
+<p>Her recheck with Dr Lim is <strong>December 3 at 10:00</strong>, at Sunrise Pet Clinic. Before you go:</p>
+<ul><li><strong>Track her intake:</strong> write down the food, actual amount eaten, treats and whether she continued or stopped the gastrointestinal diet.</li><li><strong>Note symptoms:</strong> vomiting episodes, stools, drinking, urination, energy and any hiding or discomfort. Photos of vomit or unusual stools can help.</li><li><strong>Bring relevant information:</strong> food packaging and the names of any medicines or supplements. Ask the clinic whether to withhold food; don’t fast her unless they instruct you to.</li></ul>
+<details class="rest"><summary>Read the rest of the reply</summary>
+<p><strong>At the visit</strong>, ask for a fresh weight and body/muscle-condition assessment, what the abdominal ultrasound showed, and whether continued weight loss warrants bloodwork, urine testing or further investigation. I can see that an ultrasound report is saved, but haven’t opened its contents.</p>
+<p><strong>Don’t wait for the appointment</strong> if she is currently eating very little or nothing, repeatedly vomiting, or becoming lethargic—contact the clinic today. Inability to keep water down, marked weakness, blood in vomit or severe pain warrants urgent assessment.</p>
+</details></div>
+
+</div></div>
 </div></section>
 
 <section class="limits"><div class="wrap split">
-<h2>The vet reads the scan. PawAI reads the paperwork.</h2>
+<div><p class="kicker">Where it stops</p><h2>The vet reads the scan. PawAI reads the paperwork.</h2></div>
 <ul><li>It doesn’t read scans or make a diagnosis. It reads what your vet wrote, and tells you when to call them.</li><li>You choose which pets it can see. PawAI runs on OpenAI models; the <a href="/privacy.html">privacy policy</a> explains how questions are handled.</li><li>It can be wrong. The original report is always in your pet’s Documents, so check it before you act.</li></ul>
 </div></section>
 
 <section class="more"><div class="wrap">
+<p class="kicker">The rest of PawConnect</p>
 <h2>Everything PawAI reads lives here</h2>
 <p class="intro">PawAI is only as useful as what you’ve saved. This is where you save it.</p>
 <div class="more-grid"><a class="more-tile" href="/guides/pet-profile/"><img src="/assets/vet-story/more-hub-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>One page per pet</strong><span>Weight, health records, wellness and what’s next, with the people who help care for them.</span></a><a class="more-tile" href="/guides/reminders/"><img src="/assets/vet-story/more-nextup-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Reminders that know the pet</strong><span>Rechecks, vaccines and medicine, each saved under the right pet.</span></a><a class="more-tile" href="/guides/pet-id/"><img src="/assets/vet-story/more-petid-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Pet ID for the collar</strong><span>A QR tag that shows a finder only what you choose. Lost mode is one switch.</span></a><a class="more-tile" href="/guides/nearby/"><img src="/assets/vet-story/more-explore-en.jpg" alt="" width="600" height="1304" loading="lazy"><strong>Vets and groomers nearby</strong><span>Search care, places and prices around Singapore.</span></a></div>
@@ -89,18 +104,31 @@
 
 <section class="try"><div class="wrap try-grid">
 <div>
+<p class="kicker">Your turn</p>
 <h2>Try it after your next visit</h2>
 <ol><li><strong>Save the report.</strong> In Pets, choose your pet, open Health, then Documents. Import the PDF, scan the paper or add photos.</li><li><strong>Log what changes.</strong> Add weigh-ins as they happen, and a reminder for the recheck.</li><li><strong>Ask in your own words.</strong> Open PawAI, pick your pet, and ask what the vet said to do and how they have been since.</li></ol>
 <a class="badge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="150" height="50"></a>
 </div>
-<img class="screen" src="/assets/vet-story/documents-en-top.jpg" alt="Mochi’s Documents in PawConnect, with the abdominal ultrasound report from Sunrise Pet Clinic." width="1320" height="1330" loading="lazy">
+<img class="screen" src="/assets/vet-story/documents-en-top.jpg" alt="Mochi’s Documents in PawConnect, with the abdominal ultrasound report from Sunrise Pet Clinic." width="1320" height="1720" loading="lazy">
 </div></section>
 
 <section class="maker"><div class="wrap maker-grid">
 <img src="/assets/vet-story/jun-man-chin-480.jpg" alt="Jun Man Chin, who builds PawConnect" width="480" height="600" loading="lazy">
-<div><h2>Built in Singapore</h2><p>Jun Man Chin is a full-stack software engineer in Singapore. He has spent over a year building PawConnect on his own, after work.</p><p class="links"><a href="/press/">Press kit</a><a href="/guides/">How-to guides</a></p></div>
+<div><p class="kicker">Who builds it</p><h2>Built in Singapore</h2><p>Jun Man Chin is a full-stack software engineer in Singapore. He has spent over a year building PawConnect on his own, after work.</p><p class="links"><a href="/press/">Press kit</a><a href="/guides/">How-to guides</a></p></div>
 </div></section>
 </main>
+
+<dialog class="report-dialog" id="report-dialog" aria-label="The vet’s written report (made up for this demo)">
+<form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
+<p class="dialog-title">The vet’s written report (made up for this demo)</p>
+<img src="/assets/vet-story/report-page.jpg" alt="The vet’s written report (made up for this demo)" width="1270" height="1797" loading="lazy">
+</dialog>
+
+<div class="app-bar" id="app-bar" hidden>
+<img src="/assets/app-icon.png" alt="" width="40" height="40">
+<div><strong>PawConnect</strong><span>Free on the App Store</span></div>
+<a class="app-bar-cta" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=vet-visit-note&mt=8">Get the app</a>
+</div>
 <footer class="foot"><div class="wrap">
 <a class="brand small" href="/"><img src="/assets/logo-primary.svg" alt="" width="22" height="22"><span>PawConnect</span></a>
 <nav><a href="/guides/">How-to guides</a><a href="/press/">Press kit</a><a href="/privacy.html">Privacy</a>
