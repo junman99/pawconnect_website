@@ -22,8 +22,8 @@
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/vet-story/story.css?v=3">
-<script src="/assets/vet-story/story.js?v=3" defer></script>
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=4">
+<script src="/assets/vet-story/story.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,6 +41,7 @@
 </div>
 <figure class="phone-figure">
 <div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-en.jpg" width="720" height="1564" aria-label="A real recording of the PawConnect iPhone app (version 2.1). Mochi, her clinic and her records are made up for this demo. The typing is sped up; nothing else is changed."><source src="/assets/vet-story/pawai-vet-en.mp4" type="video/mp4"></video></div>
+<div class="chapters js-only" hidden role="group" aria-label="Jump to"><button type="button" class="chapter" data-t="3.6">The report</button><button type="button" class="chapter" data-t="9.0">The question</button><button type="button" class="chapter" data-t="14.5">The answer</button><button type="button" class="chapter" data-t="33.0">The weight chart</button></div>
 <figcaption>A real recording of the PawConnect iPhone app (version 2.1). Mochi, her clinic and her records are made up for this demo. The typing is sped up; nothing else is changed.</figcaption>
 </figure>
 </div></section>
@@ -59,33 +60,77 @@
 <section class="ask" id="reply"><div class="wrap split">
 <div class="split-head">
 <p class="kicker">Try it here</p>
-<h2>Ask PawAI</h2>
-<p class="intro">Two real questions about Mochi’s records. Pick one to see PawAI’s reply, word for word.</p>
-<div class="ask-chips" role="group" aria-label="Ask PawAI"><button type="button" class="ask-chip" id="ask-q0" aria-controls="ask-a0" aria-pressed="true">“What did the vet say to do, and how is Mochi doing since?”</button><button type="button" class="ask-chip" id="ask-q1" aria-controls="ask-a1" aria-pressed="false">“Anything I should know before Mochi&#x27;s recheck?”</button></div>
-<p class="note">Ask about what the vet wrote, and PawAI opens the report. Otherwise it answers from your other records and says what it didn’t open.</p>
+<h2>Change what PawConnect knows</h2>
+<p class="intro">Mochi’s owner asks the same question every time. Switch her saved records on or off, and see how PawAI’s real reply changes.</p>
+<p class="asked"><span>The question</span>“What did the vet say to do, and how is Mochi doing since?”</p>
+<div class="switches js-only" hidden><label class="sw"><span class="sw-text"><strong>The vet’s written report</strong><span>Saved in Documents</span></span><input type="checkbox" role="switch" data-key="report" checked><span class="sw-track" aria-hidden="true"></span></label><label class="sw"><span class="sw-text"><strong>Weigh-ins since the visit</strong><span>4.05 kg, then 3.9 kg</span></span><input type="checkbox" role="switch" data-key="weights" checked><span class="sw-track" aria-hidden="true"></span></label><label class="sw"><span class="sw-text"><strong>The recheck reminder</strong><span>Wednesday 3 December, 10:00</span></span><input type="checkbox" role="switch" data-key="recheck" checked><span class="sw-track" aria-hidden="true"></span></label></div>
+<p class="note">Every reply here is PawAI’s own, recorded with exactly these records saved. Nothing is edited.</p>
 </div>
-<div class="ask-panels" aria-live="polite"><div class="ask-panel" id="ask-a0" role="region" aria-labelledby="ask-q0">
-<div class="used"><p class="used-h">What it used</p><ul><li class="use use-read"><span class="use-name">The vet’s report</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">Weigh-ins</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">The recheck</span><span class="use-state">Read</span></li></ul></div>
-<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.</p>
-<p><strong>What the vet said:</strong> Dr Lim’s 12 November ultrasound report described findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection. The home plan was:</p>
-<ul><li>Prescription gastrointestinal food for 7 days, then gradually return to her usual food over 5 days.</li><li>Keep a daily appetite diary and weigh her weekly.</li><li>Recheck after 3 weeks, bringing the diary and weigh-ins. Her appointment is saved for <strong>3 December at 10:00</strong>.</li></ul>
-<p><strong>How she’s doing since:</strong> Her recorded weight has fallen by about <strong>7% in two weeks</strong>, with losses at both weekly checks. That is concerning for an adult cat recovering from vomiting and reduced appetite—not evidence of recovery. <mark>The report specifically says to call before the recheck if she keeps losing weight, so </mark><strong>contact Sunrise Pet Clinic today</strong> and ask whether she should be seen earlier.</p>
+<div class="sw-panels" aria-live="polite"><div class="sw-panel" data-combo="111">
+<p class="sw-status">PawAI opened the vet’s report to answer.</p>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s continued weight loss warrants calling Dr Lim before her scheduled recheck.</p>
+<p><strong>What the vet said:</strong> In the 12 November report, Dr Lim’s impression was mild gastritis, with no obstruction seen on that scan. Mochi received an anti-nausea injection at the clinic. The home plan was:</p>
+<ul><li>Feed the prescription gastrointestinal diet for <strong>7 days</strong>, then gradually mix back her usual food over <strong>5 days</strong>.</li><li>Keep a daily appetite diary and weigh her weekly.</li><li>Return in 3 weeks, bringing the diary and weigh-ins—her saved appointment is <strong>3 December at 10:00</strong>.</li></ul>
 <details class="rest"><summary>Read the rest of the reply</summary>
-<p>There is no saved appetite diary or update confirming that the vomiting stopped or the food transition was completed. Yesterday’s play session is encouraging, but it does not outweigh the weight-loss trend.</p>
-<p>The vet also advised an earlier call for no eating for more than 24 hours, more than two vomits in a day, weakness or hiding. If she is weak, repeatedly vomiting or cannot keep water down now, seek urgent veterinary assessment.</p>
+<p><strong>How she’s doing since:</strong> Her recorded weight fell from 4.2 kg at the visit to 3.9 kg on 26 November—a <strong>7.1% loss in two weeks</strong>, with a further drop each week. That is concerning for an adult cat recovering from vomiting, even though 3.9 kg alone does not establish that she is underweight. A play session was logged on 30 November, but that does not establish that her appetite or stomach symptoms have recovered; neither has a follow-up update saved.</p>
+<p><strong>What to do now:</strong> Call Sunrise Pet Clinic today with the weight trend rather than simply waiting for Thursday. Continued weight loss was specifically one of Dr Lim’s reasons to call early. Ask whether she should be seen sooner and whether her diet plan needs reviewing; don’t restart or change the prescription plan on your own.</p>
+<p>If she has stopped eating for more than 24 hours, is vomiting repeatedly, or seems weak, seek prompt veterinary assessment. Blood in vomit, collapse or severe pain needs urgent care.</p>
 </details></div>
-<details class="shot"><summary>See the same reply in the app</summary><img src="/assets/vet-story/answer-en.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
-</div><div class="ask-panel" id="ask-a1" role="region" aria-labelledby="ask-q1" hidden>
-<div class="used"><p class="used-h">What it used</p><ul><li class="use use-title"><span class="use-name">The vet’s report</span><span class="use-state">Saw the title only</span></li><li class="use use-read"><span class="use-name">Weigh-ins</span><span class="use-state">Read</span></li><li class="use use-read"><span class="use-name">The recheck</span><span class="use-state">Read</span></li></ul></div>
-<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s recent weight loss is the main concern to raise at her December 3 recheck.</p>
-<p><strong>The key change:</strong> Mochi fell from 4.2 kg on November 12 to 3.9 kg on November 26—about <strong>7% in two weeks</strong>, following vomiting and reduced eating. That is meaningful unplanned weight loss for an adult cat, even though she weighed a similar amount earlier this year. Her recent play session is encouraging, but doesn’t rule out an ongoing problem.</p>
-<p>Her recheck with Dr Lim is <strong>December 3 at 10:00</strong>, at Sunrise Pet Clinic. Before you go:</p>
-<ul><li><strong>Track her intake:</strong> write down the food, actual amount eaten, treats and whether she continued or stopped the gastrointestinal diet.</li><li><strong>Note symptoms:</strong> vomiting episodes, stools, drinking, urination, energy and any hiding or discomfort. Photos of vomit or unusual stools can help.</li><li><strong>Bring relevant information:</strong> food packaging and the names of any medicines or supplements. Ask the clinic whether to withhold food; don’t fast her unless they instruct you to.</li></ul>
+</div><div class="sw-panel" data-combo="110" hidden>
+<p class="sw-status">PawAI opened the vet’s report to answer.</p>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s continued weight loss warrants calling the clinic today, ahead of her planned 3 December recheck.</p>
+<p><strong>What the vet said:</strong> Dr Lim’s 12 November ultrasound report described findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection in the clinic. The home plan was:</p>
+<ul><li>Prescription gastrointestinal food for <strong>7 days</strong>, then gradually mix back to her usual food over <strong>5 days</strong>.</li><li>Keep a <strong>daily appetite diary</strong> and weigh her <strong>weekly</strong>.</li><li>Recheck after <strong>3 weeks—3 December</strong>, bringing the diary and weigh-ins.</li></ul>
 <details class="rest"><summary>Read the rest of the reply</summary>
-<p><strong>At the visit</strong>, ask for a fresh weight and body/muscle-condition assessment, what the abdominal ultrasound showed, and whether continued weight loss warrants bloodwork, urine testing or further investigation. I can see that an ultrasound report is saved, but haven’t opened its contents.</p>
-<p><strong>Don’t wait for the appointment</strong> if she is currently eating very little or nothing, repeatedly vomiting, or becoming lethargic—contact the clinic today. Inability to keep water down, marked weakness, blood in vomit or severe pain warrants urgent assessment.</p>
+<p><strong>How she’s doing since:</strong> Her recorded weight has fallen at both subsequent weigh-ins—<strong>about 7.1% in two weeks since the visit</strong>. That is a concerning loss for an adult cat recovering from vomiting and reduced appetite, even though her current weight alone does not establish whether she is underweight. The report specifically says to call before the recheck if she keeps losing weight, so that instruction now applies.</p>
+<p>She had a play session logged yesterday, which is encouraging, but it does not establish that her appetite or stomach symptoms have recovered. There are no current food or appetite entries to verify that she completed the diet plan.</p>
+<p><strong>Call Sunrise Pet Clinic today</strong> with the weight trend and arrange reassessment. Seek urgent veterinary care if she is weak, repeatedly vomiting, cannot keep water down, or has stopped eating; do not wait for the scheduled recheck.</p>
 </details></div>
-
+</div><div class="sw-panel" data-combo="101" hidden>
+<p class="sw-status">PawAI opened the vet’s report to answer.</p>
+<div class="reply"><p class="reply-head">Mochi’s recheck is due on 3 December; her recent play is encouraging, but the records don’t yet confirm recovery.</p>
+<p><strong>What Dr Lim advised:</strong> The 12 November ultrasound report describes findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection in the clinic. The home plan was to:</p>
+<ul><li>Feed the prescription gastrointestinal diet for <strong>7 days</strong>, then gradually mix back to her usual food over <strong>5 days</strong>.</li><li>Keep a daily appetite diary and weigh her weekly until the recheck.</li><li>Bring the diary and weigh-ins to the recheck—saved for <strong>3 December at 10:00</strong> with Dr Lim at Sunrise Pet Clinic.</li></ul>
+<details class="rest"><summary>Read the rest of the reply</summary>
+<p><strong>How she’s doing since:</strong> Her logged 15-minute feather-wand play session on 30 November is an encouraging sign of activity, but it doesn’t establish that her stomach symptoms have resolved. There are no newer appetite or vomiting updates, no saved current diet, and no weigh-in after the visit. Her last weight was stable compared with early November, but that cannot tell us whether she has lost weight since becoming unwell.</p>
+<p><strong>What matters now:</strong> Keep the recheck and bring whatever appetite and weight notes you have. The report says to contact the clinic sooner if she stops eating for more than 24 hours, vomits more than twice in a day, hides, becomes weak, or keeps losing weight. Don’t wait for the appointment if she is worsening; weakness, blood in vomit or significant belly pain needs prompt veterinary assessment.</p>
+</details></div>
+</div><div class="sw-panel" data-combo="100" hidden>
+<p class="sw-status">PawAI opened the vet’s report to answer.</p>
+<div class="reply"><p class="reply-head">Mochi’s recheck is due on 3 December; her records don’t yet confirm that her vomiting and appetite have recovered.</p>
+<p><strong>What the vet said:</strong> In the 12 November ultrasound report, Dr Lim described findings consistent with mild gastritis, with no obstruction seen at that visit. Mochi received an anti-nausea injection at the clinic. The home plan was:</p>
+<ul><li>Prescription gastrointestinal food for <strong>7 days</strong>, then a gradual return to her usual food over <strong>5 days</strong>.</li><li>A daily appetite diary and weekly weigh-ins.</li><li>A recheck in <strong>3 weeks—3 December</strong>, bringing the diary and weights.</li></ul>
+<details class="rest"><summary>Read the rest of the reply</summary>
+<p><strong>How she’s doing since:</strong> Her recorded feather-wand play on 30 November is an encouraging sign of activity, but it doesn’t establish that her stomach symptoms have resolved. There are <strong>no newer weights after the 4.2 kg recorded at her visit</strong>, and no saved updates confirming her appetite, vomiting frequency or completion of the food plan. Her weight was stable immediately before the visit, but that cannot tell us whether she has lost weight since.</p>
+<p>For now, keep the recheck and bring any home notes and a fresh weight if possible. The report says to contact the clinic sooner if she goes without food for more than 24 hours, vomits more than twice in a day, becomes weak or hides, or keeps losing weight. Don’t wait for the recheck if those signs are happening; weakness or blood in vomit needs prompt veterinary assessment.</p>
+</details></div>
+</div><div class="sw-panel" data-combo="011" hidden>
+<p class="sw-status">No report saved, so PawAI answered from the visit notes.</p>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s weight has kept falling since her vet visit, so her recovery needs reassessment.</p>
+<p><strong>What the vet advised:</strong> At her November 12 visit for intermittent vomiting and reduced appetite, Mochi had an abdominal ultrasound. The notes say to feed a gastrointestinal diet for 7 days and recheck in 3 weeks. Her recheck is scheduled with Dr Lim at Sunrise Pet Clinic on <strong>December 3 at 10:00</strong>. The saved notes do not include the ultrasound findings or a diagnosis.</p>
+<p><strong>How she’s doing since:</strong> She lost <strong>0.3 kg—about 7% of her body weight—in two weeks</strong>, with weight falling at both follow-up weigh-ins. That is a significant unintended loss for an adult cat, especially after vomiting and eating less; it is not reassuring simply because she weighed a similar amount earlier in the year. Her November 30 play session is encouraging, but it does not establish that her appetite or stomach symptoms have recovered.</p>
+<p><strong>What to do now:</strong> Contact the clinic today with the weight-loss update and ask whether they want her seen before the scheduled recheck. Keep a record of what she actually eats and any vomiting, and avoid further diet changes without the clinic’s guidance. If she has eaten nothing for 24 hours, vomits repeatedly, cannot keep water down, or becomes weak or painful, seek urgent veterinary care rather than waiting.</p></div>
+</div><div class="sw-panel" data-combo="010" hidden>
+<p class="sw-status">No report saved, so PawAI answered from the visit notes.</p>
+<div class="reply"><p class="flag">Check with your vet</p><p class="reply-head">Mochi’s continued weight loss is concerning after her stomach upset; her planned recheck is due December 3.</p>
+<p><strong>What the vet advised:</strong> At the November 12 visit for intermittent vomiting and reduced appetite, Mochi had an abdominal ultrasound. The notes say to feed a gastrointestinal diet for 7 days and return in 3 weeks—December 3. No ultrasound findings or diagnosis are recorded in the notes available here.</p>
+<p><strong>How she’s doing since:</strong> Her weight has continued falling, with a total loss of about <strong>7% in two weeks</strong> after that visit. That is significant for an adult cat recovering from vomiting, even though her latest weight is close to earlier measurements. It does not establish the cause, but it means we should not assume she has recovered.</p>
+<details class="rest"><summary>Read the rest of the reply</summary>
+<p>She had a play session logged yesterday, which is encouraging, but it does not tell us whether her appetite and vomiting have returned to normal. There is no follow-up assessment or current diet recorded.</p>
+<p><strong>What to do now:</strong> Contact her vet today about the weight loss and arrange the planned recheck; ask whether she should come in earlier and what to feed now that the initial diet period has ended. If she is still vomiting or eating poorly, she needs prompt assessment rather than waiting. Repeated vomiting, inability to keep water down, marked weakness, blood in vomit, or not eating for a day warrant urgent veterinary care.</p>
+</details></div>
+</div><div class="sw-panel" data-combo="001" hidden>
+<p class="sw-status">No report saved, so PawAI answered from the visit notes.</p>
+<div class="reply"><p class="reply-head">The vet advised a short gastrointestinal diet and a recheck; Mochi’s recovery hasn’t yet been documented.</p>
+<p><strong>At the November 12 visit</strong>, Mochi had been vomiting on and off for five days and eating less. The notes say an abdominal ultrasound was done, followed by a <strong>gastrointestinal diet for seven days and a recheck in three weeks</strong>. They don’t include the ultrasound findings or a diagnosis.</p>
+<p><strong>Since then</strong>, she had flea treatment recorded on November 19 and a 15-minute feather-wand play session on November 30. Playing is encouraging, but it doesn’t establish that her vomiting and appetite have returned to normal. Her last recorded weight was 4.2 kg at the vet visit—unchanged from November 1—with no later weigh-in to assess recovery.</p>
+<p><strong>Her recheck with Dr Lim is scheduled for December 3 at 10:00</strong>, at Sunrise Pet Clinic. Keep that appointment even if she seems better, so the vet can review her response and ultrasound findings. If she is still vomiting or eating less now, contact the clinic today rather than waiting; inability to keep water down, marked weakness, or blood in vomit warrants urgent assessment.</p></div>
+</div><div class="sw-panel" data-combo="000" hidden>
+<p class="sw-status">No report saved, so PawAI answered from the visit notes.</p>
+<div class="reply"><p class="reply-head">Mochi’s recheck is due December 3, but her records don’t yet establish whether her vomiting and appetite have improved.</p>
+<p><strong>What the vet advised:</strong> At the November 12 visit for intermittent vomiting and reduced eating, Mochi had an abdominal ultrasound. The recorded plan was a <strong>gastrointestinal diet for 7 days</strong> and a <strong>recheck in 3 weeks</strong>, which falls on December 3. The note doesn’t include the ultrasound findings or a diagnosis.</p>
+<p><strong>How she’s doing since:</strong> Her November 30 feather-wand play session is an encouraging sign of engagement, but it doesn’t prove her stomach symptoms have resolved. There’s no later appetite or vomiting update, no recorded confirmation that she completed the diet, and no weight measurement since the visit. Her weight was stable going into that appointment; that cannot tell us whether she has lost weight afterward.</p>
+<p><strong>What to do now:</strong> Keep or arrange the December 3 recheck and tell the vet whether she is eating normally and whether vomiting has stopped. If she is still vomiting or eating less, contact the clinic today rather than waiting. Repeated vomiting, inability to keep water down, marked lethargy, blood, or abdominal pain need urgent assessment; not eating for 24 hours also warrants prompt veterinary care.</p></div>
 </div></div>
 </div></section>
 

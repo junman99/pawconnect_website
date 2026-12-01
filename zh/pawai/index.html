@@ -22,8 +22,8 @@
 <link rel="apple-touch-icon" href="/assets/app-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/vet-story/story.css?v=3">
-<script src="/assets/vet-story/story.js?v=3" defer></script>
+<link rel="stylesheet" href="/assets/vet-story/story.css?v=4">
+<script src="/assets/vet-story/story.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -41,6 +41,7 @@
 </div>
 <figure class="phone-figure">
 <div class="phone"><video autoplay muted loop playsinline preload="metadata" poster="/assets/vet-story/pawai-vet-zh.jpg" width="720" height="1564" aria-label="PawConnect iPhone 应用（2.1 版）的真实录屏。Mochi、诊所和所有记录都是为演示编写的。打字部分加快播放，其余未作改动。"><source src="/assets/vet-story/pawai-vet-zh.mp4" type="video/mp4"></video></div>
+<div class="chapters js-only" hidden role="group" aria-label="跳到"><button type="button" class="chapter" data-t="3.6">报告</button><button type="button" class="chapter" data-t="9.0">提问</button><button type="button" class="chapter" data-t="12.7">回答</button><button type="button" class="chapter" data-t="28.9">体重图表</button></div>
 <figcaption>PawConnect iPhone 应用（2.1 版）的真实录屏。Mochi、诊所和所有记录都是为演示编写的。打字部分加快播放，其余未作改动。</figcaption>
 </figure>
 </div></section>
@@ -59,32 +60,98 @@
 <section class="ask" id="reply"><div class="wrap split">
 <div class="split-head">
 <p class="kicker">在这里试试</p>
-<h2>问 PawAI</h2>
-<p class="intro">两个关于 Mochi 资料的真实问题。选一个，看 PawAI 的原文回复。</p>
-<div class="ask-chips" role="group" aria-label="问 PawAI"><button type="button" class="ask-chip" id="ask-q0" aria-controls="ask-a0" aria-pressed="true">“兽医说要做什么？Mochi 之后怎么样了？”</button><button type="button" class="ask-chip" id="ask-q1" aria-controls="ask-a1" aria-pressed="false">“Mochi 复诊前我需要注意什么？”</button></div>
-<p class="note">问兽医写了什么，PawAI 就会打开报告；否则它根据你的其他记录回答，并说明哪些没有打开。</p>
+<h2>改改 PawConnect 知道的资料</h2>
+<p class="intro">Mochi 的主人每次都问同一个问题。打开或关闭她保存的资料，看看 PawAI 的真实回复怎么变。</p>
+<p class="asked"><span>问题</span>“兽医说要做什么？Mochi 之后怎么样了？”</p>
+<div class="switches js-only" hidden><label class="sw"><span class="sw-text"><strong>兽医的书面报告</strong><span>保存在“文档”里</span></span><input type="checkbox" role="switch" data-key="report" checked><span class="sw-track" aria-hidden="true"></span></label><label class="sw"><span class="sw-text"><strong>看诊后的体重记录</strong><span>4.05 公斤，然后 3.9 公斤</span></span><input type="checkbox" role="switch" data-key="weights" checked><span class="sw-track" aria-hidden="true"></span></label><label class="sw"><span class="sw-text"><strong>复诊提醒</strong><span>12 月 3 日（星期三）上午 10 点</span></span><input type="checkbox" role="switch" data-key="recheck" checked><span class="sw-track" aria-hidden="true"></span></label></div>
+<p class="note">这里的每条回复都是 PawAI 在正好这些资料下的原文回答，未作任何修改。</p>
 </div>
-<div class="ask-panels" aria-live="polite"><div class="ask-panel" id="ask-a0" role="region" aria-labelledby="ask-q0">
-<div class="used"><p class="used-h">它用了什么</p><ul><li class="use use-read"><span class="use-name">兽医报告</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">体重记录</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">复诊提醒</span><span class="use-state">已读</span></li></ul></div>
-<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。</p>
+<div class="sw-panels" aria-live="polite"><div class="sw-panel" data-combo="111">
+<p class="sw-status">PawAI 打开了兽医报告来回答。</p>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">兽医要求饮食调整、记录食欲和每周称重；Mochi 后续持续掉重，应该提前联系诊所。</p>
 <p><strong>兽医当时怎么说</strong></p>
-<p>我看了11月12日的超声报告：报告描述胃壁轻度增厚，兽医判断符合轻度胃炎，当天未见阻塞迹象；这不能说明她现在已经康复。诊所当时已给予止吐注射，并交代：</p>
-<ul><li>吃肠胃处方粮7天，再用5天逐渐混回原来的食物。</li><li>每天记录食欲，每周称重。</li><li>3周后复查，带上食欲日记和体重记录；目前预约是<strong>12月3日上午10点，Dr Lim</strong>。</li></ul>
-<p><strong>之后的情况意味着什么</strong></p>
-<p>后续两次称重都在下降：从就诊时到11月26日，两周减少约<strong>7.1%</strong>。对成年猫来说，这不是可以忽略的短期波动，尤其她此前有呕吐和食欲下降。11月30日虽然记录了一次玩耍，但这不足以证明胃口或胃肠问题已恢复；现有记录没有交代她后来是否还吐、实际吃了多少。</p>
-<p><strong>建议今天联系诊所</strong>，说明持续减重，询问是否需要把复查提前，不要单纯等到预约日。<mark>报告特别要求：超过24小时不吃、一天呕吐超过两次、虚弱或躲藏、继续减重，都应提前联系。</mark>若现在明显虚弱、反复呕吐或喝水也吐，应立即就医。</p></div>
-<details class="shot"><summary>在应用里看同一个回复</summary><img src="/assets/vet-story/answer-zh.jpg" alt="" width="1320" height="2868" loading="lazy"></details>
-</div><div class="ask-panel" id="ask-a1" role="region" aria-labelledby="ask-q1" hidden>
-<div class="used"><p class="used-h">它用了什么</p><ul><li class="use use-title"><span class="use-name">兽医报告</span><span class="use-state">只看到标题</span></li><li class="use use-read"><span class="use-name">体重记录</span><span class="use-state">已读</span></li><li class="use use-read"><span class="use-name">复诊提醒</span><span class="use-state">已读</span></li></ul></div>
-<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">复诊前最要紧的是确认 Mochi 是否吃得够、还在呕吐，以及体重是否继续下降。</p>
-<p>Mochi 已预约 <strong>12月3日10:00</strong>找 Dr Lim 复诊。她在11月12日至26日从4.2公斤降至3.9公斤，两周下降约 <strong>7.1%</strong>；结合上次呕吐、食欲下降，这比单看体重数值更值得重视，不能只当作正常波动。</p>
-<p><strong>这两天重点准备：</strong></p>
-<ul><li><strong>记下实际进食量</strong>：食物名称、每天吃多少克或几包、是否吃完，以及喝水、排尿和排便情况。现在没有她日常食物的记录，带上包装或标签照片会很有帮助。</li><li><strong>记录呕吐情况</strong>：次数、与吃饭的间隔、内容物，可拍照供兽医参考；同时留意精神、躲藏或腹部不适。</li><li><strong>再称一次体重</strong>：尽量用同一台秤、相近时段测量，带给兽医比较。</li><li><strong>饮食先保持稳定</strong>：不要突然换粮、加补充剂或自行给药。上次胃肠道饮食原定只用一段时间，若之后怎么喂不明确，先向诊所核实；也不要为了检查自行禁食，尤其她已经掉重，是否需要空腹应由诊所决定。</li></ul>
+<p>我看了11月12日的腹部超声报告：报告认为影像表现符合轻度胃炎，当天未见梗阻迹象；诊所已给予止吐注射。这是当时的检查结论，不能代表现在已经康复。</p>
 <details class="rest"><summary>看完整回复</summary>
-<p><strong>复诊时要问清楚</strong>腹部超声结果、持续掉重的可能原因，以及是否需要进一步检查或调整饮食。我目前只看到超声报告的标题和备注，尚未读取报告内容。</p>
-<p><strong>不要硬等到预约日</strong>：若完全不吃或几乎不吃已接近一天，应当天联系兽医；若反复呕吐、喝水也吐、吐血、明显虚弱或疼痛，应立即就医。</p>
+<p>Dr Lim 的后续安排是：</p>
+<ul><li>吃肠胃处方粮7天，再用5天逐渐混回平时的食物。</li><li>每天记录食欲，每周称重，复诊时带上记录。</li><li>3周后复诊；目前已安排在<strong>12月3日10:00</strong>。</li></ul>
+<p><strong>后来怎么样了</strong></p>
+<p>后续称重显示，她在就诊后的两周内减轻了约<strong>7.1%</strong>，而且连续两周下降。这不是可以单凭“仍在常见体重范围”就放心的变化，结合之前呕吐、吃得少，需要查明是否仍摄入不足或有持续的胃肠问题。</p>
+<p>11月30日有一条玩耍记录，是积极信号，但<strong>不能证明食欲和呕吐已恢复</strong>；现有记录也没有说明她是否完成了饮食调整。</p>
+<p><strong>现在怎么做</strong></p>
+<p>报告明确写着，持续掉重就应在复诊前联系诊所，因此建议今天把体重变化告诉 Dr Lim，询问是否提前检查。若超过24小时不吃、一天呕吐超过两次，或出现虚弱、明显腹痛、吐血，应立即联系兽医，不要等到预约日。</p>
 </details></div>
-
+</div><div class="sw-panel" data-combo="110" hidden>
+<p class="sw-status">PawAI 打开了兽医报告来回答。</p>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">兽医要求饮食调整并复查，但 Mochi 随后持续掉体重，应提前联系诊所。</p>
+<p><strong>兽医当时的安排</strong></p>
+<p>11月12日的超声报告认为检查所见符合轻度胃炎，当天没有发现梗阻迹象；诊所已给予止吐注射。这是当时的检查结论，不能保证现在也没有问题。</p>
+<details class="rest"><summary>看完整回复</summary>
+<p>报告要求：</p>
+<ul><li>吃胃肠道处方粮7天，再用5天逐步混回原来的食物。</li><li>每天记录食欲，每周称重。</li><li>3周后复查，也就是<strong>12月3日</strong>，带上食欲日记和体重记录。</li><li>若继续掉体重、超过24小时不吃、一天吐超过两次，或虚弱、躲藏，要提前联系诊所。</li></ul>
+<p><strong>Mochi 后来怎么样了？</strong></p>
+<p>后续记录显示，她连续两周减重，从就诊时到11月26日共下降约<strong>7.1%</strong>。对成年猫来说，这不是可以忽略的波动，尤其此前还有呕吐和食欲下降，已经符合报告中“提前联系诊所”的条件。</p>
+<p>11月30日有一次玩耍记录，是个积极迹象，但不能证明食欲或胃肠问题已经恢复；目前没有看到后续复诊或症状消失的记录。<strong>建议今天联系原诊所</strong>，说明持续减重，不要只等原定复查日。若现在反复呕吐、喝水也吐、明显虚弱或腹痛，应立即就医。</p>
+</details></div>
+</div><div class="sw-panel" data-combo="101" hidden>
+<p class="sw-status">PawAI 打开了兽医报告来回答。</p>
+<div class="reply"><p class="reply-head">兽医安排了肠胃饮食、食欲和体重监测及12月3日复查；后续记录还不能证明 Mochi 已康复。</p>
+<p><strong>兽医当时的安排</strong></p>
+<p>11月12日，Mochi 因断续呕吐、食量减少做了腹部超声。报告写的是“符合轻度胃炎”，当时未见梗阻迹象；这是当次检查的判断，不代表现在的情况。</p>
+<details class="rest"><summary>看完整回复</summary>
+<p>报告中的计划是：</p>
+<ul><li>院内已给予止吐注射。</li><li>吃肠胃处方粮 <strong>7天</strong>，随后用 <strong>5天</strong>逐渐混回原来的食物。</li><li>每天记录食欲，每周称重一次，复查时带上记录。</li><li><strong>12月3日复查</strong>；已保存的预约为当天 <strong>10:00</strong>，在 Sunrise Pet Clinic 看 Dr Lim。</li></ul>
+<p><strong>后来记录到了什么？</strong></p>
+<p>11月19日记录了体外驱虫，11月30日记录了15分钟逗猫棒玩耍。有玩耍是积极线索，但<strong>不能据此认定呕吐和食欲已经恢复</strong>。目前可见记录没有后续症状反馈，也没有11月12日之后的新体重，因此无法确认是否按计划换粮、有没有继续掉重。</p>
+<p>若目前仍反复呕吐或吃得少，应提前联系诊所，不要只等复查；若不吃东西接近或超过24小时、一天吐超过两次、明显虚弱或持续掉重，更应尽快就诊。</p>
+</details></div>
+</div><div class="sw-panel" data-combo="100" hidden>
+<p class="sw-status">PawAI 打开了兽医报告来回答。</p>
+<div class="reply"><p class="reply-head">Mochi 应在12月3日复查；后续有玩耍记录，但还不能确认呕吐和食欲已经恢复。</p>
+<p><strong>兽医当时的安排</strong></p>
+<p>11月12日，Mochi 因间歇呕吐、食量减少就诊。我查看了保存的超声报告：报告记录胃壁轻度增厚，兽医判断符合轻度胃炎，当天未见梗阻迹象；这不能代表她现在的状况。</p>
+<details class="rest"><summary>看完整回复</summary>
+<p>诊所已给予止吐注射，并交代：</p>
+<ul><li>吃胃肠道处方粮 <strong>7天</strong>，再用 <strong>5天</strong>逐渐混回平时的食物。</li><li>每天记录食欲，每周称重一次，直到复查。</li><li><strong>3周后复查，即12月3日</strong>，带上食欲日记和体重记录。</li></ul>
+<p><strong>之后的记录说明了什么？</strong></p>
+<p>11月19日有体外驱虫记录，11月30日记录了15分钟逗猫棒玩耍。有活动是个积极信号，但<strong>不能据此认定胃肠问题已经痊愈</strong>。目前可见记录中，没有后续食欲日记、呕吐变化或复查结果；最近一次体重仍是11月12日的4.2公斤，因此也无法判断患病后是否掉秤。</p>
+<p>现在距离计划复查还有两天，建议整理实际进食量、呕吐次数，并补一次称重。报告要求：超过24小时不吃、一天呕吐超过两次、虚弱或躲藏、持续掉秤时，应提前联系诊所；如果目前仍持续吃得少或呕吐，也不要等到复查日才联系。</p>
+</details></div>
+</div><div class="sw-panel" data-combo="011" hidden>
+<p class="sw-status">没有保存报告，PawAI 根据就诊记录回答。</p>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">兽医安排了胃肠道饮食和复查，但 Mochi 之后仍在掉体重，暂不能判断已经康复。</p>
+<p><strong>兽医当时怎么安排</strong></p>
+<p>11月12日，Mochi 因断断续续呕吐五天、吃得变少而就诊。记录写明已做腹部超声，建议吃 <strong>7天胃肠道饮食，并在3周后复查</strong>；但没有记载超声结果或明确诊断。已安排的复查是 <strong>12月3日10:00，在 Sunrise Pet Clinic 看 Dr Lim</strong>。</p>
+<details class="rest"><summary>看完整回复</summary>
+<p><strong>后来怎么样了</strong></p>
+<p>她的体重从11月12日的4.2公斤，降至11月26日的3.9公斤，两周下降约 <strong>7.1%</strong>。对成年猫来说，这个下降速度值得重视，尤其此前还有呕吐和食欲下降，不能仅因目前体重接近她以前的水平就认为没事。</p>
+<p>11月30日有一次15分钟逗猫棒玩耍记录，说明当时还能活动，但这不能证明食欲或肠胃已经恢复。目前可见的后续记录里，没有复诊结论，也没有说明呕吐是否停止、吃饭是否恢复。</p>
+<p><strong>接下来</strong></p>
+<p>保留12月3日的复查，并把体重持续下降告诉兽医。如果她现在仍吐或吃得少，建议今天就联系诊所，询问是否提前就诊；若完全不吃接近一天、反复吐到喝水也留不住、明显虚弱或吐血，应尽快就医。</p>
+</details></div>
+</div><div class="sw-panel" data-combo="010" hidden>
+<p class="sw-status">没有保存报告，PawAI 根据就诊记录回答。</p>
+<div class="reply"><p class="flag">请咨询兽医</p><p class="reply-head">兽医建议肠胃饮食并在12月3日复查，但 Mochi 之后持续掉体重，还不能确定已康复。</p>
+<p><strong>兽医当时的安排</strong></p>
+<p>11月12日，Mochi 因断断续续呕吐五天、进食减少而就诊，已经做了腹部超声。病历写的是：吃 <strong>7天肠胃饮食，3周后复查</strong>，也就是12月3日。记录没有超声结果或明确诊断，因此无法判断当时找到了什么原因。</p>
+<details class="rest"><summary>看完整回复</summary>
+<p><strong>之后的情况</strong></p>
+<p>后续称重显示她连续两周下降，从就诊时到11月26日共减轻约 <strong>7.1%</strong>。对成年猫来说，这种短期、非计划性的减重值得重视，尤其此前还有呕吐和食欲下降，不能当作正常体重波动。</p>
+<p>11月30日有一条玩逗猫棒15分钟的记录，说明她当时有活动，但不能据此判断肠胃已经恢复。目前没有后续复诊、食欲恢复或停止呕吐的记录，也没有记下肠胃饮食是否完成。</p>
+<p><strong>现在怎么做</strong></p>
+<p>今天是12月1日，建议联系原诊所，说明体重持续下降，安排最迟按原计划复查，并带上近期进食量、呕吐次数和体重变化。如果她仍吃得很少或仍在吐，应提前就诊；若完全不吃、喝水也吐、明显虚弱或呕吐带血，应立即联系兽医。</p>
+</details></div>
+</div><div class="sw-panel" data-combo="001" hidden>
+<p class="sw-status">没有保存报告，PawAI 根据就诊记录回答。</p>
+<div class="reply"><p class="reply-head">兽医安排了肠胃饮食和复查；目前记录还不能确认 Mochi 是否已经康复。</p>
+<p><strong>兽医当时的安排：</strong>11月12日，Mochi 因断断续续呕吐五天、食量减少就诊，已经做了腹部超声。病历写的是吃肠胃配方饮食七天，并在三周后复查；现有记录没有写明超声结果或最终诊断。</p>
+<p><strong>之后的情况：</strong>11月19日有体外驱虫记录，11月30日记录了15分钟逗猫棒玩耍。能玩耍是积极迹象，但不能据此认定呕吐已停止、食欲已恢复。最近一次体重仍是11月12日的4.2公斤，缺少就诊后的体重和症状更新。</p>
+<p><strong>下一步：</strong>已安排12月3日10:00在 Sunrise Pet Clinic 找林医生（Dr Lim）复查，重点是核对超声结果、食欲、呕吐是否持续，以及是否需要继续肠胃饮食。如果目前仍反复呕吐或明显少吃，应提前联系诊所；若喝水也吐、精神明显变差或吐血，不要等到预约日。</p></div>
+</div><div class="sw-panel" data-combo="000" hidden>
+<p class="sw-status">没有保存报告，PawAI 根据就诊记录回答。</p>
+<div class="reply"><p class="reply-head">兽医建议短期胃肠道饮食并在12月3日复查，但现有记录还不能确认 Mochi 已经康复。</p>
+<p><strong>兽医当时的安排：</strong>11月12日，Mochi 因断断续续呕吐五天、食欲下降而就诊，当天做了腹部超声。病历建议吃 <strong>7天胃肠道饮食，3周后复查</strong>，也就是12月3日，距今天还有两天。记录没有写超声结果或明确诊断，不能据此判断病因。</p>
+<p><strong>之后的情况：</strong>11月19日记录了体外驱虫；11月30日有一次15分钟的逗猫棒玩耍记录。能玩耍是积极迹象，但不能证明呕吐和食欲已经恢复。最近一次体重仍是11月12日的4.2公斤，之后没有新的体重或症状复查记录。</p>
+<p>如果她现在仍有呕吐或吃得明显变少，应提前联系兽医，不必等到复查日；若连水也留不住、明显虚弱或呕吐带血，应立即就医。</p></div>
 </div></div>
 </div></section>
 
