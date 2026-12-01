@@ -19,6 +19,8 @@
   // A shared link can carry the switches: #records=101 (report, weigh-ins, reminder).
   const preset = /records=([01]{3})/.exec(location.hash);
   if (preset && switches.length) {
+    document.documentElement.classList.add('no-anim');   // a shared link opens already switched, with no slide
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-anim')));
     ['report', 'weights', 'recheck'].forEach((key, i) => { const s = switches.find((x) => x.dataset.key === key); if (s) s.checked = preset[1][i] === '1'; });
     panels.forEach((panel) => { panel.hidden = panel.dataset.combo !== preset[1]; });
   }

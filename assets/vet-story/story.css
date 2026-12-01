@@ -268,3 +268,4 @@ details > summary::-webkit-details-marker { display: none; }
 .chapter:hover { border-color: var(--coral); }
 .sw-status { font-weight: 800; font-size: 15px; color: var(--coral-text); margin: 0 0 12px; }
 .sw-status::before { content: '● '; font-size: 11px; vertical-align: 1px; }
+.no-anim .sw-track, .no-anim .sw-track::after { transition: none !important; }
