@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans" data-alt="/share.html">
+<html lang="zh-Hans" data-alt="/share.html" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,8 +18,7 @@
   <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/typography.css?v=rounded-1">
   <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <script>(function(){try{var t=localStorage.getItem("pc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
-  <script>
+    <script>
     // A share card is never meant to sit inside another page (GitHub Pages cannot send a frame-ancestors header): if it is framed, hide it.
     if (window.top !== window.self) { document.documentElement.style.display = "none"; }
   </script>
@@ -136,8 +135,8 @@
     .toolbar { position: absolute; top: 14px; right: 16px; display: flex; gap: 6px; }
     .theme { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--peach); color: var(--ink); cursor: pointer; }
     .theme .sun { display: none; }
-    :root[data-theme="dark"] .theme .sun { display: block; }
-    :root[data-theme="dark"] .theme .moon { display: none; }
+    :root[data-theme="never"] .theme .sun { display: block; }
+    :root[data-theme="never"] .theme .moon { display: none; }
     .hidden { display: none !important; }
     /* CREATE2 step 4: a shared post shows the moment itself (its photo, whose it is, the pets and the place), read from the app's public data. */
     .card { transition: opacity 0.2s ease; }
@@ -157,22 +156,19 @@
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
     .langlink { position: static; }
-    :root[data-theme="dark"] { --bg: #171211; --peach: #2b2120; --card: #211a19; --ink: #f6ece7; --muted: #c8bab3; --line: #3a2f2c; --coral-dark: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --cta: #ff7f6e; --on-cta: #231716; color-scheme: dark; }
-    :root[data-theme="dark"] .soon { background: rgba(255, 248, 244, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 244, 0.22); }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { --bg: #171211; --peach: #2b2120; --card: #211a19; --ink: #f6ece7; --muted: #c8bab3; --line: #3a2f2c; --coral-dark: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --cta: #ff7f6e; --on-cta: #231716; }
-      :root:not([data-theme="light"]) .soon { background: rgba(255, 248, 244, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 244, 0.22); }
-      :root:not([data-theme="light"]) .theme .sun { display: block; }
-      :root:not([data-theme="light"]) .theme .moon { display: none; }
-    }
+    :root[data-theme="never"] { --bg: #171211; --peach: #2b2120; --card: #211a19; --ink: #f6ece7; --muted: #c8bab3; --line: #3a2f2c; --coral-dark: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --cta: #ff7f6e; --on-cta: #231716; color-scheme: dark; }
+    :root[data-theme="never"] .soon { background: rgba(255, 248, 244, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 244, 0.22); }
+    
   </style>
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/share.html">
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/share.html">
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<link rel="stylesheet" href="/assets/pc/pc.css?v=1">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=1">
 </head>
-<body>
+<body class="pc-landing pc-share">
   <main class="shell">
     <div class="toolbar"><a class="langlink" href="/share.html" hreflang="en" lang="en" data-lang="en" id="langlink">EN</a><button type="button" class="theme" id="themebtn" aria-label="切换主题"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button></div>
             <a class="brand" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="40" height="40"><span>PawConnect</span></a>

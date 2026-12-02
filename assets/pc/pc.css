@@ -1,0 +1,103 @@
+/* PawConnect shared look (Dec 2026 redesign). Loaded last on every page, after the page family's own stylesheet
+   (site.css, assets/vet-story/story.css, business.css, typography.css), so every page shares one type, colour, button and shell.
+   Colours follow the app (Core/Theme/Theme.swift): paper FFF8F4, text 29262D, coral BE493A words and fills, D95A48 accents,
+   peach surfaces, warm cocoa for dark bands. Light only, like the home page. */
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-display:swap;src:url('/assets/fonts/bricolage-latin-variable.woff2') format('woff2')}
+:root,:root[data-theme]{color-scheme:light;
+  --pc-paper:#fff8f4;--pc-ink:#29262d;--pc-quiet:#665f64;--pc-line:#eadbd2;--pc-coral:#be493a;--pc-cta:#d95a48;--pc-peach:#fff0eb;--pc-blush:#ffe1d9;--pc-cocoa:#2b211e;
+  --pc-display:'Bricolage Grotesque','Noto Sans SC PC',system-ui,sans-serif;--pc-text:system-ui,-apple-system,'PingFang SC','Hiragino Sans GB',sans-serif;
+  --display:var(--pc-display);--rounded-sans:var(--pc-text);--native-sans:var(--pc-text);
+  --bg:var(--pc-paper);--ink:var(--pc-ink);--muted:var(--pc-quiet);--line:var(--pc-line);--coral-text:var(--pc-coral);--button:var(--pc-coral);--on-button:#fff}
+html{background:var(--pc-paper)}
+body{background:var(--pc-paper);color:var(--pc-ink);font-family:var(--pc-text)}
+h1,h2,.hero h1,.document-page h1,.document-page h2,.recovery-page h1{font-family:var(--pc-display);font-weight:590;letter-spacing:-.045em;text-wrap:balance}   /* colour: the section's own (dark bands keep light headings) */
+h3{font-family:var(--pc-display);font-weight:650;letter-spacing:-.02em}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:-.01em}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--pc-coral);outline-offset:3px}
+/* Buttons: one coral pill everywhere (white on BE493A is 4.8:1). */
+.btn,.cta,.pill,.app-bar-cta,.button,.doc__body .cta,a.store-badge+a{border-radius:999px}
+.btn:not(.ghost):not(.danger):not(.small.ghost),.cta,.doc__body .cta,.app-bar-cta{background:var(--pc-coral);border-color:var(--pc-coral);color:#fff;font-weight:700}
+.btn:not(.ghost):not(.danger):hover,.cta:hover,.doc__body .cta:hover,.app-bar-cta:hover{background:#a63f31}
+.btn.ghost,.pill{background:#fff;border:1px solid var(--pc-line);color:var(--pc-ink)}
+/* Cards: white, one soft border, generous corners. */
+.card,.doc__body .card,.codecard{background:#fff;border:1px solid var(--pc-line);border-radius:20px;box-shadow:0 1px 0 #29262d08,0 14px 34px #5a2a1f0f}
+
+/* ---------- Shared header: the home page's bar (paper, one hairline, 66 pt) ---------- */
+.pc-header{position:relative;z-index:50;background:var(--pc-paper);border-bottom:1px solid var(--pc-line)}
+.pc-wrap{max-width:1320px;margin:0 auto;width:calc(100% - 2 * clamp(20px,4vw,56px))}
+.pc-header .pc-wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:66px}
+.pc-brand{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--pc-ink);font:725 1.24rem/1 var(--pc-display);letter-spacing:-.05em;white-space:nowrap}
+.pc-brand img{width:28px;height:28px}
+.pc-nav{display:flex;gap:clamp(12px,2.7vw,37px);white-space:nowrap}
+.pc-nav a{font-size:.9rem;font-weight:600;text-decoration:none;color:var(--pc-ink);padding:10px 0}
+.pc-nav a:hover{text-decoration:underline}
+.pc-nav a[aria-current]{color:var(--pc-coral);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
+.pc-actions{display:flex;align-items:center;gap:14px}
+.pc-lang{font-weight:650;font-size:.95rem;text-decoration:none;color:var(--pc-ink);min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+.pc-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:100px;background:var(--pc-coral);color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;white-space:nowrap;transition:background .2s}
+.pc-cta:hover{background:#a63f31}
+.pc-subnav{display:none}
+/* ---------- Shared footer: light, like the home page ---------- */
+.pc-footer{margin-top:clamp(48px,7vw,96px);border-top:1px solid var(--pc-line);background:var(--pc-paper);color:var(--pc-ink)}
+.pc-footer .pc-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px 48px;padding:clamp(32px,4vw,48px) 0 28px}
+.pc-footer p{margin:10px 0 0;color:var(--pc-quiet);font-size:.9rem;max-width:36ch}
+.pc-footer nav{display:flex;flex-wrap:wrap;gap:10px 24px;align-content:start;justify-content:flex-end}
+.pc-footer nav a{color:var(--pc-ink);text-decoration:none;font-weight:600;font-size:.9rem;padding:4px 0}
+.pc-footer nav a:hover{text-decoration:underline}
+.pc-footer .pc-fine{grid-column:1/-1;max-width:none;margin:0;border-top:1px solid var(--pc-line);padding-top:16px;font-size:.8rem;display:flex;flex-wrap:wrap;gap:6px 18px}
+.pc-footer .pc-fine a{color:var(--pc-quiet)}
+@media(max-width:760px){
+  .pc-nav{display:none}
+  .pc-header .pc-wrap{gap:12px;min-height:62px}
+  .pc-subnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 clamp(20px,4vw,56px) 10px}
+  .pc-subnav::-webkit-scrollbar{display:none}
+  .pc-subnav a{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:100px;border:1px solid var(--pc-line);background:#fff;text-decoration:none;color:var(--pc-ink);font-size:.86rem;font-weight:600}
+  .pc-subnav a[aria-current]{background:var(--pc-blush);border-color:#efb7a8;color:var(--pc-coral)}
+  .pc-footer .pc-wrap{grid-template-columns:1fr}
+  .pc-footer nav{justify-content:flex-start}
+}
+/* Old shells that the shared header and footer replace, should any remain. */
+.theme-toggle,#theme,.iconbtn#theme{display:none!important}
+/* ---------- Documents (privacy, terms, report a problem, support): calm and readable ---------- */
+.back-pill,:root[data-theme] .back-pill{background:#fff;color:var(--pc-ink);border:1px solid var(--pc-line);box-shadow:0 4px 14px #3b2a2512;font:700 14px/1 var(--pc-text)}
+.back-pill:hover{background:var(--pc-peach)}
+.doc__side .eyebrow{color:var(--pc-coral)}
+.doc__side h1{font-size:clamp(2.2rem,3.6vw,3.4rem);line-height:1.04}
+.doc__body p,.doc__body li{color:#4d4549}
+.doc__body h2{font-size:clamp(1.5rem,2.2vw,2rem);font-weight:620;letter-spacing:-.03em}
+.doc__body h3{font-family:var(--pc-display);font-weight:650}
+.doc__body a{color:var(--pc-coral)}
+.toc p{color:var(--pc-coral);font-family:var(--pc-text);letter-spacing:.08em}
+.toc a{font:600 14px/1.4 var(--pc-text)}
+.toc a:hover{color:var(--pc-coral)}
+.doc__body .card{border-radius:20px}
+/* Business dashboard (signed in): the site's lighter headings; the tool itself stays as it is. */
+#app h1,#app h2,#app h3,.signin h2,.lp-h2{font-family:var(--pc-display);font-weight:620;letter-spacing:-.03em}
+/* ---------- Open style (2 Dec): no boxes around things that read fine on the page ---------- */
+/* Business page, below the town: app screens float on the page, steps and questions are lines, headings at the site's weight. */
+.lp-pillar__art{background:none;border:0;padding:0}
+.lp-pillar__art img{border-radius:32px;box-shadow:0 30px 60px -28px #29140c66,0 0 0 1px #29262d10}
+.lp-pillar h2,.lp-how h2,.lp-faq h2{font-weight:600;letter-spacing:-.04em}
+.lp-steps li{background:none;border:0;box-shadow:none;border-radius:0;padding:18px 0 0;border-top:1px solid var(--pc-line)}
+.lp-steps li::before{width:28px;height:28px;font-size:.85rem;background:var(--pc-coral);color:#fff}
+.lp-steps b{font-weight:650}
+.lp-faq summary{font-weight:650}
+.lp-types li{font-weight:650}
+/* Support and report a problem: contact details as open sections, not cards. */
+.doc__body .card,.doc__body .grid .card{background:none;border:0;border-radius:0;box-shadow:none;padding:18px 0 0;border-top:1px solid var(--pc-line)}
+.doc__body .card .label{color:var(--pc-coral)}
+.doc__body .card h2,.doc__body .card h3{margin-top:0}
+/* ---------- One menu (2 Dec): features first; For business as a quiet link; trailers open the full page ---------- */
+.pc-biz{font-size:.88rem;font-weight:600;color:var(--pc-quiet);text-decoration:none;padding:10px 2px;white-space:nowrap}
+.pc-biz:hover,.pc-biz[aria-current]{color:var(--pc-coral)}
+@media(max-width:760px){.pc-biz{display:none}}
+.see-more{display:inline-flex;align-items:center;gap:6px;margin-top:18px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:var(--pc-ink);font-weight:650;font-size:.92rem;text-decoration:none;box-shadow:0 0 0 1px #29262d1a,0 6px 18px #3b2a250d;transition:background .2s}
+.see-more:hover{background:var(--pc-peach)}
+.see-more span{color:var(--pc-coral);transition:transform .2s}
+.see-more:hover span{transform:translateX(3px)}
+/* Press: the demo phone keeps to its column, with air before the words. */
+.press-demo .demo-grid{gap:clamp(28px,5vw,72px)}
+.press-demo .demo-grid .phone{max-width:290px;width:100%}
+@media(min-width:900px){.press-demo .demo-grid{grid-template-columns:minmax(0,290px) minmax(0,1fr)}}
+.press-demo h3{margin-top:0}

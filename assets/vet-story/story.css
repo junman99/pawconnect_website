@@ -16,11 +16,7 @@
   --display: 'Bricolage Grotesque', 'Nunito', -apple-system, sans-serif;
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --cream: #171211; --paper: #211A19; --sand: #1F1817; --ink: #F5EDE8; --muted: #B8AEA9; --line: #3A2F2C; --hair: rgba(245, 237, 232, .1);
-          --cta: #E96553; --coral-text: #FF9A8B; --coral-tint: #3A2320; --mark: #5A4318; --cocoa: #2A1D19;
-          --shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -18px rgba(0, 0, 0, .6); --shadow-phone: 0 60px 110px -40px rgba(0, 0, 0, .8), 0 26px 50px -34px rgba(0, 0, 0, .7); }
-}
+
 :lang(zh-Hans) { --text: 'Nunito', var(--cjk); --display: 'Bricolage Grotesque', 'Noto Sans SC PC', var(--cjk); }
 
 * { box-sizing: border-box; }

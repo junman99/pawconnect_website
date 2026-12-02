@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<script>(function(){try{var t=localStorage.getItem("pc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
+<meta name="pc-raw-models" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src https://asia-southeast1-pawconnect-72d74.cloudfunctions.net https://pawconnect-upload.chinjunman99.workers.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' https://asia-southeast1-pawconnect-72d74.cloudfunctions.net https://pawconnect-upload.chinjunman99.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script>if (window.top !== window.self) { document.documentElement.style.display = "none"; }</script>
 <title>PawConnect for business</title>
@@ -15,34 +15,24 @@
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/typography.css?v=rounded-1">
 <link rel="stylesheet" href="/business/business.css?v=1">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=1">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="/assets/world/town.css?v=1">
+<script type="module" src="/assets/world/town.js?v=1"></script>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="30" height="30">PawConnect<small data-t="For business">For business</small></a>
-  <span class="spacer"></span>
-  <a class="pill" href="#signin-card" id="toplogin" data-t="Sign in">Sign in</a>
-  <div class="me" id="me" hidden></div>
-  <button type="button" class="iconbtn" id="theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button>
-</header>
+<header class="pc-header top"><div class="pc-wrap"><a class="pc-brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="28" height="28">PawConnect</a><nav class="pc-nav" aria-label="Main"><a href="/pawai/">PawAI</a><a href="/pet-id/">Pet ID</a><a href="/explore/">Explore</a><a href="/community/">Community</a><a href="/guides/">Guides</a></nav><div class="pc-actions"><a class="pc-biz" href="/business/" aria-current="page" data-t="For business">For business</a><a class="pc-lang" href="#" id="bizlang" onclick="try{localStorage.setItem('pc-lang',document.documentElement.lang.indexOf('zh')===0?'en':'zh')}catch(e){};location.reload();return false">中文</a><a class="pill" href="#signin-card" id="toplogin" data-t="Sign in">Sign in</a><div class="me" id="me" hidden></div><button type="button" class="iconbtn" id="theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div><nav class="pc-subnav" aria-label="Main"><a href="/pawai/">PawAI</a><a href="/pet-id/">Pet ID</a><a href="/explore/">Explore</a><a href="/community/">Community</a><a href="/guides/">Guides</a></nav></header>
 
 <div id="signin" hidden>
-<section class="lp-hero">
-  <div class="lp-hero__text">
+<section class="bztown"><div class="bz-copy">
     <p class="eyebrow" data-t="For business">For business</p>
     <h1><span data-t="Pet owners are looking for you.">Pet owners are looking for you.</span> <em data-t="Be the one they message.">Be the one they message.</em></h1>
     <p class="lead" data-t="Your free page on PawConnect: your menu with prices by size, photos, offers and your numbers. Pet owners nearby find you in Explore and message you on WhatsApp, already knowing what they want.">Your free page on PawConnect: your menu with prices by size, photos, offers and your numbers. Pet owners nearby find you in Explore and message you on WhatsApp, already knowing what they want.</p>
     <div class="lp-cta"><a class="btn" href="#how" data-t="Claim your page free">Claim your page free</a><a class="btn ghost" href="#signin-card" data-t="Sign in">Sign in</a></div>
     <p class="lp-fine" data-t="Free. No booking fees. No commission.">Free. No booking fees. No commission.</p>
-  </div>
-  <div class="lp-hero__stage" aria-hidden="true">
-    <div class="lp-phone lp-float"><img src="/business/img/home.webp" alt="" width="600" height="1304"></div>
-    <div class="lp-chip lp-chip--views"><small data-t="Page views, 30 days">Page views, 30 days</small><b data-count="1350">0</b><span class="trend up">↑ 29%</span></div>
-    <div class="lp-bubble"><small>WhatsApp</small><p class="lp-typed" data-text="Hi Paw &amp; Glow, I found you on PawConnect. I'd like to book Full groom for Biscuit (Medium). When are you free?"></p></div>
-  </div>
-</section>
+  <p class="lp-fine bz-for" data-t="Built for groomers, pet hotels, vets, pet shops and pet cafés in Singapore and Malaysia.">Built for groomers, pet hotels, vets, pet shops and pet cafés in Singapore and Malaysia.</p></div><div class="gt-stage"><div class="gt-world"></div><div class="gt-pins" aria-hidden="true"><span class="gt-pin" data-place="explore"><i aria-hidden="true"></i><span data-t="Groomers">Groomers</span></span><span class="gt-pin" data-place="hotel"><i aria-hidden="true"></i><span data-t="Pet hotels">Pet hotels</span></span><span class="gt-pin" data-place="clinic"><i aria-hidden="true"></i><span data-t="Vets">Vets</span></span><span class="gt-pin" data-place="petshop"><i aria-hidden="true"></i><span data-t="Pet shops">Pet shops</span></span><span class="gt-pin" data-place="plaza"><i aria-hidden="true"></i><span data-t="Pet cafés">Pet cafés</span></span></div><div class="bz-msg" aria-live="polite"><small>WhatsApp</small><p></p></div></div><div class="bz-types"><div role="group"><button type="button" class="bz-type" data-place="explore" data-msg-en="Hi Paw &amp; Glow, I found you on PawConnect. I&#x27;d like to book Full groom for Biscuit (Medium). When are you free?" data-msg-zh="你好 Paw &amp; Glow，我在 PawConnect 上找到你们。想给 Biscuit（中型）预约全套美容，什么时候有空？" aria-pressed="false" data-t="Groomers">Groomers</button><button type="button" class="bz-type" data-place="hotel" data-msg-en="Hi Happy Tails, I found you on PawConnect. Do you have a room for Mochi from 20 to 23 December?" data-msg-zh="你好 Happy Tails，我在 PawConnect 上找到你们。12 月 20 日到 23 日还有房间给 Mochi 吗？" aria-pressed="false" data-t="Pet hotels">Pet hotels</button><button type="button" class="bz-type" data-place="clinic" data-msg-en="Hi Sunrise Pet Clinic, I found you on PawConnect. Can Mochi come in for her recheck this week?" data-msg-zh="你好 Sunrise Pet Clinic，我在 PawConnect 上找到你们。Mochi 这周可以来复诊吗？" aria-pressed="false" data-t="Vets">Vets</button><button type="button" class="bz-type" data-place="petshop" data-msg-en="Hi Whisker &amp; Co., I found you on PawConnect. Do you have the grain-free kibble in the 2 kg bag?" data-msg-zh="你好 Whisker &amp; Co.，我在 PawConnect 上找到你们。无谷猫粮有 2 公斤装吗？" aria-pressed="false" data-t="Pet shops">Pet shops</button><button type="button" class="bz-type" data-place="plaza" data-msg-en="Hi, I found you on PawConnect. Can we bring a medium-sized dog to the café on Saturday?" data-msg-zh="你好，我在 PawConnect 上找到你们。周六可以带一只中型犬来咖啡馆吗？" aria-pressed="false" data-t="Pet cafés">Pet cafés</button></div></div></section>
 
-<section class="lp-band reveal"><p data-t="Built for groomers, pet hotels, vets, pet shops and pet cafés in Singapore and Malaysia.">Built for groomers, pet hotels, vets, pet shops and pet cafés in Singapore and Malaysia.</p>
-  <ul class="lp-types"><li data-t="Groomers">Groomers</li><li data-t="Pet hotels">Pet hotels</li><li data-t="Vets">Vets</li><li data-t="Pet shops">Pet shops</li><li data-t="Pet cafés">Pet cafés</li></ul></section>
+
 
 <section class="lp-pillars">
   <article class="lp-pillar reveal">
@@ -93,11 +83,7 @@
     </ul>
   </div>
   <div class="codecard">
-    <div class="faces" aria-hidden="true" style="display:flex;margin-bottom:18px">
-      <img src="/assets/brand/mascot-ragdoll.webp" alt="" width="52" height="52" style="border-radius:50%;border:3px solid var(--card)">
-      <img src="/assets/brand/mascot-shiba.webp" alt="" width="52" height="52" style="border-radius:50%;border:3px solid var(--card);margin-left:-12px">
-      <img src="/assets/brand/mascot-lionhead.webp" alt="" width="52" height="52" style="border-radius:50%;border:3px solid var(--card);margin-left:-12px">
-    </div>
+    
     <h2 data-t="Sign in with your phone">Sign in with your phone</h2>
     <ol class="steps" style="margin-top:16px">
       <li data-t="Open PawConnect on your phone">Open PawConnect on your phone</li>

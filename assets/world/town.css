@@ -1,0 +1,98 @@
+/* The guides' town (Dec 2026): /guides/ is the whole town, each guide page opens on its own spot. Loaded after story.css and pc.css. */
+.gtown,.gw{--gut:clamp(20px,4vw,56px);position:relative}
+.gt-stage{position:relative;overflow:hidden;background:#a3ab80;height:clamp(620px,calc(100svh - 66px),1000px)}
+/* One height for every page that opens on a band of the town (guides, support, press, business, privacy, terms, report a problem). */
+.gw .gt-stage,.gw-wide .gt-stage,.gw-doc .gt-stage,.bztown .gt-stage{height:clamp(480px,68svh,640px)}
+.gt-world,.gt-world canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gt-stage::before{content:"";position:absolute;inset:0 0 auto;height:50%;z-index:1;pointer-events:none;background:linear-gradient(#fff8f4 0%,#fff8f4ee 40%,#fff8f400 100%);transition:opacity .6s}
+.gtown.is-zoomed .gt-stage::before{opacity:0}
+.gw .gt-stage::before{inset:0 auto 0 0;width:min(62%,780px);height:auto;background:linear-gradient(90deg,#fff8f4 0%,#fff8f4f2 48%,#fff8f400 100%)}
+.gt-copy{position:absolute;left:0;right:0;top:0;z-index:3;text-align:center;padding:clamp(28px,5.5vh,64px) var(--gut) 0;transition:opacity .4s}
+.gt-copy h1{font-size:clamp(2.4rem,4.6vw,4.4rem);line-height:1.02;margin:0 0 10px}
+.gt-copy .deck{margin:0 auto 6px;max-width:52ch;color:#4d4549;font-size:clamp(1rem,1.3vw,1.15rem)}
+.gt-copy .gt-hint{margin:10px 0 0;font-weight:650;font-size:.92rem;color:#be493a}
+.gtown.is-zoomed .gt-copy{opacity:0;pointer-events:none}
+.gw-copy{position:absolute;z-index:3;left:var(--gut);top:50%;transform:translateY(-50%);width:min(460px,42%)}
+.gw-copy .crumb{margin:0 0 10px}
+.gw-copy h1{font-size:clamp(2.1rem,3.6vw,3.5rem);line-height:1.04;margin:0 0 12px}
+.gw-copy .deck{margin:0;color:#4d4549;font-size:clamp(1rem,1.3vw,1.18rem)}
+.gt-pins{position:absolute;inset:0;z-index:2;pointer-events:none}
+.gt-pin,.gw-pin{position:absolute;left:0;top:0;z-index:2;pointer-events:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:100px;border:0;background:#fff;color:#29262d;text-decoration:none;font:650 .86rem/1 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 6px 18px #3b2a2522,0 1px 0 #3b2a2510;cursor:pointer;white-space:nowrap;transition:opacity .3s,background .2s,color .2s}
+.gt-pin::after,.gw-pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.gt-pin i,.gw-pin i{width:8px;height:8px;border-radius:50%;background:#d95a48}
+.gt-pin b{font-weight:650;color:#8a7f84;margin-left:2px}
+.gt-pin[aria-pressed="true"],.gw-pin{background:#be493a;color:#fff}
+.gt-pin[aria-pressed="true"] i,.gw-pin i{background:#fff}
+.gt-pin[aria-pressed="true"] b{color:#ffe1d9}
+.gt-pin.is-off,.gw-pin.is-off{opacity:0;pointer-events:none}
+.gt-card{position:absolute;z-index:4;left:var(--gut);top:50%;transform:translateY(-50%);width:min(400px,40%);max-height:calc(100% - 40px);overflow:auto;background:#fffdfb;border-radius:24px;padding:22px 22px 14px;box-shadow:0 24px 60px #3b2a2533}
+.gt-card .gt-kicker{margin:0 0 4px;font-weight:750;font-size:.86rem;color:#be493a}
+.gt-card h2{font-size:1.5rem;margin:0 0 10px}
+.gt-card ul{list-style:none;margin:0;padding:0}
+.gt-card li+li{border-top:1px solid #eadbd2}
+.gt-card a{display:block;padding:12px 0;text-decoration:none;color:#29262d}
+.gt-card a strong{display:block;font-size:1rem;line-height:1.3}
+.gt-card a span{display:block;font-size:.88rem;color:#665f64;margin-top:2px}
+.gt-card a:hover strong{color:#be493a}
+.gt-back{position:absolute;z-index:4;top:16px;left:var(--gut);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:100px;border:0;background:#fff;color:#29262d;font:700 .9rem/1 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 8px 24px #3b2a2526;cursor:pointer}
+.gt-back[hidden],.gt-card[hidden]{display:none}
+.no-gl .gt-world,.no-gl .gt-pins,.no-gl .gw-pin{display:none}
+.no-gl .gt-stage{height:auto;background:#fff8f4}
+.no-gl .gt-copy,.no-gl .gw-copy{position:static;transform:none;width:auto;padding:40px var(--gut)}
+@media(max-width:899px){
+  .gw .gt-stage{height:clamp(520px,82svh,720px)}
+  .gw .gt-stage::before{inset:0 0 auto;width:auto;height:58%;background:linear-gradient(#fff8f4 0%,#fff8f4f0 55%,#fff8f400 100%)}
+  .gw-copy{top:20px;transform:none;left:var(--gut);right:var(--gut);width:auto}
+  .gw-copy h1{font-size:clamp(1.9rem,8vw,2.4rem)}
+  .gt-card{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:56%}
+  .gt-back{top:12px;left:12px}
+}
+@media(prefers-reduced-motion:reduce){.gt-stage::before,.gt-copy,.gt-pin{transition:none}}
+/* The world starts the page: no gap above it, room below it. */
+main.page:has(> .gtown:first-child),main.page:has(> .gw:first-child){padding-top:0}
+.gtown + .wrap,.gw + .wrap{margin-top:clamp(36px,5vw,72px)}
+/* Business page: the town beside the headline; type buttons pick a kind of business, and a pet owner's message appears by its pin. */
+.bztown{position:relative;--gut:clamp(20px,4vw,56px)}
+.bztown .gt-stage::before{inset:0 auto 0 0;width:min(64%,820px);height:auto;background:linear-gradient(90deg,#fff8f4 0%,#fff8f4f4 50%,#fff8f400 100%)}
+.bz-copy{position:absolute;z-index:5;left:var(--gut);top:50%;transform:translateY(-50%);width:min(560px,45%)}
+.bz-copy h1{margin-bottom:18px}
+.bztown .gt-pin{background:#be493a;color:#fff;cursor:default}
+.bztown .gt-pin i{background:#fff}
+/* The type buttons sit under the town they change (right half), so the headline has the whole height of the band, as on every other page. */
+.bz-types{position:absolute;z-index:5;left:52%;right:var(--gut);bottom:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;text-align:right}
+.bz-types p{margin:0;font-size:.86rem;font-weight:650;color:#4d4549;flex-basis:100%}
+.bz-types div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.bz-type{min-height:40px;padding:0 16px;border-radius:100px;border:1px solid #eadbd2;background:#fff;color:#29262d;font:650 .9rem/1 system-ui,-apple-system,"PingFang SC",sans-serif;cursor:pointer;box-shadow:0 4px 14px #3b2a2514}
+.bz-type[aria-pressed="true"]{background:#be493a;border-color:#be493a;color:#fff}
+.bz-msg{position:absolute;z-index:4;left:0;top:0;width:min(300px,70vw);transform:translate(min(calc(var(--x,50%) + 22px),calc(100vw - 340px)),calc(var(--y,40%) - 10px));background:#dff3cf;color:#1f2a1a;border-radius:18px 18px 18px 6px;padding:12px 14px;box-shadow:0 14px 34px #3b2a2526;opacity:0;transition:opacity .45s}
+.bz-msg.is-on{opacity:1}
+.bz-msg small{display:block;font-weight:750;font-size:.76rem;color:#2f7a3c;margin-bottom:4px}
+.bz-msg p{margin:0;font-size:.9rem;line-height:1.4}
+@media(max-width:899px){
+  .bztown .gt-stage{height:62svh;min-height:400px}
+  .bztown .gt-stage::before{display:none}
+  .bz-copy{position:static;transform:none;width:auto;padding:28px var(--gut) 18px}
+  .bz-types{position:static;padding:14px var(--gut) 24px;justify-content:flex-start;text-align:left}
+  .bz-types div{justify-content:flex-start}
+  .bz-msg{width:min(260px,64vw);transform:translate(clamp(8px,calc(var(--x,50%) - 130px),calc(100vw - 268px)),calc(var(--y,40%) + 14px))}
+}
+@media(prefers-reduced-motion:reduce){.bz-msg{transition:none}}
+.bz-copy .eyebrow{margin:0 0 12px;font-weight:750;font-size:.86rem;letter-spacing:.06em;text-transform:uppercase;color:#be493a}
+/* The same headline size as every other page's band. */
+.bz-copy h1{font-size:clamp(2.1rem,3.6vw,3.5rem);line-height:1.04;letter-spacing:-.04em;margin:0 0 12px}
+.bz-copy h1 span,.bz-copy h1 em{display:block}
+.bz-copy h1 em{font-style:normal;color:#be493a}
+.bz-copy .lead{font-size:clamp(1rem,1.3vw,1.18rem);color:#4d4549;max-width:32em;margin:0 0 18px}
+/* Press (the whole town) and support (the café plaza) open on the town; support's help then reads in one column. */
+main.doc:has(> .gw:first-child){padding-top:0}
+.doc--solo .doc__grid{grid-template-columns:minmax(0,1fr);max-width:900px}
+.doc--solo .doc__body{max-width:none}
+.gw-copy .eyebrow{margin:0 0 10px;font-weight:750;font-size:.86rem;letter-spacing:.06em;text-transform:uppercase;color:#be493a}
+.gw-copy .meta{margin:12px 0 0;font-size:.85rem;color:#665f64}
+/* Business page: the site's header (business.css styles .top as its own bar), and air between the hero and the first section. */
+.pc-header.top{display:block;position:relative;padding:0;gap:0;background:#fff8f4;border-bottom:1px solid #eadbd2}
+.pc-header.top .pill{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;font-weight:650;font-size:.9rem}
+.bztown + .lp-pillars{padding-top:clamp(36px,5vw,72px)}
+
+.bz-copy .lp-fine{margin:14px 0 0}
+.bz-copy .bz-for{margin-top:4px}

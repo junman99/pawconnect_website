@@ -1,0 +1,18 @@
+Park characters: 3D models and animations by Quaternius (https://quaternius.com), released under
+Creative Commons Zero v1.0 Universal (CC0 1.0): public domain, free for commercial use, no attribution required.
+Downloaded 1 December 2026 from Poly Pizza, which lists each model as "CC0 1.0" by Quaternius:
+
+  womancasual.glb  "Woman Casual"     https://poly.pizza/m/jpKRgGDxhk
+  man1216.glb      "Man"              https://poly.pizza/m/HMnuH5geEG
+  longsleeves.glb  "Man in Long Sleeves" https://poly.pizza/m/DLptRuewTn
+  shiba.glb        "Shiba Inu"        https://poly.pizza/m/y4wdQpg767
+  husky.glb        "Husky"            https://poly.pizza/m/wcWiuEqwzq  (recoloured golden in the page)
+
+Changes: unused animation clips removed and clips renamed (walk, idle, sniff, run, clap, throw, sit), vertices welded and
+normals smoothed, compressed with EXT_meshopt_compression. Colours are set in park.js.
+
+Cats (Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/; credited in the page footer):
+  cat-black.glb   "Cat" by J-Toastie            https://poly.pizza/m/DJ9rpAhrh3
+  cat-ginger.glb  "Cat" by elkiotbear           https://poly.pizza/m/ovFy5UldDq
+  cat-white.glb   "cat loaf" by Hiroyuki Kajiwara (hk)  https://poly.pizza/m/5qGO_C5GvAB
+Changes: normals smoothed, compressed with EXT_meshopt_compression, idle clip renamed; sizes and placement set in park.js.

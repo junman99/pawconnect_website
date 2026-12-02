@@ -1,9 +1,8 @@
 <!doctype html>
-<html lang="en" data-alt="/zh/recovery.html">
+<html lang="en" data-alt="/zh/recovery.html" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <script>(function(){try{var t=localStorage.getItem("pc-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src https://asia-southeast1-pawconnect-72d74.cloudfunctions.net; form-action 'none'; base-uri 'none'; object-src 'none'">
@@ -47,7 +46,7 @@
       --ok-bg: #e3f5ea;
       --ok: #1f6b3d;
     }
-    :root[data-theme="dark"] {
+    :root[data-theme="never"] {
         --bg: #161210;
         --card: #211b18;
         --ink: #f6eee9;
@@ -64,24 +63,7 @@
         --ok: #8ee0a9;
         color-scheme: dark;
     }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #161210;
-        --card: #211b18;
-        --ink: #f6eee9;
-        --muted: #b9aba2;
-        --btn: #ff7f6e;
-        --on-btn: #231716;
-        --line: rgba(255, 255, 255, 0.14);
-        --soft: #2b2320;
-        --danger-bg: #43211f;
-        --danger: #ff9b92;
-        --warn-bg: #3d3014;
-        --warn: #ffd37a;
-        --ok-bg: #1d3626;
-        --ok: #8ee0a9;
-      }
-    }
+    
 
     * { box-sizing: border-box; }
     body {
@@ -155,8 +137,10 @@
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/recovery.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<link rel="stylesheet" href="/assets/pc/pc.css?v=1">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=1">
 </head>
-<body>
+<body class="pc-landing pc-recovery">
   <main class="shell">
     <a class="langlink" href="/zh/recovery.html" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" id="langlink">中文</a>
             <div class="brand"><span class="mark"><img src="assets/logo-primary.svg" alt="" width="34" height="34"></span><span>PawConnect</span></div>

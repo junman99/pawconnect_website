@@ -1,0 +1,68 @@
+/* PawConnect colours, from the app's Theme.swift: brand D95A48 (fills), brandDark BE493A (coral words, 4.8:1 on white),
+   brandLight FFE1D9, surfaceSecondary FFF0EB, appBackground FFF8F4, textPrimary 29262D, textMeta 665F64. */
+:root{color-scheme:light;--max:1320px;--gutter:clamp(20px,4vw,56px);--paper:#fff8f4;--ink:#29262d;--quiet:#665f64;--line:#eadbd2;--coral:#be493a;--cta:#d95a48;--peach:#fff0eb;--blush:#ffe1d9;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.5 system-ui,-apple-system,"PingFang SC",sans-serif}
+a{color:inherit;text-underline-offset:4px}
+button{cursor:pointer;color:inherit;font:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.shell{max-width:var(--max);margin:auto;width:calc(100% - 2 * var(--gutter))}
+.bar{position:relative;z-index:5;border-bottom:1px solid var(--line);background:var(--paper)}
+.bar .shell{display:flex;justify-content:space-between;align-items:center;min-height:62px;gap:12px}
+.brand{font-weight:740;font-size:1.24rem;letter-spacing:-.045em;text-decoration:none}
+.actions{display:flex;align-items:center;gap:16px}
+.actions button{background:none;border:0;min-height:44px;padding:0 4px;font-weight:600}
+h1,p{margin:0}
+[hidden]{display:none!important}
+
+/* Hero: the park fills the whole first screen; the headline sits in the warm sky above the island. */
+.hero{position:relative;height:clamp(620px,calc(100svh - 63px),1000px)}
+.hero-copy{position:absolute;inset:0 0 auto;z-index:3;pointer-events:none;padding-top:clamp(26px,5.5vh,64px);text-align:center;transition:opacity .45s,visibility 0s}
+.hero-copy .shell{display:grid;justify-items:center;gap:12px}
+.hero-copy .shell>*{pointer-events:auto}
+.hero-copy h1{max-width:13em}
+.hero-copy p{max-width:44ch;color:var(--quiet);font-size:clamp(1rem,1.15vw,1.12rem);margin:0}
+.hero.is-zoomed .hero-copy{opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+.stage{position:absolute;inset:0;isolation:isolate}
+.world{position:absolute;inset:0;overflow:hidden;background:#a3ab80}
+/* The park runs under the headline: a soft fade at the top keeps the words clear. */
+.stage::before{content:"";position:absolute;inset:0 0 auto;height:var(--fade,46%);z-index:2;pointer-events:none;background:linear-gradient(180deg,var(--paper) 0,#fff8f4f2 38%,#fff8f4a6 66%,#fff8f400);transition:opacity .45s}
+.hero.is-zoomed .stage::before{opacity:0}
+.world canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.view-status{position:absolute;inset:0;display:grid;place-items:center;padding:22px;color:var(--quiet);text-align:center;z-index:2}
+
+/* One callout follows the subject in focus. */
+.callout{position:absolute;left:0;top:0;z-index:4;max-width:min(300px,78vw);display:flex;gap:9px;align-items:flex-start;padding:10px 13px 11px 11px;
+ background:var(--card);border-radius:16px;box-shadow:0 1px 0 #29262d0d,0 10px 30px #5a2a1f24;color:var(--ink);will-change:transform;transition:opacity .25s}
+.callout::after{content:"";position:absolute;top:100%;left:var(--stem,50%);width:1.5px;height:14px;margin-left:-.75px;background:#be493a66}
+.callout.off{opacity:0}
+.callout i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--cta);box-shadow:0 0 0 4px var(--blush)}
+.callout div{display:grid;gap:1px;min-width:0}
+.callout strong{font-size:.84rem;font-weight:700;line-height:1.3;white-space:nowrap}
+.callout span{font-size:.79rem;color:var(--quiet);line-height:1.35;font-variant-numeric:tabular-nums}
+.callout.is-ai{max-width:min(330px,82vw)}
+.callout.is-ai strong{color:var(--coral)}
+.callout.is-ai span{color:var(--ink);font-size:.84rem;margin-top:2px}
+.callout button{justify-self:start;margin-top:5px;padding:0;min-height:32px;border:0;background:none;color:var(--coral);font-size:.8rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+.zone-pin,.ai-pin{position:absolute;left:0;top:0;z-index:3;min-height:34px;padding:0 12px;border:0;border-radius:99px;background:#ffffffeb;color:var(--ink);font-size:.78rem;font-weight:650;
+ box-shadow:0 1px 0 #29262d0f,0 6px 18px #5a2a1f1f;white-space:nowrap;display:flex;align-items:center;gap:6px;will-change:transform}
+.zone-pin::after,.ai-pin::after{content:"";position:absolute;left:50%;top:100%;height:8px;border-left:1.5px solid #29262d33}
+.ai-pin{color:var(--coral);font-weight:750}
+.ai-pin i{width:7px;height:7px;border-radius:50%;background:var(--cta)}
+.zone-pin:hover,.ai-pin:hover{background:#fff}
+
+/* Zoomed in: one floating way back. */
+.park-back{position:absolute;z-index:5;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 16px;border:0;border-radius:99px;
+ background:#29262de6;color:#fff;font-size:.9rem;font-weight:650;box-shadow:0 12px 30px #29262d40;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.park-back:hover{background:#29262d}
+.park-back span:first-child{font-size:1.05rem}
+.callout-hit{position:absolute;inset:0;z-index:1;border:0;background:none;border-radius:16px;cursor:pointer}
+.callout-hit:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+@media(max-width:899px){
+ .hero{height:clamp(640px,calc(100svh - 63px),860px)}
+ .hero-copy{padding-top:22px}
+ .hero-copy .shell{gap:10px}
+ .stage::before{--fade:52%}
+ .park-back{bottom:16px}
+}

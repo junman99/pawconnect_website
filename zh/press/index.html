@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-Hans" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,7 +9,6 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/press/">
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/press/">
 <meta name="theme-color" content="#FFF8F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171211" media="(prefers-color-scheme: dark)">
 <meta name="apple-itunes-app" content="app-id=6760605721">
 <meta property="og:site_name" content="PawConnect">
 <meta property="og:type" content="article">
@@ -24,21 +23,22 @@
 <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/vet-story/story.css?v=5">
 <script src="/assets/vet-story/story.js?v=5" defer></script>
+<link rel="stylesheet" href="/assets/pc/pc.css?v=1">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+<link rel="stylesheet" href="/assets/world/town.css?v=1">
+<script type="module" src="/assets/world/town.js?v=1"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
-<header class="top"><div class="wrap bar">
-<a class="brand" href="/zh/" aria-label="PawConnect"><img src="/assets/logo-primary.svg" alt="" width="30" height="30"><span>PawConnect</span></a>
-<nav aria-label="网站"><a href="/zh/guides/">使用指南</a><a href="/zh/press/">媒体资料</a><a href="/press/" lang="en" hreflang="en">English</a></nav>
-</div></header>
-<main id="main" class="page"><div class="wrap">
-<h1>媒体资料</h1>
-<p class="deck">报道 PawConnect 所需的一切：故事、基本资料、演示录屏和图片。</p>
+<header class="pc-header"><div class="pc-wrap"><a class="pc-brand" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="28" height="28">PawConnect</a><nav class="pc-nav" aria-label="主导航"><a href="/zh/pawai/">PawAI</a><a href="/zh/pet-id/">宠物 ID</a><a href="/zh/explore/">探索</a><a href="/zh/community/">社区</a><a href="/zh/guides/">使用指南</a></nav><div class="pc-actions"><a class="pc-biz" href="/business/">商家版</a><a class="pc-lang" href="/press/" hreflang="en" lang="en" data-lang="en" aria-label="English">EN</a><a class="pc-cta" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=press&amp;mt=8">获取应用</a></div></div><nav class="pc-subnav" aria-label="主导航"><a href="/zh/pawai/">PawAI</a><a href="/zh/pet-id/">宠物 ID</a><a href="/zh/explore/">探索</a><a href="/zh/community/">社区</a><a href="/zh/guides/">使用指南</a></nav></header>
+<main id="main" class="page"><section class="gw gw-wide" data-view="town"><div class="gt-stage"><div class="gt-world"></div><div class="gw-copy"><h1>媒体资料</h1><p class="deck">报道 PawConnect 所需的一切：故事、基本资料、演示录屏和图片。</p></div></div></section><div class="wrap">
+
+
 <div class="press-grid">
 <div>
 <p class="story-para">PawConnect 是一款 iPhone 应用，把宠物的资料集中在一起：兽医报告、体重、疫苗、提醒、二维码防走失卡和共同照顾。它的助手 PawAI 会在主人提问时阅读这些记录。在一个使用虚构猫咪的演示中，它打开兽医的书面报告，看到看诊后两周记录下的体重下降，注意到报告写明“继续掉体重要提前联系”，于是建议主人在复诊前先联系诊所。PawConnect 由新加坡的全栈工程师 Jun Man Chin 利用下班时间独自开发。</p>
 <h2>基本资料</h2>
-<dl class="facts"><dt>应用</dt><dd>PawConnect，iPhone 版（iOS 17 或更高版本）</dd><dt>开发者</dt><dd>Jun Man Chin，新加坡</dd><dt>首次发布</dt><dd>2026 年 3 月 24 日</dd><dt>价格</dt><dd>免费下载</dd><dt>语言</dt><dd>英文和简体中文</dd><dt>PawAI</dt><dd>使用 OpenAI 的模型。它读主人保存的记录；不看影像，也不做诊断。</dd><dt>网站</dt><dd><a href="https://pawconnectsocial.com/zh/">pawconnectsocial.com</a></dd></dl>
+<dl class="facts"><dt>应用</dt><dd>PawConnect，iPhone 版（iOS 17 或更高版本）</dd><dt>开发者</dt><dd>Jun Man Chin，新加坡</dd><dt>首次发布</dt><dd>2026 年 3 月 24 日</dd><dt>价格</dt><dd>免费下载</dd><dt>语言</dt><dd>英文和简体中文</dd><dt>PawAI</dt><dd>使用 OpenAI 的模型。它读主人保存的记录；不看影像，也不做诊断。</dd><dt>网站</dt><dd><a href="/zh/">pawconnectsocial.com</a></dd></dl>
 <h2>联络</h2>
 <p>请发邮件给 Jun： <a href="mailto:admin@pawconnectsocial.com">admin@pawconnectsocial.com</a> 可安排采访、应用演示或测试账号。</p>
 </div>
@@ -54,9 +54,5 @@
 </section>
 <section><h2>图片</h2><p class="note">点图片可打开原图。</p><div class="pics"><figure><a href="/assets/vet-story/answer-zh.jpg"><img src="/assets/vet-story/answer-zh.jpg" alt="PawAI 关于 Mochi 的回复" loading="lazy"></a><figcaption>PawAI 关于 Mochi 的回复</figcaption></figure><figure><a href="/assets/vet-story/report-page.jpg"><img src="/assets/vet-story/report-page-635.jpg" alt="书面报告（虚构）" loading="lazy"></a><figcaption>书面报告（虚构）</figcaption></figure><figure><a href="/assets/vet-story/documents-zh.jpg"><img src="/assets/vet-story/documents-zh.jpg" alt="Mochi 的文档" loading="lazy"></a><figcaption>Mochi 的文档</figcaption></figure><figure><a href="/assets/vet-story/jun-man-chin.jpg"><img src="/assets/vet-story/jun-man-chin-480.jpg" alt="Jun Man Chin" loading="lazy"></a><figcaption>Jun Man Chin</figcaption></figure><figure><a href="/assets/app-icon.png"><img src="/assets/app-icon.png" alt="应用图标" loading="lazy"></a><figcaption>应用图标</figcaption></figure><figure><a href="/assets/logo-primary.svg"><img src="/assets/logo-primary.svg" alt="标志（SVG）" loading="lazy"></a><figcaption>标志（SVG）</figcaption></figure></div></section>
 </div></main>
-<footer class="foot"><div class="wrap">
-<a class="brand small" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="22" height="22"><span>PawConnect</span></a>
-<nav><a href="/zh/guides/">使用指南</a><a href="/zh/press/">媒体资料</a><a href="/zh/privacy.html">隐私政策</a>
-<a href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&ct=press&mt=8">下载应用</a></nav>
-</div></footer>
+<footer class="pc-footer"><div class="pc-wrap"><div><a class="pc-brand" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="25" height="25">PawConnect</a><p>和宠物的生活，都在这里。新加坡出品。</p></div><nav aria-label="页脚"><a href="/zh/pawai/">PawAI</a><a href="/zh/pet-id/">宠物 ID</a><a href="/zh/explore/">探索</a><a href="/zh/community/">社区</a><a href="/zh/guides/">使用指南</a><a href="/business/">商家版</a><a href="/zh/press/">媒体资料</a><a href="/zh/support.html">支持</a><a href="/zh/report-a-problem.html">报告问题</a><a href="/zh/privacy.html">隐私政策</a><a href="/zh/terms.html">服务条款</a></nav><p class="pc-fine"><span>© 2026 PawConnect</span><span>3D 模型：Quaternius（CC0）；猫咪：Hiroyuki Kajiwara、elkiotbear（CC BY 3.0，来自 Poly Pizza）。</span><a href="mailto:support@pawconnectsocial.com">support@pawconnectsocial.com</a><span>私密照片未经你同意被分享？<a href="/zh/terms.html#take-it-down" lang="en">Take It Down</a></span><span>示例中的宠物、人物和地点均为虚构。</span></p></div></footer>
 </body></html>
