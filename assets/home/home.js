@@ -3,7 +3,7 @@ import {answers} from './answers.js';
 // Page words in Simplified Chinese. App recordings and screens stay in English in both languages; only the page's own words change.
 const zh = {
   community:'社区',explore:'探索',store:'获取应用',download:'下载 iPhone 版',
-  heroTitle:'和毛孩子的每一天，',heroAccent:'都在这里。',heroLead:'管理宠物照护记录，记录每一次散步，也和大家分享开心时刻。',
+  heroTitle:'和毛孩子的每一天，',heroAccent:'都在这里。',heroLead:"把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。",
   dayKicker:'Biscuit 和 Mochi 的一天',dayTitle:'一个应用，陪它们一整天。',dayIntro:'从清晨散步到睡前的最后一段视频，它们需要的都在这里。',
   day1t:'早上散步',day1:'开始散步，PawConnect 会边走边画出路线，记下距离、时间和配速。',dayB1t:'散步已保存',dayB1:'235 米 · 2 分 40 秒',dayN1:'应用内录屏，已加速',
   day2t:'准时的提醒',day2:'每只宠物的用药、疫苗和看兽医提醒，照顾它们的每个人都能收到。',dayB2t:'提醒',dayB2:'Mochi：与 Lim 医生复诊',

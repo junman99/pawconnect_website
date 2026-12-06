@@ -45,6 +45,12 @@ def check(site):
             page = next(x for x in data['@graph'] if x['@type'] == 'WebPage')
             if page['url'] != url: errors.append(f'{url}: schema canonical mismatch')
             if page['inLanguage'] != ('zh-Hans' if '/zh/' in url else 'en'): errors.append(f'{url}: schema language mismatch')
+            title = html.unescape(re.search(r'<title>(.*?)</title>', text, re.S)[1])
+            meta = {a.get('name', a.get('property')): a.get('content') for tag, a in p.attrs if tag == 'meta'}
+            if page['name'] != title: errors.append(f'{url}: search titles disagree')
+            search_pages = {'/', '/zh/', '/pawai/', '/zh/pawai/', '/guides/health-records/', '/zh/guides/health-records/'}
+            if urlsplit(url).path in search_pages and meta.get('og:title') != title: errors.append(f'{url}: social and search titles disagree')
+            if page['description'] != meta.get('description') or meta.get('og:description') != page['description']: errors.append(f'{url}: search descriptions disagree')
             for href in p.links:
                 if 'apps.apple.com' in href:
                     q = parse_qs(urlsplit(href).query); links += 1
