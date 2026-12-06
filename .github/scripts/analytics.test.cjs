@@ -4,10 +4,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const code=fs.readFileSync(require.resolve('../../assets/growth/analytics.js'),'utf8');
-function browser({choice=null,validationChoice=null,validationId='G-XVCPPQ4RJB',cookieValue='',gpc=false,dnt=null,url='https://pawconnectsocial.com/pawai/?utm_source=reddit&utm_campaign=pawai_visit&q=private-question&t=private-token'}={}) {
+function browser({choice=null,validationChoice=null,validationId='G-XVCPPQ4RJB',trafficChoice=null,trafficToken='',trafficGate='https://pawconnect-traffic-gate.example.workers.dev/',collect=true,gateFailure=false,referrer='https://www.google.com/search?q=private-referrer-query',cookieValue='',gpc=false,dnt=null,url='https://pawconnectsocial.com/pawai/?analytics=settings&utm_source=reddit&utm_campaign=pawai_visit&q=private-question&t=private-token'}={}) {
   const scripts=[],panels=[],listeners={},docListeners={},cookies=[];
+  const trafficRequests=[];
   const values=new Map(choice?[['pc-web-analytics-v1',choice]]:[]);
   if(validationChoice) values.set('pc-web-analytics-validation-v1',validationChoice);
+  if(trafficChoice) values.set('pc-web-traffic-v1',trafficChoice);
   function element(tag){
     const handlers={};
     return {tagName:tag.toUpperCase(),hidden:false,handlers,attrs:{},buttons:{},
@@ -15,22 +17,111 @@ function browser({choice=null,validationChoice=null,validationId='G-XVCPPQ4RJB',
       querySelector(q){if(q.includes('allow')&&gpc)return null;return this.buttons[q]??=(element('button'));},
       set innerHTML(value){this.html=value;},get innerHTML(){return this.html;}};
   }
-  const doc={currentScript:{dataset:{measurementId:'G-F15PR6R1BE',validationMeasurementId:validationId}},documentElement:{lang:'en'},
-    title:'PawAI | PawConnect',referrer:'https://www.google.com/search?q=private-referrer-query',
+  const doc={currentScript:{dataset:{measurementId:'G-F15PR6R1BE',validationMeasurementId:validationId,trafficToken,trafficGate}},documentElement:{lang:'en'},
+    title:'PawAI | PawConnect',referrer,
     head:{appendChild:e=>scripts.push(e)},body:{appendChild:e=>panels.push(e)},
     createElement:element,querySelector:q=>q.includes('canonical')?{href:'https://pawconnectsocial.com/pawai/'}:null,
     querySelectorAll:()=>[],addEventListener:(name,fn)=>{docListeners[name]=fn;}};
   Object.defineProperty(doc,'cookie',{get:()=>cookieValue,set:x=>cookies.push(x)});
   const win={location:new URL(url),navigator:{globalPrivacyControl:gpc,doNotTrack:dnt},localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)},addEventListener:(name,fn)=>{listeners[name]=fn;}};
+  win.fetch=(url,options)=>{
+    trafficRequests.push({url,options});
+    return gateFailure ? Promise.reject(new Error('unavailable')) : Promise.resolve({ok:true,json:()=>Promise.resolve({collect})});
+  };
   vm.runInNewContext(code,{window:win,document:doc,URL,Date,WeakSet});
-  return {win,doc,scripts,panels,listeners,docListeners,values,cookies,commands:()=>Array.from(win.dataLayer||[],x=>Array.from(x))};
+  return {win,doc,scripts,panels,listeners,docListeners,values,cookies,trafficRequests,commands:()=>Array.from(win.dataLayer||[],x=>Array.from(x))};
 }
 
-test('a new visitor gets a real choice and no Google request',()=>{
+const trafficToken='0123456789abcdef0123456789abcdef';
+const settled=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('a permitted new visit loads only the cookieless beacon, without a prompt or identifier storage',async()=>{
+  const b=browser({trafficToken,url:'https://pawconnectsocial.com/pawai/?utm_source=reddit'});
+  await settled();
+  assert.equal(b.panels.length,0);
+  assert.equal(b.scripts.length,1);
+  assert.equal(b.scripts[0].src,'https://static.cloudflareinsights.com/beacon.min.js');
+  assert.equal(b.scripts[0].type,'module');
+  assert.deepEqual(JSON.parse(b.scripts[0].attrs['data-cf-beacon']),{token:trafficToken,spa:false});
+  assert.equal(b.trafficRequests.length,1);
+  assert.equal(b.trafficRequests[0].options.credentials,'omit');
+  assert.equal(b.trafficRequests[0].options.referrerPolicy,'origin');
+  assert.ok(!JSON.stringify(b.trafficRequests).includes('private-'));
+  assert.equal(b.values.size,0);
+  assert.equal(b.cookies.length,0);
+  assert.equal(b.commands().length,0);
+});
+
+test('excluded, unavailable and unconfigured gates never bootstrap aggregate measurement',async()=>{
+  for(const args of [{collect:false},{gateFailure:true},{trafficGate:'https://other.example/'},{trafficToken:''}]) {
+    const b=browser({trafficToken,url:'https://pawconnectsocial.com/pawai/',...args});
+    await settled();
+    assert.equal(b.scripts.length,0);
+  }
+});
+
+test('aggregate counts respect opt-out, privacy signals, preferences, all QA modes and private referrers',async()=>{
+  for(const args of [{trafficChoice:'deny'},{gpc:true},{dnt:'1'},{url:'https://pawconnectsocial.com/?analytics=settings'},
+    {url:'https://pawconnectsocial.com/?pc_qa=1'},{url:'https://pawconnectsocial.com/?pc_qa=validate'},
+    {referrer:'https://pawconnectsocial.com/recovery.html?t=private-token'},
+    {url:'https://pawconnectsocial.com/share.html?id=private-id'}]) {
+    const b=browser({trafficToken,url:'https://pawconnectsocial.com/pawai/',...args});
+    await settled();
+    assert.equal(b.trafficRequests.length,0);
+    assert.equal(b.scripts.length,0);
+  }
+});
+
+test('the basic-count preference is independent of detailed GA4 consent',async()=>{
+  const b=browser({trafficToken,choice:'allow'});
+  const control=b.panels[0].querySelector('[data-traffic-choice]');
+  assert.equal(control.checked,true);
+  control.checked=false;
+  control.handlers.change();
+  assert.equal(b.values.get('pc-web-traffic-v1'),'deny');
+  assert.equal(b.values.get('pc-web-analytics-v1'),'allow');
+  const next=browser({trafficToken,trafficChoice:'deny',url:'https://pawconnectsocial.com/'});
+  await settled();
+  assert.equal(next.trafficRequests.length,0);
+});
+
+test('an earlier analytics refusal remains off until basic counts are explicitly chosen',async()=>{
+  const prior=browser({trafficToken,choice:'deny',url:'https://pawconnectsocial.com/'});
+  await settled();
+  assert.equal(prior.trafficRequests.length,0);
+  const preferences=browser({trafficToken,choice:'deny'});
+  const control=preferences.panels[0].querySelector('[data-traffic-choice]');
+  assert.equal(control.checked,false);
+  control.checked=true;
+  control.handlers.change();
+  preferences.panels[0].querySelector('[data-choice="deny"]').handlers.click();
+  assert.equal(preferences.values.get('pc-web-traffic-v1'),'allow');
+  assert.equal(preferences.values.get('pc-web-analytics-v1'),'deny');
+  const next=browser({trafficToken,trafficChoice:'allow',choice:'deny',url:'https://pawconnectsocial.com/'});
+  await settled();
+  assert.equal(next.scripts[0].src,'https://static.cloudflareinsights.com/beacon.min.js');
+  assert.equal(next.commands().length,0);
+});
+
+test('an opt-out while eligibility is pending prevents beacon loading',async()=>{
+  const b=browser({trafficToken,url:'https://pawconnectsocial.com/'});
+  b.listeners.storage({key:'pc-web-traffic-v1',newValue:'deny'});
+  await settled();
+  assert.equal(b.trafficRequests.length,1);
+  assert.equal(b.scripts.length,0);
+});
+
+test('a new visitor sees no unsolicited prompt and makes no Google request',()=>{
+  const b=browser({url:'https://pawconnectsocial.com/pawai/'});
+  assert.equal(b.scripts.length,0);
+  assert.equal(b.panels.length,0);
+  assert.equal(b.win['ga-disable-G-F15PR6R1BE'],true);
+});
+
+test('Privacy still opens a real detailed analytics choice for a new visitor',()=>{
   const b=browser();
   assert.equal(b.scripts.length,0);
   assert.equal(b.panels.length,1);
-  assert.equal(b.win['ga-disable-G-F15PR6R1BE'],true);
   assert.ok(b.panels[0].html.includes('No thanks'));
 });
 

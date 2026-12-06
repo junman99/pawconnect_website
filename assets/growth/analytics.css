@@ -10,6 +10,9 @@
 .pc-analytics strong { font-size: 17px; }
 .pc-analytics p { margin: 8px 0 16px; }
 .pc-analytics a { color: #a83c30; text-decoration: underline; }
+.pc-traffic-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; cursor: pointer; }
+.pc-traffic-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #a83c30; }
+.pc-analytics .pc-traffic-help { font-size: 13px; }
 .pc-analytics-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .pc-analytics button {
   min-height: 44px; padding: 10px 18px; border-radius: 999px;

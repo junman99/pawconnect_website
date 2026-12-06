@@ -59,10 +59,13 @@ def check(site):
             privacy_path = '/zh/privacy.html' if '/zh/' in url else '/privacy.html'
             if not any(urlsplit(urljoin(url, href)).netloc == 'pawconnectsocial.com' and urlsplit(urljoin(url, href)).path == privacy_path for href in p.links):
                 errors.append(f'{url}: no Privacy route to analytics preferences')
-            if text.count('src="/assets/growth/analytics.js?v=3"') != 1: errors.append(f'{url}: duplicate analytics owner')
+            if text.count('src="/assets/growth/analytics.js?v=4"') != 1: errors.append(f'{url}: duplicate analytics owner')
+            if 'static.cloudflareinsights.com/beacon.min.js' in text: errors.append(f'{url}: aggregate beacon bypasses the regional gate or opt-out')
             collector = [a for tag,a in p.attrs if tag == 'script' and '/assets/growth/analytics.js' in a.get('src','')]
             if len(collector) == 1 and (collector[0].get('data-measurement-id') != 'G-F15PR6R1BE' or collector[0].get('data-validation-measurement-id') != 'G-XVCPPQ4RJB'):
                 errors.append(f'{url}: production/validation stream separation changed')
+            if len(collector) == 1 and (collector[0].get('data-traffic-token') != 'e9456bd5f6234138a62f6e6f9f8e73b6' or collector[0].get('data-traffic-gate') != 'https://pawconnect-traffic-gate.chinjunman99.workers.dev/'):
+                errors.append(f'{url}: aggregate destination or regional gate changed')
         for ref in p.refs:
             u = urlsplit(urljoin(url, ref))
             if u.netloc != 'pawconnectsocial.com': continue

@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test consent and attribution boundaries
-        run: node --test .github/scripts/campaign.test.cjs .github/scripts/analytics.test.cjs
+        run: node --test .github/scripts/campaign.test.cjs .github/scripts/analytics.test.cjs .github/scripts/traffic-gate/worker.test.mjs
       - name: Check sitemap pages and protected flows
         run: python3 .github/scripts/check_growth_site.py --site .

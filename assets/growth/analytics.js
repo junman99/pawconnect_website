@@ -1,4 +1,5 @@
-/* Optional website analytics. Google is loaded only after an affirmative choice.
+/* Gated cookieless counts and optional detailed analytics on public pages.
+ * Google is loaded only after an affirmative choice through Privacy.
  * Never include on share, recovery, invite, business, legal or account pages.
  * Only bounded interaction metadata leaves this component; no record or question text.
  */
@@ -19,6 +20,9 @@
   if (!/^G-[A-Z0-9]+$/.test(id || '') || !['pawconnectsocial.com','www.pawconnectsocial.com'].includes(win.location.hostname) || !groups.includes(first)) return;
   if (validation) win['ga-disable-' + primaryId] = true;
   const key = validation ? 'pc-web-analytics-validation-v1' : 'pc-web-analytics-v1';
+  const trafficKey = 'pc-web-traffic-v1';
+  const trafficToken = script && script.dataset.trafficToken;
+  const trafficGate = script && script.dataset.trafficGate;
   const zh = doc.documentElement.lang.startsWith('zh');
   const language = zh ? 'zh' : 'en';
   const group = first === 'pet-id' ? 'petid' : first;
@@ -30,7 +34,39 @@
   const disableKey = 'ga-disable-' + id;
   win[disableKey] = true;
   let choice = null, loaded = false, pageSent = false, panel;
+  let trafficChoice = null;
   try { choice = win.localStorage.getItem(key); } catch (_) { /* storage is optional */ }
+  try { trafficChoice = win.localStorage.getItem(trafficKey); } catch (_) { /* preference storage only */ }
+  // Preserve refusals made before the basic counter existed. A later explicit
+  // basic-count choice is independent of detailed Google consent.
+  const trafficOff = () => trafficChoice === 'deny' || (trafficChoice !== 'allow' && choice === 'deny');
+  function startTraffic() {
+    // Review, operator tests, preferences and private flows never enter the
+    // aggregate stream. GA4 consent is separate from this cookieless counter.
+    if (protectedChoice || validation || query.has('pc_qa') || query.get('analytics') === 'settings' || trafficOff()) return;
+    if (!/^[a-f0-9]{32}$/.test(trafficToken || '') || typeof win.fetch !== 'function') return;
+    let gate;
+    try { gate = new URL(trafficGate); } catch (_) { return; }
+    if (gate.protocol !== 'https:' || !/^pawconnect-traffic-gate\.[a-z0-9-]+\.workers\.dev$/.test(gate.hostname) || gate.pathname !== '/' || gate.search || gate.hash || gate.username || gate.password) return;
+    // A private share/recovery URL can be a same-origin referrer; do not forward
+    // even its path to the measurement provider from a later public page.
+    try {
+      const previous = new URL(doc.referrer);
+      const previousGroup = previous.pathname.replace(/^\/zh\//, '/').split('/').filter(Boolean)[0] || 'home';
+      if (previous.origin === win.location.origin && !groups.includes(previousGroup)) return;
+    } catch (_) { /* direct visit */ }
+    win.fetch(gate.href,{credentials:'omit',cache:'no-store',referrerPolicy:'origin'})
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!result || result.collect !== true || trafficOff()) return;
+        const beacon = doc.createElement('script');
+        beacon.type = 'module';
+        beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        beacon.referrerPolicy = 'origin';
+        beacon.setAttribute('data-cf-beacon',JSON.stringify({token:trafficToken,spa:false}));
+        doc.head.appendChild(beacon);
+      }).catch(() => { /* No eligibility response means no aggregate collection. */ });
+  }
   function referrer() {
     try {
       const host = new URL(doc.referrer).hostname;
@@ -87,6 +123,13 @@
     }
   }
   function select(value, persist = true) {
+    if (persist && panel && !validation && !protectedChoice && /^[a-f0-9]{32}$/.test(trafficToken || '')) {
+      const traffic = panel.querySelector('[data-traffic-choice]');
+      if (traffic) {
+        trafficChoice = traffic.checked ? 'allow' : 'deny';
+        try { win.localStorage.setItem(trafficKey,trafficChoice); } catch (_) { /* preference storage only */ }
+      }
+    }
     choice = value;
     if (persist) {
       try { win.localStorage.setItem(key,value); } catch (_) { /* the current choice still works */ }
@@ -103,6 +146,7 @@
   // already carry the persisted change; do not write it back or mix QA choices.
   win.addEventListener('storage', e => {
     if (e.key === key || e.key === null) select(e.newValue === 'allow' ? 'allow' : 'deny', false);
+    if (e.key === trafficKey || e.key === null) trafficChoice = e.newValue === 'deny' ? 'deny' : null;
   });
   function preferences() {
     if (!panel) {
@@ -111,16 +155,26 @@
       panel.setAttribute('role','region');
       panel.setAttribute('aria-label',zh ? '网站分析设置' : 'Website analytics settings');
       const title = validation ? (zh ? '网站分析验证' : 'Website analytics validation')
-        : (zh ? '帮助我们改进 PawConnect？' : 'Help improve PawConnect?');
+        : (zh ? '网站分析' : 'Website analytics');
       const copy = protectedChoice
         ? (zh ? '我们已遵循浏览器的隐私选择，不会加载网站分析。' : 'Your browser’s privacy choice is respected. Website analytics stays off.')
         : validation ? (zh ? '本次测试仅发送到独立的验证数据流。点击 App Store 链接会留在本页。' : 'This test sends only to the separate QA stream. App Store clicks stay on this page.')
-        : (zh ? '允许可选的网站分析，帮助统计访问和 App Store 按钮点击。不会发送宠物记录、问题内容或账号资料。' : 'Allow optional website analytics to count visits and App Store button taps. No pet records, questions or account details are sent.');
+        : (zh ? '详细分析是可选的。允许 Google Analytics 统计页面访问、演示互动和 App Store 按钮点击。不会发送宠物记录、问题内容或账号资料。' : 'Detailed analytics is optional. Allow Google Analytics to count page visits, demo interactions and App Store button taps. No pet records, questions or account details are sent.');
       const policy = (zh ? '/zh/privacy.html' : '/privacy.html') + '#website-analytics';
-      panel.innerHTML = '<strong>' + title + '</strong><p>' + copy + ' <a href="' + policy + '">' + (zh ? '隐私说明' : 'Privacy details') + '</a></p><div class="pc-analytics-actions">'
+      const trafficControl = !validation && !protectedChoice && /^[a-f0-9]{32}$/.test(trafficToken || '')
+        ? '<label class="pc-traffic-choice"><input type="checkbox" data-traffic-choice> ' + (zh ? '不使用分析 Cookie 的基本访问统计' : 'Basic visit counts without analytics cookies') + '</label><p class="pc-traffic-help">' + (zh ? '自动统计公开页面访问和加载表现，不识别回访者。更改会自动保存，并在下次打开页面时生效；欧洲经济区、英国和瑞士不收集。' : 'Automatically counts public page visits and load performance, without recognizing returning visitors. Changes save automatically and apply on your next page load. EEA, UK and Switzerland are excluded.') + '</p>' : '';
+      panel.innerHTML = '<strong>' + title + '</strong>' + trafficControl + '<p>' + copy + ' <a href="' + policy + '">' + (zh ? '隐私说明' : 'Privacy details') + '</a></p><div class="pc-analytics-actions">'
         + (!protectedChoice ? '<button type="button" data-choice="allow">' + (zh ? '允许分析' : 'Allow analytics') + '</button>' : '')
         + '<button type="button" data-choice="deny">' + (protectedChoice ? (zh ? '关闭' : 'Close') : (zh ? '不用，谢谢' : 'No thanks')) + '</button></div>';
       doc.body.appendChild(panel);
+      const traffic = trafficControl && panel.querySelector('[data-traffic-choice]');
+      if (traffic) {
+        traffic.checked = !trafficOff();
+        traffic.addEventListener('change',()=>{
+          trafficChoice = traffic.checked ? 'allow' : 'deny';
+          try { win.localStorage.setItem(trafficKey,trafficChoice); } catch (_) { /* applies in this page */ }
+        });
+      }
       const allow = panel.querySelector('[data-choice="allow"]');
       if (allow) allow.addEventListener('click',()=>select('allow'));
       panel.querySelector('[data-choice="deny"]').addEventListener('click',()=>select('deny'));
@@ -144,7 +198,10 @@
     played.add(e.target);
     event('demo_play',{play_mode:e.target.controls && !e.target.autoplay ? 'controls' : 'autoplay'});
   },true);
+  startTraffic();
   if (protectedChoice) { choice = 'deny'; if (query.get('analytics') === 'settings') preferences(); }
   else if (choice === 'allow') { start(); if (query.get('analytics') === 'settings') preferences(); }
-  else if (choice !== 'deny' || query.get('analytics') === 'settings') preferences();
+  // Detailed GA4 is offered through Privacy, never as a first-visit prompt.
+  // The separate operator validation path still asks for its own test consent.
+  else if (query.get('analytics') === 'settings' || (validation && choice !== 'deny')) preferences();
 })(window, document);
