@@ -32,6 +32,7 @@ class Page(HTMLParser):
 def check(site):
     urls = [x.text for x in ET.parse(site/'sitemap.xml').findall('.//{*}loc')]
     errors = []; enhanced = 0; links = 0
+    seen_titles = {}; seen_descriptions = {}
     for url in urls:
         file = site / urlsplit(url).path.lstrip('/')
         if url.endswith('/'): file = file/'index.html'
@@ -47,6 +48,25 @@ def check(site):
             if page['inLanguage'] != ('zh-Hans' if '/zh/' in url else 'en'): errors.append(f'{url}: schema language mismatch')
             title = html.unescape(re.search(r'<title>(.*?)</title>', text, re.S)[1])
             meta = {a.get('name', a.get('property')): a.get('content') for tag, a in p.attrs if tag == 'meta'}
+            # Apply these to the public marketing family, not transactional pages.
+            if not title or title in seen_titles:
+                errors.append(f'{url}: empty or duplicate title ({seen_titles.get(title, "")})')
+            seen_titles[title] = url
+            description = meta.get('description', '')
+            if not description or description in seen_descriptions:
+                errors.append(f'{url}: empty or duplicate description ({seen_descriptions.get(description, "")})')
+            seen_descriptions[description] = url
+            if sum(tag == 'h1' for tag, _ in p.attrs) != 1:
+                errors.append(f'{url}: expected one primary heading')
+            canonical = [a.get('href') for tag, a in p.attrs if tag == 'link' and a.get('rel') == 'canonical']
+            if canonical != [url]: errors.append(f'{url}: preferred URL differs from sitemap URL')
+            if re.search(r'\b(noindex|nosnippet)\b', meta.get('robots', ''), re.I):
+                errors.append(f'{url}: public page suppresses indexing or snippets')
+            alternates = {a.get('hreflang'): a.get('href') for tag, a in p.attrs if tag == 'link' and a.get('rel') == 'alternate'}
+            english = url.replace('https://pawconnectsocial.com/zh/', 'https://pawconnectsocial.com/', 1)
+            chinese = english.replace('https://pawconnectsocial.com/', 'https://pawconnectsocial.com/zh/', 1)
+            if alternates.get('en') != english or alternates.get('zh-Hans') != chinese:
+                errors.append(f'{url}: language alternatives disagree')
             if page['name'] != title: errors.append(f'{url}: search titles disagree')
             search_pages = {'/', '/zh/', '/pawai/', '/zh/pawai/', '/guides/health-records/', '/zh/guides/health-records/'}
             if urlsplit(url).path in search_pages and meta.get('og:title') != title: errors.append(f'{url}: social and search titles disagree')
