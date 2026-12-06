@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Read-only checks of the built website; no packages, browser or network required."""
+import argparse
+import html
+import json
+from pathlib import Path
+import re
+import subprocess
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import time
+from urllib.request import Request, urlopen
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit, parse_qs, unquote
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.refs = []; self.ids = []; self.links = []; self.attrs = []
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs); self.attrs.append((tag, a))
+        if a.get('id'): self.ids.append(a['id'])
+        if tag == 'a': self.links.append(a.get('href', ''))
+        for key in ['src', 'href', 'poster']:
+            if a.get(key): self.refs.append(a[key])
+
+
+def check(site):
+    urls = [x.text for x in ET.parse(site/'sitemap.xml').findall('.//{*}loc')]
+    errors = []; enhanced = 0; links = 0
+    for url in urls:
+        file = site / urlsplit(url).path.lstrip('/')
+        if url.endswith('/'): file = file/'index.html'
+        text = file.read_text(); p = Page(text)
+        duplicate = {x for x in p.ids if p.ids.count(x) > 1}
+        if duplicate: errors.append(f'{url}: duplicate ids {duplicate}')
+        if 'pc-growth-schema' in text:
+            enhanced += 1
+            raw = re.search(r'<script id="pc-growth-schema"[^>]*>(.*?)</script>', text, re.S)[1]
+            data = json.loads(raw)
+            page = next(x for x in data['@graph'] if x['@type'] == 'WebPage')
+            if page['url'] != url: errors.append(f'{url}: schema canonical mismatch')
+            if page['inLanguage'] != ('zh-Hans' if '/zh/' in url else 'en'): errors.append(f'{url}: schema language mismatch')
+            for href in p.links:
+                if 'apps.apple.com' in href:
+                    q = parse_qs(urlsplit(href).query); links += 1
+                    if q.get('pt') != ['128403909'] or not q.get('ct') or q.get('mt') != ['8']: errors.append(f'{url}: untracked store link')
+            if 'data-analytics-settings' not in text: errors.append(f'{url}: no way to withdraw website analytics')
+            if text.count('src="/assets/growth/analytics.js?v=1"') != 1: errors.append(f'{url}: duplicate analytics owner')
+        for ref in p.refs:
+            u = urlsplit(urljoin(url, ref))
+            if u.netloc != 'pawconnectsocial.com': continue
+            target = site / unquote(u.path).lstrip('/')
+            if u.path.endswith('/'): target = target/'index.html'
+            if not target.exists(): errors.append(f'{url}: missing {ref}')
+            elif u.fragment and target.suffix == '.html' and u.fragment not in Page(target.read_text()).ids: errors.append(f'{url}: missing anchor {ref}')
+    for relative in ['share.html','zh/share.html','recovery.html','zh/recovery.html','invite.html','business/index.html','business/join/index.html','.well-known/apple-app-site-association']:
+        file = site/relative
+        before = subprocess.check_output(['git','-C',str(site),'show','HEAD:'+relative])
+        if file.read_bytes() != before: errors.append(relative+': protected product flow changed')
+        if relative.endswith('.html') and '/assets/growth/' in file.read_text(): errors.append(relative+': private flow has marketing scripts')
+    zh = (site/'zh/index.html').read_text()
+    if not re.search(r'<h1[^>]*>和毛孩子',zh): errors.append('Chinese H1 requires JS')
+    if 'id="answer-text"></p>' in zh: errors.append('Recorded answer absent without JS')
+    if 'questionList.replaceChildren();\nfor (const [index] of answers.en.entries())' not in (site/'assets/home/home.js').read_text(): errors.append('SSR question hydration duplicates buttons')
+    for relative in ['privacy.html','zh/privacy.html']:
+        text = (site/relative).read_text()
+        if text.count('id="website-analytics"') != 1: errors.append(relative+': missing or duplicate factual analytics disclosure')
+        if 'src="/assets/growth/analytics.js' in text: errors.append(relative+': analytics on legal page')
+    if enhanced != 46: errors.append(f'Expected 46 marketing pages, found {enhanced}; review sitemap coverage')
+    print(json.dumps({'sitemap_urls':len(urls),'enhanced_marketing_pages':enhanced,'tracked_store_links':links,'errors':errors},indent=2))
+    return not errors
+
+
+def live(site):
+    urls = [x.text for x in ET.parse(site/'sitemap.xml').findall('.//{*}loc')]
+    extra = ['robots.txt','assets/growth/campaign.js','assets/growth/analytics.js','assets/growth/analytics.css','assets/home/home.js','assets/home/appstore-qr.svg']
+    urls += ['https://pawconnectsocial.com/'+x for x in extra]
+    def verify(url):
+        path = urlsplit(url).path.lstrip('/')
+        local = site/path
+        if url.endswith('/'): local = local/'index.html'
+        try:
+            request = Request(url+'?growth_verify='+str(int(time.time())),headers={'User-Agent':'PawConnect-site-verification/1.0','Cache-Control':'no-cache'})
+            with urlopen(request,timeout=15) as response:
+                data = response.read()
+                if response.status != 200: return [path, 'http_'+str(response.status)]
+            if hashlib.sha256(data).digest() != hashlib.sha256(local.read_bytes()).digest(): return [path,'served_bytes_differ']
+        except Exception as error: return [path,str(error)[:160]]
+        return None
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        failures = [x for x in pool.map(verify,urls) if x]
+    print(json.dumps({'live_urls':len(urls),'verified_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'mismatches':failures},indent=2))
+    return not failures
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--site',type=Path,required=True)
+    parser.add_argument('--live',action='store_true',help='Also compare every served sitemap page and foundation asset against this checkout')
+    args = parser.parse_args()
+    ok = check(args.site.resolve())
+    if ok and args.live: ok = live(args.site.resolve())
+    raise SystemExit(0 if ok else 1)

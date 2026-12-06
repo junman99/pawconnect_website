@@ -1,0 +1,20 @@
+name: Marketing foundation checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  marketing-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test consent and attribution boundaries
+        run: node --test .github/scripts/campaign.test.cjs .github/scripts/analytics.test.cjs
+      - name: Check sitemap pages and protected flows
+        run: python3 .github/scripts/check_growth_site.py --site .

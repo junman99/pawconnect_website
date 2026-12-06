@@ -86,6 +86,7 @@ function showAnswer(animate) {
   }
   stepTimers.push(setTimeout(()=>{answerText.textContent=item.answer;answerText.classList.remove('is-waiting');},item.records.length*260+350));
 }
+questionList.replaceChildren();
 for (const [index] of answers.en.entries()) {
   const button=document.createElement('button');
   button.type='button';

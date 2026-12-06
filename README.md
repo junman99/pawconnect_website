@@ -2,6 +2,27 @@
 
 A dependency-free static site, published by GitHub Pages at https://pawconnectsocial.com (the `CNAME` file). This checkout is separate from the native app at `/Users/junman/PawConnect/PawConnect-Xcode`.
 
+## Current marketing foundation (6 December 2026)
+
+The current site is the December 3D redesign, with 54 URLs in the sitemap. Some older layout/build notes below describe the previous design. Do not run the old homepage generator alone against this checkout: the current source pipeline also uses the homepage preview, `unify_shell.py`, feature pages and the vet-story builder in the PawConnect repository.
+
+After the existing builders, run `python3 marketing/scripts/prepare_growth_site.py --site <isolated-website-checkout>` from the PawConnect repository. This one postprocessor owns the public-page JSON-LD, initial Chinese homepage text, first recorded answer fallback, country-neutral Apple campaign links, tracked desktop QR, optional analytics component and its factual bilingual privacy disclosure. Its sources and rebuild notes are in `marketing/growth/`. It refuses the active `~/pawconnect_website` checkout; stage work in an isolated clone and preserve unrelated work.
+
+Website analytics uses the dedicated Firebase web app **PawConnect marketing website**, GA4 property `523331047`, public measurement ID `G-F15PR6R1BE`. It loads Google only after an affirmative choice, respects browser privacy signals, strips page query strings and disables advertising features. The footer's **Analytics settings** control changes the choice. `?pc_qa=1` suppresses collection for website review and follows internal marketing navigation. A registered stream/served tag is not proof of received visitor events: verify a real browser session in Realtime before calling ingestion accepted.
+
+Marketing scripts apply to 46 public marketing pages. Never load them on share, recovery, invitation, business, account or legal pages. Keep the protected addresses and association file intact. Existing `guides`, `press` and `vet-visit-note` Apple tokens are retained for ordinary visits; bounded source tags map to coarse channel/intent campaigns. Apple privacy thresholds can suppress small campaign results.
+
+Checks run without installing application dependencies:
+
+```sh
+node --test .github/scripts/campaign.test.cjs .github/scripts/analytics.test.cjs
+python3 .github/scripts/check_growth_site.py --site .
+# After deployment, compare the actual public bytes as well:
+python3 .github/scripts/check_growth_site.py --site . --live
+```
+
+`.github/workflows/marketing-foundation.yml` runs the consent/attribution tests and static site checks on pushes and pull requests. It does not change hosting or branch protection. The site remains GitHub Pages. There are no changes to native-app behavior, backend rules or private content in this foundation.
+
 ## Preview
 
 ```sh
