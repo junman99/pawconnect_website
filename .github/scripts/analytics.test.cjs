@@ -153,3 +153,19 @@ test('a direct preferences URL remains usable after a previous allow',()=>{
   b.panels[0].querySelector('[data-choice="deny"]').handlers.click();
   assert.equal(b.win['ga-disable-G-F15PR6R1BE'],true);
 });
+
+test('cross-tab withdrawals stop collection and remain isolated from QA consent',()=>{
+  const b=browser({choice:'allow'});
+  const before=b.commands().length;
+  b.listeners.storage({key:'pc-web-analytics-validation-v1',newValue:'deny'});
+  assert.equal(b.commands().length,before);
+  assert.equal(b.win['ga-disable-G-F15PR6R1BE'],false);
+  b.listeners.storage({key:'pc-web-analytics-v1',newValue:'deny'});
+  assert.equal(b.win['ga-disable-G-F15PR6R1BE'],true);
+  const after=b.commands().length;
+  b.listeners['pawconnect:marketing']({detail:{event:'app_store_click',placement:'header'}});
+  assert.equal(b.commands().length,after);
+  b.listeners.storage({key:'pc-web-analytics-v1',newValue:'allow'});
+  assert.equal(b.win['ga-disable-G-F15PR6R1BE'],false);
+  assert.equal(b.commands().filter(c=>c[0]==='event'&&c[1]==='page_view').length,1);
+});

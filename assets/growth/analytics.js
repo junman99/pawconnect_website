@@ -86,9 +86,11 @@
       }
     }
   }
-  function select(value) {
+  function select(value, persist = true) {
     choice = value;
-    try { win.localStorage.setItem(key,value); } catch (_) { /* the current choice still works */ }
+    if (persist) {
+      try { win.localStorage.setItem(key,value); } catch (_) { /* the current choice still works */ }
+    }
     if (value === 'allow') start();
     else {
       win[disableKey] = true;
@@ -97,6 +99,11 @@
     }
     if (panel) panel.hidden = true;
   }
+  // A withdrawal in another open tab must stop this tab as well. Storage events
+  // already carry the persisted change; do not write it back or mix QA choices.
+  win.addEventListener('storage', e => {
+    if (e.key === key || e.key === null) select(e.newValue === 'allow' ? 'allow' : 'deny', false);
+  });
   function preferences() {
     if (!panel) {
       panel = doc.createElement('aside');
