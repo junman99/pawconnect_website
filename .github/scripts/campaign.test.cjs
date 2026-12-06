@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const api = require('./campaign.js');
+const api = require('../../assets/growth/campaign.js');
 const store = 'https://apps.apple.com/sg/app/pawconnect-social/id6760605721';
 
 test('private, recovery, business and unknown routes cannot enter campaign attribution', () => {
@@ -51,7 +51,7 @@ test('browser bridge carries only a bounded source and emits no private address 
     dispatchEvent:e=>observed.push(e)
   };
   context.window = context;
-  vm.runInNewContext(fs.readFileSync(require.resolve('./campaign.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(require.resolve('../../assets/growth/campaign.js'),'utf8'),context);
   assert.equal(new URL(badge.href).searchParams.get('ct'),'pc_rd_pawai');
   assert.equal(new URL(internal.href).searchParams.get('utm_source'),'reddit');
   assert.equal(new URL(internal.href).searchParams.get('t'),null);
@@ -73,7 +73,7 @@ test('late homepage href changes retain bounded attribution and QA without taggi
     dispatchEvent:()=>{}
   };
   context.window=context;
-  vm.runInNewContext(fs.readFileSync(require.resolve('./campaign.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(require.resolve('../../assets/growth/campaign.js'),'utf8'),context);
   // Mirrors home.js resetting a localized href after initial propagation.
   link.href='https://pawconnectsocial.com/zh/pawai/';
   listeners.click({target:{closest:()=>link}});
