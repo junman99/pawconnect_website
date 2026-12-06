@@ -36,7 +36,8 @@
   // Only a fixed channel name is accepted. Never copy arbitrary query text to Apple or an event.
   const candidate = new URL(root.location.href).searchParams.get('utm_source') || '';
   const source = Object.prototype.hasOwnProperty.call(sources, candidate) ? candidate : 'website';
-  const qa = new URL(root.location.href).searchParams.get('pc_qa') === '1';
+  const qaValue = new URL(root.location.href).searchParams.get('pc_qa');
+  const qa = ['1','validate'].includes(qaValue) ? qaValue : null;
   const rawCampaign = new URL(root.location.href).searchParams.get('utm_campaign') || '';
   const namedCampaign = ['pawai_visit','pet_id','community'].includes(rawCampaign) ? rawCampaign : 'organic';
   const media = {instagram:'organic_social',facebook:'organic_social',linkedin:'organic_social',reddit:'community',whatsapp:'referral',creator:'creator',partner:'partner'};
@@ -63,7 +64,7 @@
       u.searchParams.set('utm_medium', media[source]);
       u.searchParams.set('utm_campaign', namedCampaign);
     }
-    if (qa) u.searchParams.set('pc_qa', '1');
+    if (qa) u.searchParams.set('pc_qa', qa);
     a.href = u.href;
   }
   if (source !== 'website' || qa) {
@@ -72,7 +73,16 @@
     // Reapply the same bounded markers at activation, including middle-clicks.
     const carryOnActivation = event => {
       const a = event.target?.closest?.('a[href]');
-      if (a) carry(a);
+      if (a) {
+        // Test the real click bridge without opening Apple or counting a visit
+        // in an App Store campaign. Ordinary and collection-off review clicks
+        // retain their existing behavior.
+        if (qa === 'validate') {
+          const target = new URL(a.href, root.location.href);
+          if (target.hostname === 'apps.apple.com' && /\/id6760605721(?:\/|$)/.test(target.pathname)) event.preventDefault();
+        }
+        carry(a);
+      }
     };
     doc.addEventListener('click', carryOnActivation, true);
     doc.addEventListener('auxclick', carryOnActivation, true);
@@ -81,6 +91,6 @@
   const banner = doc.querySelector('meta[name="apple-itunes-app"]');
   if (banner && links.length) {
     const token = new URL(links[0].href).searchParams.get('ct');
-    banner.content = `app-id=6760605721, affiliate-data=pt=128403909&ct=${encodeURIComponent(token)}&mt=8`;
+    banner.content = qa === 'validate' ? '' : `app-id=6760605721, affiliate-data=pt=128403909&ct=${encodeURIComponent(token)}&mt=8`;
   }
 })(typeof window === 'undefined' ? globalThis : window);

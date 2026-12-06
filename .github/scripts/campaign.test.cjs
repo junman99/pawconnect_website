@@ -90,3 +90,24 @@ test('late homepage href changes retain bounded attribution and QA without taggi
     assert.equal(link.href,href);
   }
 });
+
+test('validation survives navigation and holds Apple clicks without changing ordinary visits',()=>{
+  for(const qa of ['validate','1',null]) {
+    const listeners={},events=[],banner={content:''};
+    const badge={href:store,classList:{contains:()=>false},addEventListener:(name,fn)=>{badge[name]=fn;}};
+    const link={href:'https://pawconnectsocial.com/zh/pawai/'};
+    const context={URL,CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},
+      document:{documentElement:{lang:'en'},querySelectorAll:q=>q.includes('apps.apple.com')?[badge]:[badge,link],querySelector:()=>banner,addEventListener:(name,fn)=>{listeners[name]=fn;}},
+      location:new URL('https://pawconnectsocial.com/pawai/'+(qa?'?pc_qa='+qa:'')),dispatchEvent:e=>events.push(e)};
+    context.window=context;
+    vm.runInNewContext(fs.readFileSync(require.resolve('../../assets/growth/campaign.js'),'utf8'),context);
+    assert.equal(new URL(link.href).searchParams.get('pc_qa'),qa);
+    let held=0;
+    for(const name of ['click','auxclick']) listeners[name]?.({target:{closest:()=>badge},preventDefault:()=>held++});
+    badge.click();
+    assert.equal(held,qa==='validate'?2:0);
+    assert.equal(events[0].detail.event,'app_store_click');
+    if(qa==='validate') assert.equal(banner.content,'');
+    else assert.ok(banner.content.includes('app-id=6760605721'));
+  }
+});

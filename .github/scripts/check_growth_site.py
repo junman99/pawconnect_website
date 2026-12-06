@@ -56,7 +56,10 @@ def check(site):
                     q = parse_qs(urlsplit(href).query); links += 1
                     if q.get('pt') != ['128403909'] or not q.get('ct') or q.get('mt') != ['8']: errors.append(f'{url}: untracked store link')
             if 'data-analytics-settings' not in text: errors.append(f'{url}: no way to withdraw website analytics')
-            if text.count('src="/assets/growth/analytics.js?v=1"') != 1: errors.append(f'{url}: duplicate analytics owner')
+            if text.count('src="/assets/growth/analytics.js?v=2"') != 1: errors.append(f'{url}: duplicate analytics owner')
+            collector = [a for tag,a in p.attrs if tag == 'script' and '/assets/growth/analytics.js' in a.get('src','')]
+            if len(collector) == 1 and (collector[0].get('data-measurement-id') != 'G-F15PR6R1BE' or collector[0].get('data-validation-measurement-id') != 'G-XVCPPQ4RJB'):
+                errors.append(f'{url}: production/validation stream separation changed')
         for ref in p.refs:
             u = urlsplit(urljoin(url, ref))
             if u.netloc != 'pawconnectsocial.com': continue
