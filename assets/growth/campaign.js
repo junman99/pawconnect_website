@@ -54,10 +54,10 @@
   }
   // Carry the bounded channel through the public website without persisting a visitor id.
   // Do not forward tokens or other arbitrary address parameters to any destination.
-  if (source !== 'website' || qa) for (const a of doc.querySelectorAll('a[href]')) {
+  function carry(a) {
     let u;
-    try { u = new URL(a.href, root.location.href); } catch (_) { continue; }
-    if (u.origin !== root.location.origin || !group(u.pathname) || u.pathname === root.location.pathname && u.hash) continue;
+    try { u = new URL(a.href, root.location.href); } catch (_) { return; }
+    if (u.origin !== root.location.origin || !group(u.pathname) || u.pathname === root.location.pathname && u.hash) return;
     if (source !== 'website') {
       u.searchParams.set('utm_source', source);
       u.searchParams.set('utm_medium', media[source]);
@@ -65,6 +65,17 @@
     }
     if (qa) u.searchParams.set('pc_qa', '1');
     a.href = u.href;
+  }
+  if (source !== 'website' || qa) {
+    for (const a of doc.querySelectorAll('a[href]')) carry(a);
+    // Homepage locale/demo controls can replace hrefs after this script runs.
+    // Reapply the same bounded markers at activation, including middle-clicks.
+    const carryOnActivation = event => {
+      const a = event.target?.closest?.('a[href]');
+      if (a) carry(a);
+    };
+    doc.addEventListener('click', carryOnActivation, true);
+    doc.addEventListener('auxclick', carryOnActivation, true);
   }
   // Smart App Banners otherwise bypass the tracked links. Match this page's coarse token.
   const banner = doc.querySelector('meta[name="apple-itunes-app"]');

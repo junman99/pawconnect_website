@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const api = require('../../assets/growth/campaign.js');
+const api = require('./campaign.js');
 const store = 'https://apps.apple.com/sg/app/pawconnect-social/id6760605721';
 
 test('private, recovery, business and unknown routes cannot enter campaign attribution', () => {
@@ -46,12 +46,12 @@ test('browser bridge carries only a bounded source and emits no private address 
   const observed = [];
   const context = {
     URL, CustomEvent:class {constructor(type,init){this.type=type;this.detail=init.detail;}},
-    document:{documentElement:{lang:'zh-Hans'},querySelectorAll:q=>q.includes('apps.apple.com')?[badge]:[badge,internal,privateLink],querySelector:()=>banner},
+    document:{documentElement:{lang:'zh-Hans'},querySelectorAll:q=>q.includes('apps.apple.com')?[badge]:[badge,internal,privateLink],querySelector:()=>banner,addEventListener:()=>{}},
     location:new URL('https://pawconnectsocial.com/zh/pawai/?utm_source=reddit&t=private-token&q=private-health-text'),
     dispatchEvent:e=>observed.push(e)
   };
   context.window = context;
-  vm.runInNewContext(fs.readFileSync(require.resolve('../../assets/growth/campaign.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(require.resolve('./campaign.js'),'utf8'),context);
   assert.equal(new URL(badge.href).searchParams.get('ct'),'pc_rd_pawai');
   assert.equal(new URL(internal.href).searchParams.get('utm_source'),'reddit');
   assert.equal(new URL(internal.href).searchParams.get('t'),null);
@@ -61,4 +61,32 @@ test('browser bridge carries only a bounded source and emits no private address 
   assert.deepEqual(JSON.parse(JSON.stringify(observed[0].detail)),{event:'app_store_click',page_group:'pawai',language:'zh',source:'reddit',placement:'header'});
   assert.ok(!JSON.stringify(observed).includes('private'));
   assert.ok(banner.content.includes('ct=pc_rd_pawai'));
+});
+
+test('late homepage href changes retain bounded attribution and QA without tagging protected routes', () => {
+  const listeners = {};
+  const link = {href:'https://pawconnectsocial.com/pawai/'};
+  const context = {
+    URL,
+    document:{documentElement:{lang:'en'},querySelectorAll:q=>q.includes('apps.apple.com')?[]:[link],querySelector:()=>null,addEventListener:(name,fn)=>{listeners[name]=fn;}},
+    location:new URL('https://pawconnectsocial.com/?utm_source=reddit&utm_campaign=pawai_visit&pc_qa=1&q=private-text'),
+    dispatchEvent:()=>{}
+  };
+  context.window=context;
+  vm.runInNewContext(fs.readFileSync(require.resolve('./campaign.js'),'utf8'),context);
+  // Mirrors home.js resetting a localized href after initial propagation.
+  link.href='https://pawconnectsocial.com/zh/pawai/';
+  listeners.click({target:{closest:()=>link}});
+  assert.equal(new URL(link.href).searchParams.get('utm_source'),'reddit');
+  assert.equal(new URL(link.href).searchParams.get('utm_campaign'),'pawai_visit');
+  assert.equal(new URL(link.href).searchParams.get('pc_qa'),'1');
+  assert.equal(new URL(link.href).searchParams.get('q'),null);
+  link.href='https://pawconnectsocial.com/guides/messages/';
+  listeners.auxclick({target:{closest:()=>link}});
+  assert.equal(new URL(link.href).searchParams.get('pc_qa'),'1');
+  for (const href of ['https://pawconnectsocial.com/recovery.html?t=private','https://example.com/pawai/','https://pawconnectsocial.com/?q=hello#pawai']) {
+    link.href=href;
+    listeners.click({target:{closest:()=>link}});
+    assert.equal(link.href,href);
+  }
 });
