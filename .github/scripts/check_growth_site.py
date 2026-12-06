@@ -55,7 +55,10 @@ def check(site):
                 if 'apps.apple.com' in href:
                     q = parse_qs(urlsplit(href).query); links += 1
                     if q.get('pt') != ['128403909'] or not q.get('ct') or q.get('mt') != ['8']: errors.append(f'{url}: untracked store link')
-            if 'data-analytics-settings' not in text: errors.append(f'{url}: no way to withdraw website analytics')
+            if 'data-analytics-settings' in text: errors.append(f'{url}: retired standalone analytics footer item returned')
+            privacy_path = '/zh/privacy.html' if '/zh/' in url else '/privacy.html'
+            if not any(urlsplit(urljoin(url, href)).netloc == 'pawconnectsocial.com' and urlsplit(urljoin(url, href)).path == privacy_path for href in p.links):
+                errors.append(f'{url}: no Privacy route to analytics preferences')
             if text.count('src="/assets/growth/analytics.js?v=3"') != 1: errors.append(f'{url}: duplicate analytics owner')
             collector = [a for tag,a in p.attrs if tag == 'script' and '/assets/growth/analytics.js' in a.get('src','')]
             if len(collector) == 1 and (collector[0].get('data-measurement-id') != 'G-F15PR6R1BE' or collector[0].get('data-validation-measurement-id') != 'G-XVCPPQ4RJB'):
@@ -79,6 +82,8 @@ def check(site):
     for relative in ['privacy.html','zh/privacy.html']:
         text = (site/relative).read_text()
         if text.count('id="website-analytics"') != 1: errors.append(relative+': missing or duplicate factual analytics disclosure')
+        preferences = '/zh/?analytics=settings' if relative.startswith('zh/') else '/?analytics=settings'
+        if f'href="{preferences}"' not in text: errors.append(relative+': missing analytics preference control')
         if 'src="/assets/growth/analytics.js' in text: errors.append(relative+': analytics on legal page')
     if enhanced != 46: errors.append(f'Expected 46 marketing pages, found {enhanced}; review sitemap coverage')
     print(json.dumps({'sitemap_urls':len(urls),'enhanced_marketing_pages':enhanced,'tracked_store_links':links,'errors':errors},indent=2))
