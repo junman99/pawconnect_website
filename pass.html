@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fff8f4">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: http://127.0.0.1:8787; font-src 'self'; connect-src https://asia-southeast1-pawconnect-72d74.cloudfunctions.net http://127.0.0.1:5001; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Member pass check · PawConnect</title>
+<link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
+<link rel="stylesheet" href="/typography.css?v=rounded-1">
+<!-- PASS2 (F21, 8 Dec 2026): a club member pass, checked by the shop with its own phone camera. The pass QR is this address with the club,
+     the member and the member's pass token; the page asks clubPassWeb and shows only what the counter needs: valid, the club, the name,
+     the dogs, since when. The live clock shows the check is happening now (a screenshot of an old check does not tick). App colours
+     (Core/Theme/Theme.swift): paper FFF8F4, ink 29262D, coral BE493A, success green for a valid pass. Light only (owner rule for the site). -->
+<style>
+  :root { --paper: #fff8f4; --ink: #29262d; --quiet: #665f64; --line: #eadbd2; --coral: #be493a; --cta: #d95a48; --peach: #fff0eb;
+    --ok: #1f7a4d; --ok-bg: #e6f4ec; --warn: #9a5b00; --warn-bg: #fff3dc; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--paper); color: var(--ink); font-family: 'Nunito', ui-rounded, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 440px; padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 17px; }
+  .brand img { width: 26px; height: 26px; }
+  .card { background: #fff; border-radius: 24px; border: .5px solid var(--line); padding: 20px; display: grid; gap: 16px; box-shadow: 0 10px 30px rgba(41,38,45,.06); }
+  .club { display: flex; align-items: center; gap: 12px; }
+  .club img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--peach); }
+  .club .n { font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .club .s { color: var(--quiet); font-size: 13px; }
+  .seal { color: #3b82f6; font-size: 15px; margin-left: 4px; }
+  .status { border-radius: 16px; padding: 20px 16px; display: grid; justify-items: center; gap: 8px; text-align: center; }
+  .status.ok { background: var(--ok-bg); color: var(--ok); }
+  .status.no { background: var(--warn-bg); color: var(--warn); }
+  .mark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 900; color: #fff; }
+  .ok .mark { background: var(--ok); }
+  .no .mark { background: var(--warn); }
+  .big { font-size: 26px; font-weight: 800; line-height: 1.15; }
+  .who { display: grid; gap: 4px; text-align: center; }
+  .who .name { font-size: 22px; font-weight: 800; }
+  .who .line { color: var(--quiet); font-size: 15px; }
+  .live { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  @media (prefers-reduced-motion: no-preference) { .dot { animation: pulse 1.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; transform: scale(.8); } } }
+  .fine { color: var(--quiet); font-size: 13px; line-height: 1.45; text-align: center; }
+  .wait { text-align: center; color: var(--quiet); padding: 40px 0; font-size: 15px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="26" height="26">PawConnect</a>
+  <div class="wait" id="wait">Checking the pass…</div>
+  <div class="card" id="card" hidden>
+    <div class="club" id="club" hidden><img id="clubPhoto" alt="" hidden><div><div class="n"><span id="clubName"></span><span class="seal" id="seal" hidden aria-label="Verified club">&#10004;&#xFE0E;</span></div><div class="s" id="clubLine">Member pass</div></div></div>
+    <div class="status" id="status" role="status"><div class="mark" id="mark" aria-hidden="true"></div><div class="big" id="verdict"></div></div>
+    <div class="who" id="who" hidden><div class="name" id="name"></div><div class="line" id="dogs"></div><div class="line" id="since"></div></div>
+    <div class="live" id="live"><span class="dot" aria-hidden="true"></span><span id="clock"></span></div>
+  </div>
+  <p class="fine" id="fine"></p>
+</main>
+<script>
+(function () {
+  var zh = /^zh/i.test(navigator.language || "");
+  var T = zh ? {
+    lang: "zh-Hans", title: "会员卡验证 · PawConnect", checking: "正在验证会员卡…", pass: "会员卡", valid: "有效会员", invalid: "不是有效的会员卡",
+    dogs: function (d) { return "狗狗：" + d.join("、"); }, since: function (s) { return "成为会员：" + s; }, checked: function (t) { return "验证时间 " + t; },
+    fineOk: "这是 PawConnect 的实时验证。如有疑问，可以请对方打开 PawConnect 应用里的会员卡。",
+    fineNo: "这张卡不属于现任会员。可以请对方在 PawConnect 里打开俱乐部，或者重新出示会员卡。", failed: "暂时无法验证，请稍后再试。", locale: "zh-CN"
+  } : {
+    lang: "en", title: "Member pass check · PawConnect", checking: "Checking the pass…", pass: "Member pass", valid: "Valid member", invalid: "Not a valid pass",
+    dogs: function (d) { return "Dogs: " + d.join(", "); }, since: function (s) { return "Member since " + s; }, checked: function (t) { return "Checked live · " + t; },
+    fineOk: "This is a live check by PawConnect. If in doubt, ask them to open the pass in the PawConnect app.",
+    fineNo: "This pass isn't for a current member. Ask them to open the club in PawConnect and show the pass again.", failed: "Couldn't check the pass right now. Please try again.", locale: "en-GB"
+  };
+  document.documentElement.lang = T.lang; document.title = T.title;
+  var $ = function (id) { return document.getElementById(id); };
+  $("wait").textContent = T.checking;
+  var q = new URLSearchParams(location.search);
+  var local = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+  var api = local ? "http://127.0.0.1:5001/pawconnect-72d74/asia-southeast1/clubPassWeb" : "https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPassWeb";
+  var params = "?c=" + encodeURIComponent(q.get("c") || "") + "&u=" + encodeURIComponent(q.get("u") || "") + "&t=" + encodeURIComponent(q.get("t") || "");
+  function tick() { $("clock").textContent = T.checked(new Date().toLocaleTimeString(T.locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })); }
+  function show(v) {
+    $("wait").hidden = true; $("card").hidden = false;
+    if (v.clubName) {
+      $("club").hidden = false; $("clubName").textContent = v.clubName; $("clubLine").textContent = T.pass; $("seal").hidden = !v.isVerified;
+      if (v.clubPhotoURL && (/^https:\/\//.test(v.clubPhotoURL) || local)) { var img = $("clubPhoto"); img.onload = function () { img.hidden = false; }; img.src = v.clubPhotoURL; }
+    }
+    $("status").className = "status " + (v.valid ? "ok" : "no");
+    $("mark").textContent = v.valid ? "✓" : "!";
+    $("verdict").textContent = v.valid ? T.valid : T.invalid;
+    if (v.valid) {
+      $("who").hidden = false; $("name").textContent = v.name || "";
+      $("dogs").textContent = (v.dogs || []).length ? T.dogs(v.dogs) : ""; $("dogs").hidden = !(v.dogs || []).length;
+      $("since").textContent = v.since ? T.since(new Date(v.since).toLocaleDateString(T.locale, { month: "short", year: "numeric" })) : ""; $("since").hidden = !v.since;
+    }
+    $("live").hidden = !v.valid;
+    $("fine").textContent = v.valid ? T.fineOk : T.fineNo;
+    tick(); setInterval(tick, 1000);
+  }
+  fetch(api + params, { headers: { Accept: "application/json" }, cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j && typeof j.valid === "boolean") show(j); else throw new Error("bad"); })
+    .catch(function () { $("wait").textContent = T.failed; });
+})();
+</script>
+</body>
+</html>
