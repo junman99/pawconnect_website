@@ -150,6 +150,13 @@
     .play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(23, 18, 17, 0.5); display: grid; place-items: center; color: #fff; }
     .card.is-moment h1 { font-size: clamp(28px, 7.4vw, 34px); line-height: 1.1; }
     .card.is-moment .lead { margin: 0 0 22px; font-size: 16px; overflow-wrap: anywhere; }
+    /* WEBPRODUCTS1 (10 Dec 2026): a shared pet shop shows up to six of its products (its public page, explorePages/{id}.products), as the app's shop shelf. */
+    .shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; text-align: left; }
+    .shelf li { min-width: 0; }
+    .shelf img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); }
+    .shelf b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 2px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+    .shelf span { font-size: 13px; color: var(--muted, inherit); }
+    .shelf-head { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted, inherit); text-align: left; }
     .card.is-moment .button.secondary { margin-top: 0; background: var(--cta); color: var(--on-cta); }
     .button.soft { margin-top: 10px; background: var(--peach); color: var(--ink); }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -186,6 +193,8 @@
       <span class="chip" id="chip">PAWCONNECT</span>
       <h1 id="headline">Their world. In your hands.</h1>
       <p class="lead" id="lead">Pet profiles, everyday care and a community that gets it.</p>
+      <p class="shelf-head hidden" id="shelfHead"></p>
+      <ul class="shelf hidden" id="shelf"></ul>
 
       <a class="storebadge" id="get" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="assets/badges/app-store-en.svg" alt="Download on the App Store" width="156" height="52"></a>
       <span class="soon" id="soon"><span><small>Coming soon to</small> <b>Google Play</b></span></span>
@@ -322,8 +331,35 @@
             $("headline").textContent = name;
             if (line) $("lead").textContent = line;
             document.title = name + " · PawConnect";
+            showShelf(f);
           })
           .catch(function () {});
+      }
+
+      // WEBPRODUCTS1: up to six products with a photo, from the page's public products (only a claimed pet shop has any). Photos only from our
+      // media host, words set as text; a product without a name, a price or a photo is left out.
+      function showShelf(f) {
+        var list = f.products && f.products.arrayValue && f.products.arrayValue.values ? f.products.arrayValue.values : [];
+        var media = /^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//;
+        var market = f.marketId && typeof f.marketId.stringValue === "string" ? f.marketId.stringValue : "";
+        var symbol = /^my/.test(market) ? "RM" : "S$";
+        var items = list.map(function (v) { var p = (v.mapValue && v.mapValue.fields) || {};
+            var minor = p.amountMinor ? Number(p.amountMinor.integerValue || p.amountMinor.doubleValue) : 0;
+            var photo = p.photoURL && typeof p.photoURL.stringValue === "string" ? p.photoURL.stringValue : "";
+            var name = p.name && typeof p.name.stringValue === "string" ? p.name.stringValue.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
+            return { name: name.length > 60 ? name.slice(0, 59) + "…" : name, minor: minor, photo: media.test(photo) && photo.length <= 400 ? photo : "" }; })
+          .filter(function (p) { return p.name && p.minor > 0 && p.photo; }).slice(0, 6);
+        if (!items.length) return;
+        var shelf = $("shelf");
+        items.forEach(function (p) {
+          var li = document.createElement("li"), img = document.createElement("img"), b = document.createElement("b"), price = document.createElement("span");
+          img.src = p.photo; img.alt = ""; img.loading = "lazy"; img.width = 120; img.height = 120;
+          b.textContent = p.name;
+          price.textContent = symbol + ((p.minor % 100 === 0) ? String(p.minor / 100) : (p.minor / 100).toFixed(2));
+          li.appendChild(img); li.appendChild(b); li.appendChild(price); shelf.appendChild(li);
+        });
+        $("shelfHead").textContent = L === "zh" ? "店里的商品" : "In the shop";
+        $("shelfHead").classList.remove("hidden"); shelf.classList.remove("hidden");
       }
 
       function showMoment(postId) {

@@ -151,6 +151,7 @@ a { color: var(--coral-text); }
 .posts { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .posts img { width: 92px; height: 92px; border-radius: var(--r-tile); object-fit: cover; flex: none; }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+.note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }   /* WEBPRODUCTS1: the line under a list */
 
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .photo { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--soft); }

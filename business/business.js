@@ -17,6 +17,8 @@ document.documentElement.lang = ZH ? "zh-Hans" : "en";
 const T = (en) => (ZH && ZHS[en]) || en;
 const F = (en, ...a) => T(en).replace(/%(\d)\$@|%@/g, (m, n) => (n ? a[Number(n) - 1] : a.shift()));
 const ZHS = {
+  // WEBPRODUCTS1
+  "Products": "商品", "Shown on your page and to people nearby in Explore. People message you or come by; nothing is paid in the app.": "会显示在你的页面上，也会在探索中展示给附近的人。顾客会联系你或到店购买，不在应用内付款。", "Add a product": "添加商品", "No products yet. Add what you sell, with a clear photo and the price.": "还没有商品。添加你在卖的东西，配上清晰的照片和价格。", "%@ more can be added.": "还可以添加 %@ 件。", "You have listed 30 products, the most for now.": "你已上架 30 件商品，目前已达上限。", "Hidden": "已隐藏", "In stock": "有货", "A few left": "仅剩少量", "Ask the shop": "请询问店家", "New product": "新商品", "For example a padded harness, medium": "例如：软垫胸背带，中号", "Stock": "库存", "About it": "商品介绍", "Size, what it is made of, who it suits": "尺寸、材质、适合哪些宠物", "Photo": "照片", "A clear photo on a plain background sells best.": "纯色背景的清晰照片最吸引人。", "Medicines and prescription diets can't be listed. Ask people to see a vet.": "药品和处方粮不能上架。请让顾客咨询兽医。", "Show on my page": "在我的页面上显示", "Add a photo of this product": "添加这件商品的照片",
   "For business": "商家版", "Run your PawConnect page from your computer": "在电脑上管理你的 PawConnect 页面",
   "Edit your menu and prices, add photos, post offers and see how pet owners find you. Everything you change shows in the app straight away.": "编辑价目表、添加照片、发布优惠，看看宠物主人怎样找到你。你的改动会立刻显示在应用里。",
   "Prices by size, with photos for every service": "按体型定价，每项服务都能配照片", "Your numbers for the last 30 days": "过去 30 天的数据",
@@ -207,6 +209,10 @@ const S = { businesses: [], id: null, data: null, view: "overview", draft: null,
 const NAV = [["overview", "Overview", "M3 12l9-8 9 8v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"], ["menu", "Menu", "M4 6h16M4 12h16M4 18h10"],
   ["photos", "Photos", "M4 6h16v12H4zM8 13l3-3 5 5M15 10h.01"], ["offers", "Offers and vouchers", "M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6c-2-4-6-3-5 0M12 6c2-4 6-3 5 0"],
   ["details", "Hours and details", "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"], ["contacts", "Contacts", "M4 5h16v11H8l-4 4z"]];
+// WEBPRODUCTS1 (10 Dec 2026, EXPLORE11 on the website): a pet shop's Products, the same list as the app's Your business › Products. Shown to pet shops only.
+const PRODUCTS_NAV = ["products", "Products", "M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"];
+const isShop = () => !!(S.data && (S.data.provider.categories || []).includes("petShops"));
+const navItems = () => isShop() ? [...NAV.slice(0, 2), PRODUCTS_NAV, ...NAV.slice(2)] : NAV;
 
 async function boot() {
   try {
@@ -217,7 +223,7 @@ async function boot() {
     S.id = (S.businesses.find((b) => b.id === last) || S.businesses[0]).id;
     // "/business/#menu", "#photos", "#offers", "#details", "#contacts", or "#menu/<service id>" opens that service's editor.
     const [view, item] = location.hash.slice(1).split("/");
-    if (NAV.some(([id]) => id === view)) { S.view = view; S.openItem = item || null; }
+    if (NAV.some(([id]) => id === view) || view === "products") { S.view = view; S.openItem = item || null; }
     $("#signin").hidden = true; $("#app").hidden = false; $("#me").hidden = false; $("#toplogin").hidden = true;
     $("#me").innerHTML = `<span class="avatar">${S.me.photoURL ? `<img src="${esc(S.me.photoURL)}" alt="">` : esc((S.me.name || "?").slice(0, 1))}</span><span>${esc(S.me.name || "")}</span>
       <button class="pill" id="signout">${T("Sign out")}</button>`;
@@ -240,7 +246,7 @@ function side() {
   const switcher = S.businesses.length > 1 ? `<label class="sr" for="bizpick">${T("Choose a business")}</label><select id="bizpick">${S.businesses.map((x) => `<option value="${esc(x.id)}" ${x.id === S.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : "";
   $("#side").innerHTML = `<div class="biz"><div class="thumb">${photo ? `<img src="${esc(photo)}" alt="">` : `<img src="/assets/logo-primary.svg" alt="" style="width:60%;height:60%;object-fit:contain">`}</div><div style="min-width:0;flex:1"><b>${esc(p.name)}</b>
     <small>${esc([p.areaName, T(b.role === "manager" ? "Manager" : "Owner")].filter(Boolean).join(" · "))}</small>${switcher}</div></div>
-    <nav class="nav" aria-label="${esc(p.name)}">${NAV.map(([id, label, d]) => `<button data-view="${id}" ${S.view === id ? 'aria-current="page"' : ""}>
+    <nav class="nav" aria-label="${esc(p.name)}">${navItems().map(([id, label, d]) => `<button data-view="${id}" ${S.view === id ? 'aria-current="page"' : ""}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${T(label)}
       ${id === "overview" && S.data.inbox && S.data.inbox.posts.length ? `<span class="count">${S.data.inbox.posts.length}</span>` : ""}</button>`).join("")}</nav>`;
   $("#side").querySelectorAll("[data-view]").forEach((btn) => btn.onclick = () => go(btn.dataset.view));
@@ -251,12 +257,14 @@ function confirmLeave() { return !S.draft || window.confirm(T("You have changes"
 
 function render() {
   $("#main").oninput = null;
-  const views = { overview, menu, photos, offers, details, contacts };
+  if (S.view === "products" && !isShop()) S.view = "overview";   // a link to #products for a business that is not a pet shop
+  const views = { overview, menu, products, photos, offers, details, contacts };
   $("#main").innerHTML = `<div class="view">${views[S.view]()}</div>`;
-  const after = { overview: wireOverview, menu: wireMenu, photos: wirePhotos, offers: wireOffers, details: wireDetails, contacts: wireContacts }[S.view];
+  const after = { overview: wireOverview, menu: wireMenu, products: wireProducts, photos: wirePhotos, offers: wireOffers, details: wireDetails, contacts: wireContacts }[S.view];
   after && after();
   history.replaceState(null, "", S.view === "overview" ? location.pathname + location.search : `#${S.view}`);
   if (S.openItem && S.view === "menu") { const s = S.data.provider.menu.find((x) => x.id === S.openItem); S.openItem = null; if (s) editService(s); }
+  if (S.openItem && S.view === "products") { const x = (S.data.provider.products || []).find((p) => p.id === S.openItem); S.openItem = null; if (x) editProduct(x); }
 }
 
 // ---- Helpers ---------------------------------------------------------------------------------------------------------------------------
@@ -359,6 +367,72 @@ function wireOverview() {
     document.querySelectorAll(".bar i").forEach((i) => { i.style.width = i.dataset.w + "%"; });
   });
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
+}
+
+// ---- Products (pet shops) -------------------------------------------------------------------------------------------------------------
+// The server keeps the rules (lib/explore/menu.js cleanProducts, business.js ownerSaveHandler): up to 30, a name and a price, one photo from
+// PawConnect's media store, stock "in" / "low" / "ask", hidden ones on this list only, no medicines or prescription diets.
+const MAX_PRODUCTS = 30;
+const STOCK = [["in", "In stock"], ["low", "A few left"], ["ask", "Ask the shop"]];
+// A copy of the server's MEDICINE_NAME (functions/lib/shopee_shelves.js), to say it before saving; functions/tests/webproducts.test.cjs keeps them equal.
+const MEDICINE = /\b(nex ?gard|bravecto|revolution|stronghold|drontal|frontline|simparica|advocate|heartgard|milbemax|deworm\w*|flea\s*(?:&|and)?\s*tick|anti-?flea|prescription|veterinary\s*diet|renal|hepatic|s\/o)\b/i;
+const stockTitle = (k) => T((STOCK.find(([v]) => v === k) || STOCK[0])[1]);
+function products() {
+  const list = S.data.provider.products || [];
+  const row = (x) => `<div class="row click" tabindex="0" role="button" data-product="${esc(x.id)}"><div class="thumb64">${x.photoURL ? `<img src="${esc(x.photoURL)}" alt="" loading="lazy">` : "＋"}</div>
+    <div class="grow"><b>${esc(x.name)}${x.hidden ? `<span class="tag grey">${T("Hidden")}</span>` : ""}</b><small>${esc([stockTitle(x.stock), x.description].filter(Boolean).join(" · "))}</small></div><span class="price">${esc(money(x.amountMinor))}</span></div>`;
+  const more = MAX_PRODUCTS - list.length;
+  return head(T("Products"), T("Shown on your page and to people nearby in Explore. People message you or come by; nothing is paid in the app."),
+    more > 0 ? `<button class="btn small" id="addproduct">${T("Add a product")}</button>` : "") +
+    `<div class="card">${list.length ? `<div class="rows">${list.map(row).join("")}</div>` : `<p class="empty">${T("No products yet. Add what you sell, with a clear photo and the price.")}</p>`}
+      <p class="note">${more > 0 ? F("%@ more can be added.", more) : T("You have listed 30 products, the most for now.")}</p></div>`;
+}
+function wireProducts() {
+  document.querySelectorAll("[data-product]").forEach((el) => { const open = () => editProduct((S.data.provider.products || []).find((x) => x.id === el.dataset.product)); el.onclick = open; el.onkeydown = (e) => { if (e.key === "Enter") open(); }; });
+  const add = $("#addproduct"); if (add) add.onclick = () => editProduct(null);
+}
+function editProduct(product) {
+  const x = product ? JSON.parse(JSON.stringify(product)) : { id: "p" + Math.random().toString(16).slice(2, 10), name: "", description: "", photoURL: null, amountMinor: null, stock: "in", hidden: false };
+  const sym = cur() === "MYR" ? "RM" : "S$";
+  const dlg = $("#drawer");
+  dlg.innerHTML = `<form method="dialog"><header><h2>${esc(x.name || T("New product"))}</h2><button class="iconbtn" value="cancel" aria-label="${T("Cancel")}">✕</button></header><div class="body">
+    <label class="field"><span>${T("Name")}</span><input class="input" name="name" required maxlength="80" placeholder="${T("For example a padded harness, medium")}" value="${esc(x.name)}"></label>
+    <label class="field"><span>${T("Price")}</span><div class="money" data-symbol="${sym}"><input class="input" inputmode="decimal" name="price" value="${x.amountMinor ? x.amountMinor / 100 : ""}"></div></label>
+    <div class="field"><span>${T("Stock")}</span><div class="chips" id="stock">${STOCK.map(([k, l]) => `<button type="button" class="chip" data-stock="${k}" aria-pressed="${x.stock === k}">${T(l)}</button>`).join("")}</div></div>
+    <label class="field"><span>${T("About it")}</span><textarea class="input" name="description" maxlength="400" placeholder="${T("Size, what it is made of, who it suits")}">${esc(x.description || "")}</textarea></label>
+    <div class="field"><span>${T("Photo")}</span><div class="thumbs" id="prodphoto"></div><small style="color:var(--muted)">${T("A clear photo on a plain background sells best.")}</small></div>
+    <p class="note" id="medicine" hidden>${T("Medicines and prescription diets can't be listed. Ask people to see a vet.")}</p>
+    <label class="check"><input type="checkbox" class="switch" name="shown" ${x.hidden ? "" : "checked"}> ${T("Show on my page")}</label>
+  </div><footer>${product ? `<button type="button" class="btn small danger" id="delproduct">${T("Delete")}</button>` : "<span></span>"}<button class="btn small ghost" value="cancel">${T("Cancel")}</button><button type="button" class="btn small" id="saveproduct">${T("Save")}</button></footer></form>`;
+  const photo = () => {
+    $("#prodphoto").innerHTML = x.photoURL ? `<div class="photo"><img src="${esc(x.photoURL)}" alt=""><div class="tools"><button type="button" id="rmphoto">${T("Remove")}</button></div></div>`
+      : `<div class="drop" tabindex="0" role="button" id="proddrop">＋ ${T("Add a photo of this product")}<input type="file" accept="image/*"></div>`;
+    const rm = $("#rmphoto"); if (rm) rm.onclick = () => { x.photoURL = null; photo(); };
+    const drop = $("#proddrop"); if (drop) dropzone(drop, async (files) => {
+      if (!files[0]) return;
+      drop.innerHTML = `<div class="spinner"></div>`;
+      try { x.photoURL = await upload(files[0]); } catch (e) { toast(e.message, true); }
+      photo();
+    });
+  };
+  photo();
+  dlg.querySelectorAll("[data-stock]").forEach((b) => b.onclick = () => { x.stock = b.dataset.stock; dlg.querySelectorAll("[data-stock]").forEach((c) => c.setAttribute("aria-pressed", String(c === b))); });
+  // The same words as the app say before saving; the server refuses a medicine whatever this page shows (its MEDICINE_NAME rule).
+  const f = dlg.querySelector("form");
+  const medicine = () => { $("#medicine").hidden = !MEDICINE.test(f.name.value); };
+  f.name.oninput = medicine; medicine();
+  $("#saveproduct").onclick = () => {
+    x.name = f.name.value.trim(); x.description = f.description.value.trim() || null; x.hidden = !f.shown.checked;
+    const price = f.price.value.trim().replace(",", ".");
+    x.amountMinor = price ? Math.round(Number(price) * 100) : null;
+    if (!x.name || !(x.amountMinor > 0)) { toast(T("Name") + " · " + T("Price"), true); return; }
+    if (MEDICINE.test(x.name)) { toast(T("Medicines and prescription diets can't be listed. Ask people to see a vet."), true); return; }
+    const list = (S.data.provider.products || []).slice(); const at = list.findIndex((p) => p.id === x.id);
+    if (at >= 0) list[at] = x; else list.push(x);
+    dlg.close(); save({ products: list });
+  };
+  const del = $("#delproduct"); if (del) del.onclick = () => { dlg.close(); save({ products: (S.data.provider.products || []).filter((p) => p.id !== x.id) }); };
+  dlg.showModal();
 }
 
 // ---- Menu ------------------------------------------------------------------------------------------------------------------------------
