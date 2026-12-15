@@ -19,12 +19,12 @@ const words = {
     marker:'Walk in progress',sniff:'Stopping to sniff',walked:'%1$s km with Biscuit',fetchTitle:'Playing fetch',catsTitle:'Three cats in the sun',
     birdsTitle:'Ducks on the pond',pawaiTitle:'PawAI',reply:'“Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.”',
     full:'See the full PawAI example',ai:'Show the PawAI pavilion',back:'Back to the park',scene:'Park in motion',
-    loading:'Loading the park…',failed:'The 3D park needs WebGL 2 and access to the Three.js module.'},
+    loading:'Loading the park…',failed:'The animated park could not load on this device.'},
   zh: {trail:'散步小径',fetch:'捡球草坪',cats:'猫咪花台',birds:'观鸟池塘',pawai:'PawAI 凉亭',
     marker:'正在散步',sniff:'停下来闻一闻',walked:'已和 Biscuit 走了 %1$s 公里',fetchTitle:'正在玩捡球',catsTitle:'三只猫在晒太阳',
     birdsTitle:'鸭子在池塘里游',pawaiTitle:'PawAI',reply:'“Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。”',
     full:'查看完整 PawAI 示例',ai:'查看 PawAI 凉亭',back:'返回公园',scene:'公园散步演示',
-    loading:'正在加载公园…',failed:'3D 公园需要 WebGL 2 并能够加载 Three.js。'}
+    loading:'正在加载公园…',failed:'这台设备无法加载动画公园。'}
 };
 let lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';   // the site's /zh/ page starts in Chinese
 let playing = !reduced.matches;
@@ -659,8 +659,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       pose(time, 0);
       dirty = true; wake();
       if (!playing) draw(true);
+      goLive();
     })
-    .catch(error => console.warn('Park characters could not load', error));
+    .catch(error => { console.warn('Park characters could not load', error); goLive(); });
+  // The still picture of the park stays until the live scene has its people (or 10 s at most), then the canvas fades in.
+  function goLive() { requestAnimationFrame(() => world.classList.add('is-live')); }
+  setTimeout(goLive, 10000);
 
   function updateWalks(seconds, delta) {
     for (const [index, walk] of walks.entries()) {
@@ -693,7 +697,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       blend(dog, {walk:walkWeight, sniff:stop > .5 ? 1 - walkWeight : 0, idle:stop > .5 ? 0 : 1 - walkWeight}, delta, 6);
       if (index === 0) {
         if (stop > .75 !== sniffing) { sniffing = stop > .75; paintCallout(); }
-        walkedKm = .25 + walk.walked * .012;
+        // .8 world units a second reads as a brisk walk: about 1.3 m a second.
+        walkedKm = .25 + walk.walked * .0016;
         traceGeometry.setDrawRange(0, Math.min(361, 1 + Math.floor((walk.distance - length * startU) / length * 360)));
       }
     }
@@ -1041,7 +1046,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   document.querySelector('#demo').addEventListener('keydown', event => { if (event.key === 'Escape' && closeView) leave(); });
   reduced.addEventListener('change', () => { playing = !reduced.matches; dirty = true; labels(); wake(); });
   new ResizeObserver(resize).observe(world);
-  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; wake(); }, {threshold:.02}).observe(world);
+  // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
+  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
   if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
