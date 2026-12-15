@@ -1,4 +1,4 @@
-@font-face{font-family:Bricolage;src:url("/assets/home/bricolage-latin-variable.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Bricolage;src:url("/assets/fonts/bricolage-latin-variable.woff2") format("woff2");font-weight:200 800;font-display:swap}
 /* Colours follow the app (Core/Theme/Theme.swift): paper FFF8F4, text 29262D, coral BE493A words and fills, D95A48 accents, peach surfaces, warm cocoa bands. */
 :root{--paper:#fff8f4;--ink:#29262d;--quiet:#665f64;--line:#eadbd2;--coral:#be493a;--cta:#d95a48;--peach:#fff0eb;--blush:#ffe1d9;--cocoa:#2b211e;--on-cocoa:#fff8f4;--on-cocoa-muted:#d8cdc6;
  --display:Bricolage,system-ui,sans-serif;--section:clamp(64px,8vw,120px);--ease:cubic-bezier(.2,.7,.2,1)}

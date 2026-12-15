@@ -53,7 +53,7 @@ function build(k) {
   const recheckFace = cardFace((g, w) => {
     g.fillStyle = '#be493a'; g.font = font(800, 30); g.fillText(zh ? '提醒' : 'REMINDER', 34, 58);
     g.fillStyle = '#fff0eb'; rounded(g, 34, 90, w - 68, 236, 22); g.fill();
-    g.textAlign = 'center'; g.fillStyle = '#be493a'; g.font = font(750, 32); g.fillText(zh ? '12 月 3 日 星期三' : 'Wednesday 3 December', w / 2, 158);
+    g.textAlign = 'center'; g.fillStyle = '#be493a'; g.font = font(750, 32); g.fillText(zh ? '12 月 3 日 星期四' : 'Thursday 3 December', w / 2, 158);
     g.fillStyle = '#29262d'; g.font = font(800, 50); g.fillText(zh ? '上午 10:00' : '10:00 am', w / 2, 230);
     g.fillStyle = '#665f64'; g.font = font(650, 30); g.fillText(zh ? 'Dr Lim 复诊' : 'Recheck with Dr Lim', w / 2, 284); g.textAlign = 'left';
   });

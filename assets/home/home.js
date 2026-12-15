@@ -31,7 +31,7 @@ const zh = {
   faq2:'PawAI 能代替兽医吗？',faq2a:'PawAI 可以提供一般信息，帮你理解保存的记录。诊断、治疗或遇到紧急状况时，请联系兽医。',
   faq3:'拾获者需要安装应用吗？',faq3a:'扫描标签会在浏览器打开找回页面。拾获者只会看到你选择分享的资料。',
   faq4:'在哪里可以获得帮助？',support:'访问 PawConnect 支持',
-  lastTitle:'多留一点时间给毛孩子。',qrCaption:'扫码下载',footerSupport:'支持',privacy:'隐私政策',terms:'使用条款',made:'在新加坡开发。',credits:'3D 模型：Quaternius（CC0）；猫咪模型：J-Toastie、elkiotbear、Hiroyuki Kajiwara（CC BY 3.0，来自 Poly Pizza）。'
+  lastTitle:'iPhone 免费下载，今天就添加你的毛孩子。',qrCaption:'扫码下载',footerSupport:'支持',privacy:'隐私政策',terms:'使用条款',made:'在新加坡开发。',credits:'3D 模型：Quaternius（CC0）；猫咪模型：J-Toastie、elkiotbear、Hiroyuki Kajiwara（CC BY 3.0，来自 Poly Pizza）。'
 };
 const en = {heroTitle:'Life with your pet,',heroAccent:'in one place.',vetVideoLabel:'PawAI in the iPhone app'};
 const places = {

@@ -24,12 +24,19 @@ h1,p{margin:0}
 .hero-copy p{max-width:44ch;color:var(--quiet);font-size:clamp(1rem,1.15vw,1.12rem);margin:0}
 .hero.is-zoomed .hero-copy{opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 .stage{position:absolute;inset:0;isolation:isolate}
-.world{position:absolute;inset:0;overflow:hidden;background:#a3ab80}
+.world{position:absolute;inset:0;overflow:hidden;background:#a3ab80 url("/assets/home/park-still-wide.webp") 50% 100%/cover no-repeat}
+/* A still picture of the park shows until the live scene is ready (and stays if 3D is unavailable); the live canvas then fades in over it. */
+@media(orientation:portrait){.world{background-image:url("/assets/home/park-still-tall.webp")}}
+.world:not(.is-live) :is(.zone-pin,.ai-pin,.callout){visibility:hidden}
 /* The park runs under the headline: a soft fade at the top keeps the words clear. */
 .stage::before{content:"";position:absolute;inset:0 0 auto;height:var(--fade,46%);z-index:2;pointer-events:none;background:linear-gradient(180deg,var(--paper) 0,#fff8f4f2 38%,#fff8f4a6 66%,#fff8f400);transition:opacity .45s}
 .hero.is-zoomed .stage::before{opacity:0}
 .world canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
-.view-status{position:absolute;inset:0;display:grid;place-items:center;padding:22px;color:var(--quiet);text-align:center;z-index:2}
+.world canvas{opacity:0;transition:opacity .6s}
+.world.is-live canvas{opacity:1}
+@media(prefers-reduced-motion:reduce){.world canvas{transition:none}}
+/* Loading and fallback notes are for screen readers; sighted visitors see the still picture. */
+.view-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* One callout follows the subject in focus. */
 .callout{position:absolute;left:0;top:0;z-index:4;max-width:min(300px,78vw);display:flex;gap:9px;align-items:flex-start;padding:10px 13px 11px 11px;
@@ -53,16 +60,19 @@ h1,p{margin:0}
 .zone-pin:hover,.ai-pin:hover{background:#fff}
 
 /* Zoomed in: one floating way back. */
-.park-back{position:absolute;z-index:5;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 16px;border:0;border-radius:99px;
+.park-back{position:absolute;z-index:5;left:50%;bottom:24px;transform:translateX(-50%);display:flex;white-space:nowrap;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 16px;border:0;border-radius:99px;
  background:#29262de6;color:#fff;font-size:.9rem;font-weight:650;box-shadow:0 12px 30px #29262d40;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .park-back:hover{background:#29262d}
 .park-back span:first-child{font-size:1.05rem}
-.callout-hit{position:absolute;inset:0;z-index:1;border:0;background:none;border-radius:16px;cursor:pointer}
-.callout-hit:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+/* The whole card is the button: stretch it over the card (the link style above would otherwise shrink it to 0 px wide). */
+.callout .callout-hit{position:absolute;inset:0;z-index:1;justify-self:stretch;align-self:stretch;margin:0;padding:0;min-height:0;border:0;background:none;border-radius:16px;cursor:pointer;text-decoration:none}
+.callout .callout-hit:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
 @media(max-width:899px){
  .hero{height:clamp(640px,calc(100svh - 63px),860px)}
  .hero-copy{padding-top:22px}
  .hero-copy .shell{gap:10px}
  .stage::before{--fade:52%}
- .park-back{bottom:16px}
+ /* On phones the park runs below the first screen, so the way back floats at the bottom of the screen itself while the park is in view. */
+ .park-back{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom))}
+ .park-back.is-away{opacity:0;visibility:hidden}
 }
