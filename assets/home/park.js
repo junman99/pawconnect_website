@@ -98,6 +98,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
+  // Still scenery casts its shadows once (redrawn only when the light changes); moving animals and people get soft blob shadows
+  // below. Drawing every caster into the shadow map each frame was half of a phone's work.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const reshadow = () => { renderer.shadowMap.needsUpdate = true; };
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -115,7 +120,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   fill.position.set(8, 7, -7); scene.add(fill);
 
   // Detail matched to the camera: at this distance more segments only cost the phone (Dec 2026: 24x16 spheres were 80% of the triangles).
-  const unitSphere = new T.SphereGeometry(1, 16, 12);
+  const unitSphere = new T.SphereGeometry(1, 12, 9);
   const unitCylinder = new T.CylinderGeometry(1, 1, 1, 28);
   const wind = makeWind(T);
   const bake = makeBaker(T, mergeGeometries, wind);
@@ -328,7 +333,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       spots.push([x, z, .85 + random() * .55]);
     }
     const trunks = new T.InstancedMesh(unitCapsule, m.bark, spots.length);
-    const crowns = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), wind.apply(new T.MeshStandardMaterial({roughness:.8}), {instanced:true, strength:.05}), spots.length * 5);
+    const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), wind.apply(new T.MeshStandardMaterial({roughness:.8}), {instanced:true, strength:.05}), spots.length * 5);
     const shade = ['#6f8c66', '#87a173', '#a0b486', '#7b9a6f', '#b4c294'].map(c => new T.Color(c));
     let c = 0;
     spots.forEach(([x, z, s], i) => {
@@ -352,8 +357,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       if (hide === item.ghost) continue;
       item.ghost = hide;
       for (const part of item.parts) {
-        if (hide) { part.userData.material = part.material; part.material = ghostOf(part.material); part.castShadow = false; }
-        else { part.material = part.userData.material; part.castShadow = true; }
+        if (hide) { part.userData.material = part.material; part.material = ghostOf(part.material); }
+        else { part.material = part.userData.material; }
       }
     }
   }
@@ -549,6 +554,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     sky.color.set(look.skyTop); sky.groundColor.set(look.skyLow); sky.intensity = look.skyI;
     fill.intensity = look.fill; renderer.toneMappingExposure = look.exposure;
     lampPools.visible = lampHeads.visible = look.lamps;
+    reshadow();
   }
   const hourParam = new URLSearchParams(location.search).get('hour');
   lightFor(hourParam !== null ? Number(hourParam) : new Date().getHours());
@@ -611,6 +617,47 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const leashes = [0, 1].map(() => { const l = new T.Mesh(new T.BufferGeometry(), leashMaterial); l.castShadow = true; l.frustumCulled = false; l.visible = false; scene.add(l); return l; });
   const leashCurve = new T.QuadraticBezierCurve3(new T.Vector3(), new T.Vector3(), new T.Vector3());
   const collars = ['#be493a', '#be493a', '#4f7d6f'].map(color => { const c = mesh(new T.TorusGeometry(.068, .014, 8, 24), material(color), scene); c.visible = false; return c; });
+
+  // ---------- Soft shadows under everything that moves: one draw call for all of them ----------
+  const blobTexture = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    // An alpha map is read from the green channel: white is solid, black is clear.
+    g.addColorStop(0, '#fff'); g.addColorStop(.45, '#b3b3b3'); g.addColorStop(1, '#000');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return new T.CanvasTexture(c);
+  })();
+  const blobGeometry = new T.PlaneGeometry(2, 2); blobGeometry.rotateX(-Math.PI / 2);
+  const blobMaterial = new T.MeshBasicMaterial({color:'#3a2a22', alphaMap:blobTexture, transparent:true, opacity:.38, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const blobs = [];
+  const blobMesh = new T.InstancedMesh(blobGeometry, blobMaterial, 32);
+  blobMesh.count = 0; blobMesh.frustumCulled = false; blobMesh.castShadow = blobMesh.receiveShadow = false; blobMesh.renderOrder = 1;
+  scene.add(blobMesh);
+  const noShadow = object => object.traverse(o => { o.castShadow = false; });
+  // A blob follows an object at ground height: r is its radius, long stretches it along the object's heading, ground is the floor below it.
+  function addBlob(object, r, {long = 1, ground = .045, fade = 0} = {}) { noShadow(object); blobs.push({object, r, long, ground, fade}); }
+  const blobAt = new T.Vector3(), blobQ = new T.Quaternion(), blobS = new T.Vector3(), blobM = new T.Matrix4(), blobE = new T.Euler();
+  function updateBlobs() {
+    let n = 0;
+    for (const b of blobs) {
+      if (!b.object.visible || !b.object.parent) continue;
+      b.object.getWorldPosition(blobAt);
+      // Things in the air (a bird, the ball mid-throw) cast a smaller, fainter shadow the higher they are.
+      const ground = b.ground ?? blobAt.y, lift = Math.max(0, blobAt.y - ground), shrink = b.fade ? Math.max(.35, 1 - lift * b.fade) : 1;
+      if (b.fade) { blobAt.x -= sun.position.x / sun.position.y * lift; blobAt.z -= sun.position.z / sun.position.y * lift; }
+      blobAt.y = ground + .004;
+      b.object.getWorldQuaternion(blobQ); blobE.setFromQuaternion(blobQ, 'YXZ'); blobE.set(0, blobE.y, 0); blobQ.setFromEuler(blobE);
+      blobS.set(b.r * shrink, 1, b.r * b.long * shrink);
+      blobMesh.setMatrixAt(n++, blobM.compose(blobAt, blobQ, blobS));
+    }
+    blobMesh.count = n; blobMesh.instanceMatrix.needsUpdate = true;
+  }
+  for (const d of ducks) addBlob(d.root, .085 * d.root.scale.x, {long:1.5, ground:.085});
+  addBlob(pawaiBody, .3, {ground:.06, fade:.4});
+  addBlob(tennis, .05, {fade:.5});
+  for (const b of birds) addBlob(b.g, .07, {long:1.3, fade:.05});
+  for (const b of butterflies) noShadow(b.g);
+  for (const o of [...leashes, ...collars]) noShadow(o);
   const tracePoints = new Float32Array(361 * 3);
   const traceGeometry = new T.BufferGeometry();
   traceGeometry.setAttribute('position', new T.BufferAttribute(tracePoints, 3));
@@ -751,10 +798,14 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       people.picnicDog.holder.position.set(-2.0, .03, -3.25); people.picnicDog.holder.rotation.y = -2.2;
       people.thrower.holder.position.copy(thrower.pos);
       for (const character of characters) mergeSkin(character.inner);
+      // Walkers, dogs and the fetch players move, so they get blobs; people sitting still keep real shadows (drawn once, below).
+      for (const name of ['walker', 'walker2', 'thrower', 'jogger']) addBlob(people[name].holder, .2);
+      for (const name of ['dog', 'dog2', 'golden']) addBlob(people[name].holder, .12, {long:2.2});
       for (const leash of leashes) leash.visible = true;
       for (const collar of collars) collar.visible = true;
       ready = true;
       pose(time, 0);
+      reshadow();
       dirty = true; wake();
       if (!playing) draw(true);
       goLive();
@@ -1074,6 +1125,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const routeTarget = closeView && focusZone === 'trail' ? .95 : 0;
     trace.material.opacity += (routeTarget - trace.material.opacity) * (snap ? 1 : .08);
     trace.visible = trace.material.opacity > .01;
+    updateBlobs();
     renderer.render(scene, camera);
     placeLabels(width, height);
   }
