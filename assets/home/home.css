@@ -144,8 +144,11 @@ h1 span{display:block;color:var(--coral)}
 .scan-line{position:absolute;left:0;right:0;top:0;height:3px;background:var(--cta);box-shadow:0 0 14px 3px #d95a4899;opacity:0}
 .is-scanning .scan-line{opacity:1;animation:sweep 1.2s var(--ease) 1}
 @keyframes sweep{from{top:0}to{top:100%}}
-.recovery{width:min(250px,78%);aspect-ratio:496/1058;opacity:.25;transition:opacity .5s var(--ease)}
-.is-scanned .recovery{opacity:1}
+.recovery{width:min(250px,78%);aspect-ratio:496/1058}
+/* Before the scan the page waits behind frosted glass, so it reads as "not opened yet" rather than "failed to load". */
+.recovery-page>*{transition:filter .5s var(--ease),opacity .5s var(--ease)}
+.scan-stage:not(.is-scanned) .recovery-page>*{filter:blur(6px);opacity:.55}
+.scan-stage:not(.is-scanned) #demo-contact{pointer-events:none}
 .recovery-page{position:absolute;inset:8px;border-radius:32px;background:#fff;overflow:hidden auto;padding:0 14px 16px;display:flex;flex-direction:column;gap:6px;font-size:.82rem}
 .recovery-bar{margin:0 -14px 6px;padding:22px 14px 8px;background:var(--peach);font-size:.7rem;color:var(--quiet);text-align:center;font-weight:600}
 .recovery-photo{width:100%;aspect-ratio:1.2;object-fit:cover;object-position:50% 28%;border-radius:14px}

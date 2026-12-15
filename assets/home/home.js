@@ -5,7 +5,7 @@ const zh = {
   community:'社区',explore:'探索',store:'获取应用',download:'下载 iPhone 版',
   heroTitle:'和毛孩子的每一天，',heroAccent:'都在这里。',heroLead:"把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。",
   dayKicker:'Biscuit 和 Mochi 的一天',dayTitle:'一个应用，陪它们一整天。',dayIntro:'从清晨散步到睡前的最后一段视频，它们需要的都在这里。',
-  day1t:'早上散步',day1:'开始散步，PawConnect 会边走边画出路线，记下距离、时间和配速。',dayB1t:'散步已保存',dayB1:'235 米 · 2 分 40 秒',dayN1:'应用内录屏，已加速',
+  day1t:'早上散步',day1:'开始散步，PawConnect 会边走边画出路线，记下距离、时间和配速。',dayB1t:'散步已保存',dayB1:'235 米 · 3 分钟',dayN1:'应用内录屏，已加速',
   day2t:'准时的提醒',day2:'每只宠物的用药、疫苗和看兽医提醒，照顾它们的每个人都能收到。',dayB2t:'提醒',dayB2:'Mochi：与 Lim 医生复诊',
   day3t:'称体重',day3:'几秒钟就能记一次体重，趋势一目了然，慢慢的变化也不会错过。',dayB3t:'11.2 公斤',dayB3:'比上次少 0.1 公斤',
   day4t:'问问 PawAI',day4:'问照护问题、发照片或兽医报告，PawAI 会根据宠物自己的记录来回答。',dayB4t:'PawAI',dayB4:'请联系你的兽医',
