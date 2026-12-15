@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: http://127.0.0.1:8787; font-src 'self'; connect-src https://asia-southeast1-pawconnect-72d74.cloudfunctions.net http://127.0.0.1:5001; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Your private invitation · PawConnect</title>
+<title>Your private invitation | PawConnect</title>
 <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
 <link rel="stylesheet" href="/typography.css?v=rounded-1">
 <!-- INVITE1 (Figma "INVITE" C): the owner's private invitation on the web. iOS opens the app straight from this address when it is installed
@@ -120,7 +120,7 @@
   if (zh) {
     document.documentElement.lang = "zh-Hans";
     ["eyebrow", "title", "seal", "kcode", "kuntil", "s1", "s2", "get", "open"].forEach(function (k) { $(k).textContent = T[k]; });
-    document.title = T.eyebrow + " · PawConnect";
+    document.title = T.eyebrow + " | PawConnect";
   }
   // The server's letters: no 0/O, 1/I/L (functions/lib/explore/owner.js).
   var raw = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");

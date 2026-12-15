@@ -281,7 +281,7 @@
         $("chip").textContent = c.chip;
         $("headline").textContent = c.head;
         $("lead").textContent = c.lead;
-        document.title = c.head + " · PawConnect";
+        document.title = c.head + " | PawConnect";
       }
 
       // Where the Open button goes: the item itself when the link carries a valid id or code, otherwise just the app.
@@ -330,7 +330,7 @@
             var line = [kinds[cats[0]] || "", clean(f.areaName, 40) || clean(f.address, 80)].filter(Boolean).join(" · ");
             $("headline").textContent = name;
             if (line) $("lead").textContent = line;
-            document.title = name + " · PawConnect";
+            document.title = name + " | PawConnect";
             showShelf(f);
           })
           .catch(function () {});
@@ -435,7 +435,7 @@
             $("momentNote").classList.remove("hidden");
             $("steps").classList.add("hidden");
             card.classList.add("is-moment");
-            document.title = (names || M.byPlain) + " · PawConnect";
+            document.title = (names || M.byPlain) + " | PawConnect";
             var done = function () { clearTimeout(timer); reveal("shown"); };
             img.onload = done; img.onerror = done;
           });

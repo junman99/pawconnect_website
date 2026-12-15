@@ -25,7 +25,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
   <link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/typography.css?v=rounded-1">
-  <title>PawConnect 宠物找回</title>
+  <title>宠物找回 | PawConnect</title>
   <style>
     :root {
       --bg: #fff8f4;
@@ -207,7 +207,7 @@
     const STR = {
       en: {
         defaultPet: "Pet", thisPet: "this pet", theOwner: "the owner", backupContact: "backup contact", aContact: "a contact",
-        titleSuffix: " · PawConnect Recovery",
+        titleSuffix: " | PawConnect",
         missingFor: (n, unit) => "Missing for " + n + (unit === "min" ? " min" : unit === "hour" ? (n === 1 ? " hour" : " hours") : " days"),
         lost: name => name + " is lost. Please help get them home.",
         lastSeen: "Last seen: ", photoAlt: name => name + " photo", call: who => "Call " + who, callContact: (who, type) => "Call " + who + (type ? " (" + type + ")" : ""),
@@ -228,7 +228,7 @@
       },
       zh: {
         defaultPet: "宠物", thisPet: "这只宠物", theOwner: "主人", backupContact: "备用联系人", aContact: "联系人",
-        titleSuffix: " · PawConnect 找回",
+        titleSuffix: " | PawConnect",
         missingFor: (n, unit) => "已走失 " + n + (unit === "min" ? " 分钟" : unit === "hour" ? " 小时" : " 天"),
         lost: name => name + " 走失了。请帮忙送它回家。",
         lastSeen: "最后出现：", photoAlt: name => name + " 的照片", call: who => "致电" + who, callContact: (who, type) => "致电" + who + (type ? "（" + type + "）" : ""),
