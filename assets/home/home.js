@@ -137,6 +137,12 @@ if('IntersectionObserver' in window){
 narrow.addEventListener('change',()=>setDay(dayIndex));
 
 // ---------- Community: three real screens, one at a time ----------
+// On phones the picture a button changes sits below the buttons: bring it into view, or the tap looks like it did nothing.
+function reveal(stage){
+  if(!narrow.matches||!stage)return;
+  const r=stage.getBoundingClientRect(),seen=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
+  if(seen<Math.min(r.height,innerHeight)*.6)stage.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+}
 const communityTabs=[...document.querySelectorAll('#community-tabs button')];
 for(const tab of communityTabs)tab.addEventListener('click',()=>{
   for(const other of communityTabs)other.setAttribute('aria-pressed',String(other===tab));
@@ -148,6 +154,7 @@ for(const tab of communityTabs)tab.addEventListener('click',()=>{
       else shot.pause();
     }
   }
+  reveal(document.querySelector('.community-stage'));
 });
 
 // ---------- Pet ID: scanning the tag opens the sample recovery page and the owner's alert ----------
@@ -158,7 +165,7 @@ function scan(){
   window.dispatchEvent(new Event('pawconnect:scan'));
   setTimeout(()=>{scanStage.classList.remove('is-scanning');scanStage.classList.add('is-scanned');},reduced.matches?0:1300);
 }
-document.querySelector('#scan-tag').addEventListener('click',scan);
+document.querySelector('#scan-tag').addEventListener('click',()=>{scan();reveal(scanStage);});
 document.querySelector('#demo-contact').addEventListener('click',()=>{document.querySelector('#finder-result').hidden=false;});
 if('IntersectionObserver' in window){
   const once=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){scan();once.disconnect();}},{threshold:.3});
@@ -177,7 +184,7 @@ function showPlace() {
   for(const pin of document.querySelectorAll('.pin'))pin.classList.toggle('is-on',pin.dataset.kind===place);
   window.dispatchEvent(new CustomEvent('pawconnect:place',{detail:place}));
 }
-for(const button of placeButtons)button.addEventListener('click',()=>{place=button.dataset.place;showPlace();});
+for(const button of placeButtons)button.addEventListener('click',()=>{place=button.dataset.place;showPlace();reveal(document.querySelector('.map-stage'));});
 
 // ---------- Founder introduction: plays in place of the portrait ----------
 const intro=document.querySelector('#intro-video');
