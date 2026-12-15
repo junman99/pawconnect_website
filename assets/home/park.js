@@ -104,7 +104,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   world.prepend(renderer.domElement);
 
   const camera = new T.OrthographicCamera(-10, 10, 6, -6, .1, 120);
-  scene.add(new T.HemisphereLight('#fff3ea', '#b49a86', 1.75));
+  const sky = new T.HemisphereLight('#fff3ea', '#b49a86', 1.75);
+  scene.add(sky);
   const sun = new T.DirectionalLight('#ffd7ad', 2.6);
   sun.position.set(-10, 9.5, 6.5); sun.castShadow = true;
   Object.assign(sun.shadow.camera, {left:-24, right:24, top:20, bottom:-20, near:.5, far:60});
@@ -162,6 +163,17 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     pillar:material('#efe3d6'), roof:material('#d95a48', {roughness:.7}), coral:material('#e9705c', {roughness:.5}),
     cream:material('#fbf1e4'), stone:material('#dcd2c6'), pathStone:material('#f3e8da')
   };
+  // The pond catches the light: slow bright streaks drift across the water (same clock as the wind).
+  m.water.onBeforeCompile = shader => {
+    shader.uniforms.uWind = wind.time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWater;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWater = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying vec3 vWater;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float wave = sin(vWater.x * 5.0 + uWind * 1.1) * sin(vWater.z * 6.5 - uWind * .8) + .5 * sin((vWater.x + vWater.z) * 9.0 + uWind * 1.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .95), smoothstep(.85, 1.35, wave) * .45);`);
+  };
+  m.water.customProgramCacheKey = () => 'pond';
   function mesh(geo, mat, parent, x = 0, y = 0, z = 0) {
     const obj = new T.Mesh(geo, mat);
     obj.position.set(x, y, z); obj.castShadow = true; obj.receiveShadow = true;
@@ -362,7 +374,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     return b;
   }
   bench(-6.93, -.45, .28); bench(2.67, 2.50, -.35); bench(-3.45, -2.42, .34); bench(6.42, -2.21, .17);
-  for (const [x, z] of [[-7.33, 2.72], [-.33, 3.99], [8.82, .74], [3.48, -4.39], [-5.65, -3.35], [-9.28, -.44], [5.3, 4.3], [-2.6, -4.6]]) {
+  const lampSpots = [[-7.33, 2.72], [-.33, 3.99], [8.82, .74], [3.48, -4.39], [-5.65, -3.35], [-9.28, -.44], [5.3, 4.3], [-2.6, -4.6]];
+  for (const [x, z] of lampSpots) {
     drum(m.iron, garden, x, .6, z, .032, 1.2, .032);
     drum(m.iron, garden, x, .06, z, .08, .1, .08);
     ball(m.pillar, garden, x, 1.24, z, .085, .095, .085);
@@ -502,6 +515,43 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     butterflies.push({g, wings, bx, bz, phase:i * 1.7});
   }
 
+  // A few birds cross the sky now and then; their shadows sweep over the lawn.
+  const birds = [];
+  const birdMat = material('#4a4448', {side:T.DoubleSide});
+  const birdWing = new T.PlaneGeometry(.16, .07); birdWing.translate(.08, 0, 0); birdWing.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const g = group(scene); const wings = [-1, 1].map(side => { const w = mesh(birdWing, birdMat, g); w.scale.x = side; w.receiveShadow = false; return w; });
+    ball(birdMat, g, 0, 0, 0, .035, .03, .07).receiveShadow = false;
+    g.visible = false;
+    birds.push({g, wings, offset:[[0, 0], [-.45, -.3], [-.4, .35], [-.9, .05]][i], phase:i * .9});
+  }
+  // Park lamps: at dusk each head glows and throws a pool of warm light on the path.
+  const lampGlow = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, '#ffb86a55'); gr.addColorStop(.45, '#ffb86a22'); gr.addColorStop(1, '#ffb86a00'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; return tex;
+  })();
+  const pools = lampSpots.map(([x, z]) => { const q = new T.PlaneGeometry(1.6, 1.6); q.rotateX(-Math.PI / 2); q.translate(x, .045, z); return q; });
+  const lampPools = new T.Mesh(mergeGeometries(pools), new T.MeshBasicMaterial({map:lampGlow, transparent:true, depthWrite:false, blending:T.AdditiveBlending}));
+  const lampHeads = new T.InstancedMesh(new T.SphereGeometry(.1, 12, 8), new T.MeshBasicMaterial({color:'#fff0c8'}), lampSpots.length);
+  lampSpots.forEach(([x, z], i) => lampHeads.setMatrixAt(i, new T.Matrix4().makeTranslation(x, 1.24, z)));
+  for (const o of [lampPools, lampHeads]) { o.visible = false; scene.add(o); }
+  // Light follows the visitor's clock: soft and cool in the morning, clear by day, golden from late afternoon with the lamps on.
+  const looks = {
+    morning:{sun:'#ffe2c2', sunI:2.5, sunAt:[10, 7.5, 7.5], skyTop:'#fff4ea', skyLow:'#ad9886', skyI:1.65, fill:.45, exposure:1.0, lamps:false},
+    day:{sun:'#ffd7ad', sunI:2.6, sunAt:[-10, 9.5, 6.5], skyTop:'#fff3ea', skyLow:'#b49a86', skyI:1.75, fill:.42, exposure:1.04, lamps:false},
+    dusk:{sun:'#ffb27a', sunI:2.1, sunAt:[-12, 6, 4], skyTop:'#ffe2cf', skyLow:'#a3887c', skyI:1.55, fill:.32, exposure:1.0, lamps:true}
+  };
+  function lightFor(hour) {
+    const look = hour >= 6 && hour < 10 ? looks.morning : hour >= 10 && hour < 17 ? looks.day : looks.dusk;
+    sun.color.set(look.sun); sun.intensity = look.sunI; sun.position.set(...look.sunAt);
+    sky.color.set(look.skyTop); sky.groundColor.set(look.skyLow); sky.intensity = look.skyI;
+    fill.intensity = look.fill; renderer.toneMappingExposure = look.exposure;
+    lampPools.visible = lampHeads.visible = look.lamps;
+  }
+  const hourParam = new URLSearchParams(location.search).get('hour');
+  lightFor(hourParam !== null ? Number(hourParam) : new Date().getHours());
   // ---------- Cats: three lounging models (CC BY 3.0, credited in the footer and /assets/home/park/LICENSE.txt) ----------
   const cats = [];
   const catFocus = new T.Vector3(-7.35, .4, -.45);
@@ -897,6 +947,20 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       r.ring.material.opacity = .45 * (1 - r.age);
     }
   }
+  function updateBirds(seconds) {
+    // One crossing every 26 s, taking 9 s, on a different line each time.
+    const cycle = Math.floor(seconds / 26), t = (seconds % 26) / 9;
+    const lane = ((cycle * 7) % 5 - 2) * 1.6, flip = cycle % 2 ? -1 : 1;
+    for (const b of birds) {
+      b.g.visible = t < 1;
+      if (!b.g.visible) continue;
+      const x = flip * (-16 + t * 32) + b.offset[0] * flip, z = lane + b.offset[1] + Math.sin(t * 6 + b.phase) * .15;
+      b.g.position.set(x, 3.4 + Math.sin(t * 9 + b.phase) * .08, z);
+      b.g.rotation.y = flip > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const flap = Math.sin(seconds * 11 + b.phase) * .7;
+      b.wings[0].rotation.z = flap; b.wings[1].rotation.z = -flap;
+    }
+  }
   function updateButterflies(seconds) {
     for (const b of butterflies) {
       const t = seconds * .6 + b.phase;
@@ -918,6 +982,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     updateCats(seconds, delta);
     updateDucks(seconds, delta);
     updateButterflies(seconds);
+    updateBirds(seconds);
     if (!ready) return;
     updateWalks(seconds, delta);
     updateFetch(seconds, delta);
