@@ -18,7 +18,7 @@ const T = (en) => (ZH && ZHS[en]) || en;
 const F = (en, ...a) => T(en).replace(/%(\d)\$@|%@/g, (m, n) => (n ? a[Number(n) - 1] : a.shift()));
 const ZHS = {
   // WEBPRODUCTS1
-  "Products": "商品", "Shown on your page and to people nearby in Explore. People message you or come by; nothing is paid in the app.": "会显示在你的页面上，也会在探索中展示给附近的人。顾客会联系你或到店购买，不在应用内付款。", "Add a product": "添加商品", "No products yet. Add what you sell, with a clear photo and the price.": "还没有商品。添加你在卖的东西，配上清晰的照片和价格。", "%@ more can be added.": "还可以添加 %@ 件。", "You have listed 30 products, the most for now.": "你已上架 30 件商品，目前已达上限。", "Hidden": "已隐藏", "In stock": "有货", "A few left": "仅剩少量", "Ask the shop": "请询问店家", "New product": "新商品", "For example a padded harness, medium": "例如：软垫胸背带，中号", "Stock": "库存", "About it": "商品介绍", "Size, what it is made of, who it suits": "尺寸、材质、适合哪些宠物", "Photo": "照片", "A clear photo on a plain background sells best.": "纯色背景的清晰照片最吸引人。", "Medicines and prescription diets can't be listed. Ask people to see a vet.": "药品和处方粮不能上架。请让顾客咨询兽医。", "Show on my page": "在我的页面上显示", "Add a photo of this product": "添加这件商品的照片",
+  "Couldn't reach PawConnect. Check your connection and try again.": "暂时连不上 PawConnect。请检查网络后再试。", "Products": "商品", "Shown on your page and to people nearby in Explore. People message you or come by; nothing is paid in the app.": "会显示在你的页面上，也会在探索中展示给附近的人。顾客会联系你或到店购买，不在应用内付款。", "Add a product": "添加商品", "No products yet. Add what you sell, with a clear photo and the price.": "还没有商品。添加你在卖的东西，配上清晰的照片和价格。", "%@ more can be added.": "还可以添加 %@ 件。", "You have listed 30 products, the most for now.": "你已上架 30 件商品，目前已达上限。", "Hidden": "已隐藏", "In stock": "有货", "A few left": "仅剩少量", "Ask the shop": "请询问店家", "New product": "新商品", "For example a padded harness, medium": "例如：软垫胸背带，中号", "Stock": "库存", "About it": "商品介绍", "Size, what it is made of, who it suits": "尺寸、材质、适合哪些宠物", "Photo": "照片", "A clear photo on a plain background sells best.": "纯色背景的清晰照片最吸引人。", "Medicines and prescription diets can't be listed. Ask people to see a vet.": "药品和处方粮不能上架。请让顾客咨询兽医。", "Show on my page": "在我的页面上显示", "Add a photo of this product": "添加这件商品的照片",
   "For business": "商家版", "Run your PawConnect page from your computer": "在电脑上管理你的 PawConnect 页面",
   "Edit your menu and prices, add photos, post offers and see how pet owners find you. Everything you change shows in the app straight away.": "编辑价目表、添加照片、发布优惠，看看宠物主人怎样找到你。你的改动会立刻显示在应用里。",
   "Prices by size, with photos for every service": "按体型定价，每项服务都能配照片", "Your numbers for the last 30 days": "过去 30 天的数据",
@@ -110,7 +110,8 @@ let memory = store.get();
 async function call(action, body = {}) {
   const headers = { "Content-Type": "application/json" };
   if (memory && memory.session) headers.Authorization = `Session ${memory.session}`;
-  const res = await fetch(API, { method: "POST", headers, body: JSON.stringify({ action, ...body }) });
+  // A dropped connection throws the browser's own "Failed to fetch": show our sentence instead.
+  const res = await fetch(API, { method: "POST", headers, body: JSON.stringify({ action, ...body }) }).catch(() => { throw new Error(T("Couldn't reach PawConnect. Check your connection and try again.")); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.signedOut) { store.clear(); showSignin(); throw new Error(T("Please sign in again.")); }
   if (!res.ok) throw new Error(data.error || T("Something went wrong. Please try again."));

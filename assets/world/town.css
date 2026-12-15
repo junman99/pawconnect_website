@@ -39,6 +39,11 @@
 .no-gl .gt-world,.no-gl .gt-pins,.no-gl .gw-pin{display:none}
 .no-gl .gt-stage{height:auto;background:#fff8f4}
 .no-gl .gt-copy,.no-gl .gw-copy{position:static;transform:none;width:auto;padding:40px var(--gut)}
+/* Without 3D (or on help and legal pages, which skip it): no wash over the title, no "tap a place" hint, and a still strip of the town instead of a gap. */
+.no-gl .gt-stage::before,.no-gl .gt-hint{display:none}
+.no-gl .gt-stage::after{content:"";display:block;height:clamp(120px,22vw,200px);background:url(/assets/pc/town-band.webp) center/auto 100% repeat-x;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.no-gl .gw-copy{padding-bottom:20px}
+.no-gl.gw .gt-stage,.no-gl.gtown .gt-stage{height:auto}
 @media(max-width:899px){
   .gw .gt-stage{height:clamp(520px,82svh,720px)}
   .gw .gt-stage::before{inset:0 0 auto;width:auto;height:58%;background:linear-gradient(#fff8f4 0%,#fff8f4f0 55%,#fff8f400 100%)}

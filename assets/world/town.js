@@ -11,7 +11,8 @@ const biz = document.querySelector('.bztown');
 const root = index || page || biz;
 if (root) {
   const host = root.querySelector('.gt-world');
-  const kit = createWorld(host, {zh: document.documentElement.lang.startsWith('zh')});
+  // Help and legal pages (data-still) show the still town: people there want answers fast, often on a weak connection.
+  const kit = root.hasAttribute('data-still') ? null : createWorld(host, {zh: document.documentElement.lang.startsWith('zh')});
   if (kit) build(kit); else root.classList.add('no-gl');
 }
 

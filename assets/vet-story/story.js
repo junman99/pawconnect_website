@@ -66,7 +66,7 @@
   // Phones: a small "Get the app" bar once the hero's buttons have scrolled away; it steps aside at the footer.
   const bar = document.getElementById('app-bar');
   const hero = document.getElementById('hero-actions');
-  const foot = document.querySelector('.foot');
+  const foot = document.querySelector('.foot, .pc-footer');
   if (bar && hero && 'IntersectionObserver' in window) {
     let heroVisible = true, footVisible = false;
     const cta = bar.querySelector('a');

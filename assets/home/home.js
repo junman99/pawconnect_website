@@ -5,7 +5,7 @@ const zh = {
   community:'社区',explore:'探索',store:'获取应用',download:'下载 iPhone 版',
   heroTitle:'和毛孩子的每一天，',heroAccent:'都在这里。',heroLead:"把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。",
   dayKicker:'Biscuit 和 Mochi 的一天',dayTitle:'一个应用，陪它们一整天。',dayIntro:'从清晨散步到睡前的最后一段视频，它们需要的都在这里。',
-  day1t:'早上散步',day1:'开始散步，PawConnect 会边走边画出路线，记下距离、时间和配速。',dayB1t:'散步已保存',dayB1:'235 米 · 2 分 40 秒',dayN1:'应用内录屏，已加速',
+  day1t:'早上散步',day1:'开始散步，PawConnect 会边走边画出路线，记下距离、时间和配速。',dayB1t:'散步已保存',dayB1:'235 米 · 3 分钟',dayN1:'应用内录屏，已加速',
   day2t:'准时的提醒',day2:'每只宠物的用药、疫苗和看兽医提醒，照顾它们的每个人都能收到。',dayB2t:'提醒',dayB2:'Mochi：与 Lim 医生复诊',
   day3t:'称体重',day3:'几秒钟就能记一次体重，趋势一目了然，慢慢的变化也不会错过。',dayB3t:'11.2 公斤',dayB3:'比上次少 0.1 公斤',
   day4t:'问问 PawAI',day4:'问照护问题、发照片或兽医报告，PawAI 会根据宠物自己的记录来回答。',dayB4t:'PawAI',dayB4:'请联系你的兽医',
@@ -31,7 +31,7 @@ const zh = {
   faq2:'PawAI 能代替兽医吗？',faq2a:'PawAI 可以提供一般信息，帮你理解保存的记录。诊断、治疗或遇到紧急状况时，请联系兽医。',
   faq3:'拾获者需要安装应用吗？',faq3a:'扫描标签会在浏览器打开找回页面。拾获者只会看到你选择分享的资料。',
   faq4:'在哪里可以获得帮助？',support:'访问 PawConnect 支持',
-  lastTitle:'iPhone 免费下载，今天就添加你的毛孩子。',qrCaption:'扫码下载',footerSupport:'支持',privacy:'隐私政策',terms:'使用条款',made:'在新加坡开发。',credits:'3D 模型：Quaternius（CC0）；猫咪模型：J-Toastie、elkiotbear、Hiroyuki Kajiwara（CC BY 3.0，来自 Poly Pizza）。'
+  lastTitle:'iPhone 免费下载，今天就添加你的毛孩子。',qrCaption:'扫码下载',heroQr:'或用 iPhone 相机扫码',footerSupport:'支持',privacy:'隐私政策',terms:'使用条款',made:'在新加坡开发。',credits:'3D 模型：Quaternius（CC0）；猫咪模型：J-Toastie、elkiotbear、Hiroyuki Kajiwara（CC BY 3.0，来自 Poly Pizza）。'
 };
 const en = {heroTitle:'Life with your pet,',heroAccent:'in one place.',vetVideoLabel:'PawAI in the iPhone app'};
 const places = {
@@ -137,6 +137,12 @@ if('IntersectionObserver' in window){
 narrow.addEventListener('change',()=>setDay(dayIndex));
 
 // ---------- Community: three real screens, one at a time ----------
+// On phones the picture a button changes sits below the buttons: bring it into view, or the tap looks like it did nothing.
+function reveal(stage){
+  if(!narrow.matches||!stage)return;
+  const r=stage.getBoundingClientRect(),seen=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
+  if(seen<Math.min(r.height,innerHeight)*.6)stage.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+}
 const communityTabs=[...document.querySelectorAll('#community-tabs button')];
 for(const tab of communityTabs)tab.addEventListener('click',()=>{
   for(const other of communityTabs)other.setAttribute('aria-pressed',String(other===tab));
@@ -148,6 +154,7 @@ for(const tab of communityTabs)tab.addEventListener('click',()=>{
       else shot.pause();
     }
   }
+  reveal(document.querySelector('.community-stage'));
 });
 
 // ---------- Pet ID: scanning the tag opens the sample recovery page and the owner's alert ----------
@@ -158,7 +165,7 @@ function scan(){
   window.dispatchEvent(new Event('pawconnect:scan'));
   setTimeout(()=>{scanStage.classList.remove('is-scanning');scanStage.classList.add('is-scanned');},reduced.matches?0:1300);
 }
-document.querySelector('#scan-tag').addEventListener('click',scan);
+document.querySelector('#scan-tag').addEventListener('click',()=>{scan();reveal(scanStage);});
 document.querySelector('#demo-contact').addEventListener('click',()=>{document.querySelector('#finder-result').hidden=false;});
 if('IntersectionObserver' in window){
   const once=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){scan();once.disconnect();}},{threshold:.3});
@@ -177,7 +184,7 @@ function showPlace() {
   for(const pin of document.querySelectorAll('.pin'))pin.classList.toggle('is-on',pin.dataset.kind===place);
   window.dispatchEvent(new CustomEvent('pawconnect:place',{detail:place}));
 }
-for(const button of placeButtons)button.addEventListener('click',()=>{place=button.dataset.place;showPlace();});
+for(const button of placeButtons)button.addEventListener('click',()=>{place=button.dataset.place;showPlace();reveal(document.querySelector('.map-stage'));});
 
 // ---------- Founder introduction: plays in place of the portrait ----------
 const intro=document.querySelector('#intro-video');
