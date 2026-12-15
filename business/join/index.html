@@ -18,12 +18,12 @@
 <header class="top"><a class="brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="30" height="30">PawConnect<small id="sub">For business</small></a></header>
 <section class="signin" style="grid-template-columns:1fr;max-width:620px;min-height:auto;text-align:center">
   <div class="codecard">
-    <h2 id="title">You're invited to help run a business page</h2>
+    <h1 id="title">You're invited to help run a business page</h1>
     <p id="lead">Open PawConnect on your iPhone, go to Explore, Your business, Join a business with a code, and type:</p>
     <div class="code" id="code" aria-live="polite"></div>
     <p><a class="btn" id="open" href="pawconnect://explore/team">Open PawConnect</a></p>
     <p class="trust" id="note">The code works once, for 7 days.</p>
-    <p class="trust"><a href="https://apps.apple.com/us/app/pawconnect-social/id6760605721" id="store">Get PawConnect on the App Store</a></p>
+    <p class="trust"><a href="https://apps.apple.com/app/apple-store/id6760605721" id="store">Get PawConnect on the App Store</a></p>
   </div>
 </section>
 <script>
@@ -38,6 +38,15 @@
     document.getElementById("open").textContent = "打开 PawConnect";
     document.getElementById("note").textContent = "代码只能用一次，7 天内有效。";
     document.getElementById("store").textContent = "在 App Store 下载 PawConnect";
+  }
+  // No usable code in the link: say so plainly instead of ending the sentence on "type:".
+  if (c.length !== 8) {
+    document.getElementById("title").textContent = zh ? "这个链接缺少邀请码" : "This link is missing its code";
+    document.getElementById("lead").textContent = zh ? "请让邀请你的人再发一次链接。邀请码只能用一次，7 天内有效。" : "Ask the person who invited you to send the link again. Codes work once, for 7 days.";
+    document.getElementById("code").hidden = true;
+    document.getElementById("open").parentNode.hidden = true;
+    document.getElementById("note").hidden = true;
+    return;
   }
   var box = document.getElementById("code");
   c.split("").forEach(function (ch, i) { var s = document.createElement("span"); s.textContent = ch; s.style.marginLeft = i === 4 ? "10px" : "0"; box.appendChild(s); });
