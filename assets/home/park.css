@@ -76,3 +76,9 @@ h1,p{margin:0}
  .park-back{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom))}
  .park-back.is-away{opacity:0;visibility:hidden}
 }
+
+/* Desktop: the App Store opens on a computer, where nobody installs an iPhone app. A small QR beside the button gets it onto the phone. */
+.hero-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.hero-qr{display:none;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:#fffffff2;box-shadow:0 1px 0 #29262d0d,0 8px 22px #5a2a1f14;font:600 .86rem/1.25 var(--display, inherit);color:var(--ink, #29262d);max-width:15em;text-align:left}
+.hero-qr img{width:56px;height:56px;border-radius:6px}
+@media (min-width:900px) and (pointer:fine){.hero-qr{display:inline-flex}}

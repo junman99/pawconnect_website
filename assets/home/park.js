@@ -1085,7 +1085,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const copy = !closeView;
     const worldBox = world.getBoundingClientRect();
     if (copy) {
-      for (const el of document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-copy .button')) {
+      for (const el of document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-copy .button, .hero-copy .hero-qr')) {
         const r = el.getBoundingClientRect(); placed.push([r.left - worldBox.left, r.top - worldBox.top, r.width, r.height]);
       }
     }
