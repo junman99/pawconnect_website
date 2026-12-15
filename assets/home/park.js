@@ -71,13 +71,15 @@ labels();
 
 try {
   const T = await import('three');
-  const [{GLTFLoader}, {MeshoptDecoder}, {RoundedBoxGeometry}, SkeletonUtils] = await Promise.all([
+  const [{GLTFLoader}, {MeshoptDecoder}, {RoundedBoxGeometry}, SkeletonUtils, {mergeGeometries}, {makeBaker, makeWind}] = await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'),
     import('three/addons/libs/meshopt_decoder.module.js'),
     import('three/addons/geometries/RoundedBoxGeometry.js'),
-    import('three/addons/utils/SkeletonUtils.js')
+    import('three/addons/utils/SkeletonUtils.js'),
+    import('three/addons/utils/BufferGeometryUtils.js'),
+    import('./bake.js')
   ]);
-  run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils});
+  run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, mergeGeometries, makeBaker, makeWind});
   loadState = 'ready';
   status.hidden = true;
 } catch (error) {
@@ -86,11 +88,14 @@ try {
   labels();
 }
 
-function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils}) {
+function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, mergeGeometries, makeBaker, makeWind}) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({antialias:true, alpha:true});
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  // Phones get a lighter frame: sharper than 1.5x is invisible at this size, and the step-down below lowers it further on slow ones.
+  const phone = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
+  let pixelRatio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
+  renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -103,14 +108,17 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   const sun = new T.DirectionalLight('#ffd7ad', 2.6);
   sun.position.set(-10, 9.5, 6.5); sun.castShadow = true;
   Object.assign(sun.shadow.camera, {left:-24, right:24, top:20, bottom:-20, near:.5, far:60});
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .02; sun.shadow.bias = -.0002;
+  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.normalBias = .02; sun.shadow.bias = -.0002;
   scene.add(sun);
   const fill = new T.DirectionalLight('#e6eefc', .42);
   fill.position.set(8, 7, -7); scene.add(fill);
 
-  const unitSphere = new T.SphereGeometry(1, 24, 16);
-  const unitCylinder = new T.CylinderGeometry(1, 1, 1, 48);
-  const unitCapsule = new T.CapsuleGeometry(.5, 1, 6, 12);
+  // Detail matched to the camera: at this distance more segments only cost the phone (Dec 2026: 24x16 spheres were 80% of the triangles).
+  const unitSphere = new T.SphereGeometry(1, 16, 12);
+  const unitCylinder = new T.CylinderGeometry(1, 1, 1, 28);
+  const wind = makeWind(T);
+  const bake = makeBaker(T, mergeGeometries, wind);
+  const unitCapsule = new T.CapsuleGeometry(.5, 1, 3, 8);
   const roundedBoxes = new Map();
   const softBox = radius => {
     if (!roundedBoxes.has(radius)) roundedBoxes.set(radius, new RoundedBoxGeometry(1, 1, 1, 3, radius));
@@ -248,8 +256,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
 
   // ---------- Trees ----------
   const trees = [];
-  const ghostOf = new Map([...m.leaves, m.bark, m.palmBark, m.frond, ...m.bloom].map(mat => [mat, Object.assign(mat.clone(), {transparent:true, opacity:.2, depthWrite:false})]));
-  function remember(g, x, z, height, radius) { const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o); }); trees.push({center:new T.Vector3(x, height, z), radius, parts, ghost:false}); }
+  // A see-through twin of each tree material, made the first time a tree has to step aside for the camera.
+  const ghosts = new Map();
+  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
+  function remember(g, x, z, height, radius) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false}); }
   function tree(x, z, size) {
     const g = group(garden, x, .018, z); g.scale.setScalar(size);
     capsule(m.bark, g, 0, .45, 0, .12, .57, .12);
@@ -306,7 +316,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       spots.push([x, z, .85 + random() * .55]);
     }
     const trunks = new T.InstancedMesh(unitCapsule, m.bark, spots.length);
-    const crowns = new T.InstancedMesh(unitSphere, new T.MeshStandardMaterial({roughness:.8}), spots.length * 5);
+    const crowns = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), wind.apply(new T.MeshStandardMaterial({roughness:.8}), {instanced:true, strength:.05}), spots.length * 5);
     const shade = ['#6f8c66', '#87a173', '#a0b486', '#7b9a6f', '#b4c294'].map(c => new T.Color(c));
     let c = 0;
     spots.forEach(([x, z, s], i) => {
@@ -330,7 +340,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       if (hide === item.ghost) continue;
       item.ghost = hide;
       for (const part of item.parts) {
-        if (hide) { part.userData.material = part.material; part.material = ghostOf.get(part.material) || part.material; part.castShadow = false; }
+        if (hide) { part.userData.material = part.material; part.material = ghostOf(part.material); part.castShadow = false; }
         else { part.material = part.userData.material; part.castShadow = true; }
       }
     }
@@ -439,8 +449,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   const bedSpots = [[-1.5, -4.35, .7, .3], [3.0, -1.6, .55, .3], [-5.2, 3.0, .6, .28], [0.7, 2.55, .5, .28], [8.3, 2.95, .45, .25], [-8.9, -1.9, .45, .3], [6.0, 4.0, .5, .22], [-3.95, -1.0, .45, .25]];
   const flowerColors = ['#e9705c', '#ffb7a8', '#fff1dc', '#f2c14e', '#ffe1d9'].map(c => new T.Color(c));
   const flowerCount = bedSpots.length * 26;
-  const flowers = new T.InstancedMesh(new T.SphereGeometry(.05, 10, 8), new T.MeshStandardMaterial({roughness:.7}), flowerCount);
-  const leafy = new T.InstancedMesh(new T.SphereGeometry(.13, 12, 8), new T.MeshStandardMaterial({roughness:.85}), bedSpots.length * 9);
+  const flowers = new T.InstancedMesh(new T.SphereGeometry(.05, 7, 5), new T.MeshStandardMaterial({roughness:.7}), flowerCount);
+  const leafy = new T.InstancedMesh(new T.SphereGeometry(.13, 9, 6), new T.MeshStandardMaterial({roughness:.85}), bedSpots.length * 9);
   const dummy = new T.Object3D();
   let fi = 0, li = 0;
   for (const [bx, bz, rx, rz] of bedSpots) {
@@ -456,7 +466,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   }
   for (const inst of [flowers, leafy]) { inst.castShadow = true; inst.receiveShadow = true; garden.add(inst); }
   const tuftGeometry = new T.ConeGeometry(.035, .14, 5); tuftGeometry.translate(0, .07, 0);
-  const tufts = new T.InstancedMesh(tuftGeometry, new T.MeshStandardMaterial({roughness:.9}), 2200);
+  const tufts = new T.InstancedMesh(tuftGeometry, wind.apply(new T.MeshStandardMaterial({roughness:.9}), {instanced:true, strength:.25}), 2200);
   let tuftCount = 0;
   const tuftColors = ['#8f9d6b', '#a6b07f', '#7f9064', '#b4bb8b'].map(c => new T.Color(c));
   for (let tries = 0; tries < 16000 && tuftCount < 2200; tries++) {
@@ -477,6 +487,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   const jetty = group(garden, -1.05, .04, 2.45);
   for (let i = 0; i < 11; i++) block(m.wood, jetty, -.5 + i * .1, .085, 0, .085, .05, .52, .3);
   for (const x of [-.48, -.05]) for (const z of [-.23, .23]) drum(m.bark, jetty, x, .02, z, .035, .16, .035);
+  // Merge the still scenery: each tree on its own (so it can fade when it hides a subject), then everything else.
+  const leafy3 = new Set([...m.leaves, m.frond, ...m.bloom, blossom, blossomPink]);
+  for (const item of trees) item.parts = bake(item.group, {sway:o => leafy3.has(o.material) ? 1 : 0});
+  const inTree = new Set(trees.map(item => item.group));
+  bake(garden, {skip:o => o === umbrella || o.material === m.water || inTree.has(o.parent) || trees.some(item => item.parts.includes(o))});
   // Butterflies over the beds.
   const butterflies = [];
   for (let i = 0; i < 6; i++) {
@@ -531,6 +546,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
     {...duck(henColors, 1.45), loop:{cx:.25, cz:-.1, rx:.62, rz:.42, speed:-.2, phase:2}},
     ...[0, 1, 2].map(i => ({...duck(ducklingColors, .75), gap:.24 + i * .15}))
   ];
+  // Each duck is two pieces: the head (it dips) and the rest.
+  for (const d of ducks) { const head = bake(d.head); bake(d.body, {skip:o => head.includes(o)}); }
     const ripples = [];
   for (let i = 0; i < 5; i++) {
     const ring = mesh(new T.RingGeometry(.9, 1, 40), new T.MeshBasicMaterial({color:'#e6f1ec', transparent:true, opacity:0, side:T.DoubleSide, depthWrite:false}), scene, 0, .09, 0);
@@ -581,6 +598,36 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
     const character = {holder, inner, mixer, actions, bone:name => inner.getObjectByName(name), weights:{}};
     characters.push(character);
     return character;
+  }
+  // One draw call per character: its clothes, skin and hair become one skinned mesh, colours carried in the vertices.
+  // Runs after every copy is made (copies are coloured by part name). Any mismatch leaves the character as it was.
+  const skinMaterial = new T.MeshStandardMaterial({vertexColors:true, roughness:.78});
+  function mergeSkin(inner) {
+    const parts = [];
+    inner.traverse(o => { if (o.isSkinnedMesh) parts.push(o); });
+    if (parts.length < 2) return;
+    const first = parts[0], bones = first.skeleton.bones;
+    if (parts.some(p => p.parent !== first.parent || !p.matrix.equals(first.matrix) || !p.bindMatrix.equals(first.bindMatrix) || p.skeleton.bones.length !== bones.length || p.skeleton.bones.some((b, i) => b !== bones[i]))) return;
+    try {
+      const geos = parts.map(p => {
+        const g = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone();
+        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'skinIndex', 'skinWeight'].includes(name)) g.deleteAttribute(name);
+        for (const name of ['skinIndex', 'skinWeight']) { const a = g.attributes[name], out = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { out[i * 4] = a.getX(i); out[i * 4 + 1] = a.getY(i); out[i * 4 + 2] = a.getZ(i); out[i * 4 + 3] = a.getW(i); } g.setAttribute(name, new T.BufferAttribute(out, 4)); }
+        const c = p.material.color, colors = new Float32Array(g.attributes.position.count * 3);
+        for (let i = 0; i < colors.length; i += 3) { colors[i] = c.r; colors[i + 1] = c.g; colors[i + 2] = c.b; }
+        g.setAttribute('color', new T.BufferAttribute(colors, 3));
+        g.morphAttributes = {};
+        return g;
+      });
+      const merged = mergeGeometries(geos);
+      if (!merged) return;
+      const mesh = new T.SkinnedMesh(merged, skinMaterial);
+      mesh.castShadow = true; mesh.frustumCulled = false;
+      mesh.position.copy(first.position); mesh.quaternion.copy(first.quaternion); mesh.scale.copy(first.scale);
+      first.parent.add(mesh);
+      mesh.bind(first.skeleton, first.bindMatrix);
+      for (const p of parts) p.removeFromParent();
+    } catch (error) { console.warn('Kept separate parts', error); }
   }
   // Weighted blend: every listed clip plays, its weight eases toward the target (no popping between walk and idle).
   function blend(character, targets, delta, rate = 5) {
@@ -653,6 +700,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       people.barista.holder.position.set(4.5, .03, -3.35); people.barista.holder.rotation.y = .2;
       people.picnicDog.holder.position.set(-2.0, .03, -3.25); people.picnicDog.holder.rotation.y = -2.2;
       people.thrower.holder.position.copy(thrower.pos);
+      for (const character of characters) mergeSkin(character.inner);
       for (const leash of leashes) leash.visible = true;
       for (const collar of collars) collar.visible = true;
       ready = true;
@@ -725,8 +773,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
       const mid = tmpA.copy(handPos).lerp(neckPos, .5);
       mid.y -= Math.max(.02, .36 - handPos.distanceTo(neckPos) * .28);
       leashCurve.v0.copy(handPos); leashCurve.v1.copy(mid); leashCurve.v2.copy(neckPos);
-      leash.geometry.dispose();
-      leash.geometry = new T.TubeGeometry(leashCurve, 16, .013, 5, false);
+      // Same vertex count every frame: copy the new tube into the existing buffers instead of uploading a new geometry.
+      const tube = new T.TubeGeometry(leashCurve, 16, .013, 5, false);
+      if (!leash.geometry.attributes.position) { leash.geometry.dispose(); leash.geometry = tube; continue; }
+      leash.geometry.attributes.position.array.set(tube.attributes.position.array); leash.geometry.attributes.position.needsUpdate = true;
+      leash.geometry.attributes.normal.array.set(tube.attributes.normal.array); leash.geometry.attributes.normal.needsUpdate = true;
+      leash.geometry.computeBoundingSphere();
     }
     people.golden.bone('Neck2').getWorldPosition(collars[2].position);
     collars[2].quaternion.setFromEuler(new T.Euler(1.1, fetchState.dogYaw, 0, 'YXZ'));
@@ -857,6 +909,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
 
   const smooth = (a, b, x) => { const t = T.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function pose(seconds, delta) {
+    wind.time.value = seconds;
     pawaiBody.position.y = .6 + .04 * Math.sin(seconds * 1.6);
     pawaiBody.rotation.y = .45 * Math.sin(seconds * .5);
     sparkleSmall.scale.setScalar(.85 + .15 * Math.sin(seconds * 2.4));
@@ -1004,6 +1057,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
     last = now;
     if (playing && visible && !document.hidden) {
       time += delta;
+      watchSpeed(delta);
       pose(time, delta);
     }
     const desired = closeView ? 1 : 0;
@@ -1011,6 +1065,15 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
     if (dirty || playing || moving) { dirty = false; draw(); }
     if (visible && !document.hidden && (playing || moving)) frame = requestAnimationFrame(animate);
     else { frame = 0; last = 0; }
+  }
+  // Auto quality: when a phone can't keep up (most of 90 played frames under 40 fps), draw fewer pixels, down to 1x.
+  let sampled = 0, slowFrames = 0;
+  function watchSpeed(delta) {
+    if (!playing || !delta || pixelRatio <= 1) return;
+    sampled++; if (delta > 1 / 40) slowFrames++;
+    if (sampled < 90) return;
+    if (slowFrames > 50) { pixelRatio = Math.max(1, pixelRatio - .25); renderer.setPixelRatio(pixelRatio); resize(); }
+    sampled = slowFrames = 0;
   }
   function wake() {
     if (frame || !visible || document.hidden) return;
@@ -1049,6 +1112,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils})
   // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
-  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
+  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
 }
