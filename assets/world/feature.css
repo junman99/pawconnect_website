@@ -89,7 +89,8 @@
 .fp-guide-list span{display:block;color:var(--quiet);font-size:.92rem;margin-top:2px}
 .fp-guide-list a:hover strong{color:var(--coral)}
 .fp-get{padding:clamp(56px,8vw,100px) 0 0;text-align:center}
-.fp-get .badge img{height:50px;width:auto}
+.fp-get .badge{display:inline-block}
+.fp-get .badge img{height:50px;width:auto;display:block}
 @media(max-width:899px){
   .fp-try-grid{grid-template-columns:1fr}
   .fp-try-grid .fp-phone{width:min(240px,80%)}

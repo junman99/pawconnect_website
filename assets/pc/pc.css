@@ -111,3 +111,7 @@ a{color:inherit;text-underline-offset:4px}
 .app-bar-cta{background:#be493a;color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:0 18px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 @media (min-width:980px){.app-bar{display:none}}
 @media (prefers-reduced-motion:reduce){.app-bar{transition:none}}
+/* "Next feature" link at the end of each feature page, so the tour carries on. */
+.fp-next{display:block;width:max-content;margin:28px auto 0;font-weight:700;color:var(--pc-coral);text-decoration:none;border-bottom:2px solid currentColor;padding-bottom:2px}
+.fp-next:hover{opacity:.8}
+.fp-next-wrap{text-align:center;margin:0;padding:8px 0 clamp(48px,7vw,80px)}
