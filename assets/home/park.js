@@ -17,12 +17,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const words = {
   en: {trail:'Walking trail',fetch:'Fetch lawn',cats:'Cat terrace',birds:'Bird pond',pawai:'PawAI pavilion',
     marker:'Walk in progress',sniff:'Stopping to sniff',walked:'%1$s km with Biscuit',fetchTitle:'Playing fetch',catsTitle:'Three cats in the sun',
-    birdsTitle:'Ducks on the pond',pawaiTitle:'PawAI',reply:'“Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.”',
+    birdsTitle:'Ducks on the pond',fetchMeta:'A golden retriever, ball after ball',catsMeta:'Ginger, white and black, on the terrace',birdsMeta:'Two ducks and three ducklings',pawaiTitle:'PawAI',reply:'“Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.”',
     full:'See the full PawAI example',ai:'Show the PawAI pavilion',back:'Back to the park',scene:'Park in motion',
     loading:'Loading the park…',failed:'The animated park could not load on this device.'},
   zh: {trail:'散步小径',fetch:'捡球草坪',cats:'猫咪花台',birds:'观鸟池塘',pawai:'PawAI 凉亭',
     marker:'正在散步',sniff:'停下来闻一闻',walked:'已和 Biscuit 走了 %1$s 公里',fetchTitle:'正在玩捡球',catsTitle:'三只猫在晒太阳',
-    birdsTitle:'鸭子在池塘里游',pawaiTitle:'PawAI',reply:'“Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。”',
+    birdsTitle:'鸭子在池塘里游',fetchMeta:'金毛一球接一球',catsMeta:'橘猫、白猫和黑猫在花台上',birdsMeta:'两只鸭子带着三只小鸭',pawaiTitle:'PawAI',reply:'“Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。”',
     full:'查看完整 PawAI 示例',ai:'查看 PawAI 凉亭',back:'返回公园',scene:'公园散步演示',
     loading:'正在加载公园…',failed:'这台设备无法加载动画公园。'}
 };
@@ -38,7 +38,7 @@ function calloutText() {
   const text = words[lang];
   if (focusZone === 'trail') return [sniffing ? text.sniff : text.marker, text.walked.replace('%1$s', walkedKm.toFixed(2))];
   if (focusZone === 'pawai') return [text.pawaiTitle, text.reply];
-  return [text[focusZone + 'Title'], text[focusZone]];
+  return [text[focusZone + 'Title'], text[focusZone + 'Meta'] || text[focusZone]];
 }
 function paintCallout() {
   const [title, meta] = calloutText();
@@ -1110,10 +1110,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       const [x, y, inside] = toScreen(point, width, height);
       pin.hidden = false;
       const w = pin.offsetWidth, h = pin.offsetHeight;
-      const px = x - w / 2, py = y - h - 8;
-      const ok = inside && px > 4 && px + w < width - 4 && py > 4 && py + h < height - 4 && free(px, py, w, h + 8);
-      pin.hidden = !ok;
-      if (ok) { pin.style.transform = `translate(${px}px, ${py}px)`; placed.push([px, py, w, h + 8]); }
+      // Above the place first; on a crowded phone screen, try below it or to either side before giving up.
+      const spots = [[x - w / 2, y - h - 8], [x - w / 2, y + 10], [x + 10, y - h / 2], [x - w - 10, y - h / 2], [x - w / 2, y + 44], [x + 10, y + 24], [x - w - 10, y + 24]];
+      const spot = inside && spots.find(([px, py]) => px > 4 && px + w < width - 4 && py > 4 && py + h < height - 4 && free(px, py, w, h + 8));
+      pin.hidden = !spot;
+      if (spot) { const [px, py] = spot; pin.style.transform = `translate(${px}px, ${py}px)`; placed.push([px, py, w, h + 8]); }
     }
   }
 
