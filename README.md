@@ -10,7 +10,7 @@ After the existing builders, run `python3 marketing/scripts/prepare_growth_site.
 
 Website analytics uses the dedicated Firebase web app **PawConnect marketing website**, GA4 property `523331047`, public measurement ID `G-F15PR6R1BE`. It loads Google only after an affirmative choice, respects browser privacy signals, strips page query strings and disables advertising features. The footer's **Analytics settings** control changes the choice. `?pc_qa=1` suppresses collection for website review and follows internal marketing navigation. A registered stream/served tag is not proof of received visitor events: verify a real browser session in Realtime before calling ingestion accepted.
 
-Marketing scripts apply to 50 public marketing pages. Never load them on share, recovery, invitation, business, account or legal pages. Keep the protected addresses and association file intact. Existing `guides`, `press` and `vet-visit-note` Apple tokens are retained for ordinary visits; bounded source tags map to coarse channel/intent campaigns. Apple privacy thresholds can suppress small campaign results.
+Marketing scripts apply to 52 public marketing pages. Never load them on share, recovery, invitation, business, account or legal pages. Keep the protected addresses and association file intact. Existing `guides`, `press` and `vet-visit-note` Apple tokens are retained for ordinary visits; bounded source tags map to coarse channel/intent campaigns. Apple privacy thresholds can suppress small campaign results.
 
 Checks run without installing application dependencies:
 
