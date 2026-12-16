@@ -109,6 +109,8 @@ FOOTER = {
     'zh': ('<a href="/zh/guides/">使用指南</a>',
            '<a href="/zh/guides/dog-cat-vaccinations-singapore/">新加坡猫狗疫苗</a><a href="/zh/guides/lost-pet-singapore/">新加坡宠物走失</a>'),
 }
+# Guide-folder pages that are tools, not articles.
+NOT_ARTICLES = {'vaccine-schedule-calculator'}
 # Product flows the growth check protects byte-for-byte.
 PROTECTED = {'share.html', 'zh/share.html', 'recovery.html', 'zh/recovery.html', 'invite.html',
              'business/index.html', 'business/join/index.html', 'pass.html'}
@@ -189,11 +191,14 @@ def home(text, url, lang):
     return put_schema(text, m, data)
 
 
-def article(site, rel, text, url, lang):
+def article(site, rel, text, url, lang, remove=False):
     m, data = schema(text)
     if not data:
         return text
     graph = [n for n in data['@graph'] if n.get('@type') != 'Article']
+    if remove:
+        data['@graph'] = graph
+        return put_schema(text, m, data)
     page = next(n for n in graph if n.get('@type') == 'WebPage')
     h1 = html.unescape(re.sub('<[^>]+>', '', re.search(r'<h1[^>]*>(.*?)</h1>', text, re.S)[1])).strip()
     image = re.search(r'<meta property="og:image" content="([^"]+)"', text)
@@ -265,7 +270,7 @@ def run(site):
             text = home(text, url, lang)
         g = re.fullmatch(r'(?:zh/)?guides/([a-z-]+)/index\.html', rel)
         if g:
-            text = article(site, rel, text, url, lang)
+            text = article(site, rel, text, url, lang, remove=g[1] in NOT_ARTICLES)
             text = related(text, g[1], lang)
         text = footer(text, lang)
         if text != before:
