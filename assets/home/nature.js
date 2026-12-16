@@ -5,10 +5,10 @@
 // Phone budget: the 30 trees inside the park are real models; the 260 trees around it are flat pictures of the same
 // models, rendered once at load from the park camera's angle (2 triangles each). The old round shapes stay as invisible
 // shadow casters (layer 1, seen only by the sun's shadow camera, which draws once).
-import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=1';
+import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=2';
 
 export async function upgradeNature(T, park) {
-  const {loader, scene, trees, forest, beds, tufts, wind, sun, hemi, renderer, done} = park;
+  const {loader, scene, trees, forest, beds, tufts, pebbles, pond, wind, sun, hemi, renderer, done} = park;
   // Its own seed, so loading later doesn't shift the park's other random choices.
   let seed = 9127;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -47,7 +47,7 @@ export async function upgradeNature(T, park) {
 
   // ---------- Flower beds: bushes and flower clumps instead of balls ----------
   const placed = new Map();
-  const put = (name, x, z, scale, yaw) => { if (!placed.has(name)) placed.set(name, []); placed.get(name).push([x, z, scale, yaw]); };
+  const put = (name, x, z, scale, yaw, y = name.startsWith('Grass') ? .015 : .1) => { if (!placed.has(name)) placed.set(name, []); placed.get(name).push([x, z, scale, yaw, y]); };
   for (const [bx, bz, rx, rz] of beds.spots) {
     const n = Math.max(3, Math.round(rx * 8));
     for (let k = 0; k < n; k++) {
@@ -59,12 +59,24 @@ export async function upgradeNature(T, park) {
   // Grass: half as many tufts as before, each a real clump (keeps the old tufts' spots).
   const tuftAt = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
   for (let i = 0; i < tufts.count; i += 2) { tufts.getMatrixAt(i, tuftAt); tuftAt.decompose(p, q, sc); put('Grass_Small', p.x, p.z, .1 + sc.x * .06, random() * 6.3); }
+  // Pond bank: stones in a few runs along the edge (none where the jetty and paths meet the water), tall grass and flowers between.
+  const onBank = (deg, out = 0) => { const a = deg * Math.PI / 180; return [pond.x + Math.cos(a) * (pond.rx + out), pond.z + Math.sin(a) * (pond.rz + out)]; };
+  for (const [from, to] of [[75, 165], [180, 250], [280, 335]]) {
+    for (let deg = from; deg <= to; deg += 5 + random() * 5) {
+      const [x, z] = onBank(deg, (random() - .5) * .14);
+      if (!pond.offPath(x, z, .12)) continue;
+      put(random() < .5 ? 'Rock_1' : 'Rock_2', x, z, .26 + random() * .22, random() * 6.3, -.05);
+      if (random() < .45) { const [gx, gz] = onBank(deg + 3, .16 + random() * .1); if (pond.offPath(gx, gz, .12)) put(random() < .6 ? 'Grass_Large' : 'Flower_4_Clump', gx, gz, random() < .6 ? .22 + random() * .1 : .2, random() * 6.3, .015); }
+    }
+  }
+  // Rocks dotted on the lawn (the spots the simple park kept for pebbles).
+  for (const [x, z, size] of pebbles) put(random() < .5 ? 'Rock_1' : 'Rock_2', x, z, size, random() * 6.3, -.02);
   const dummy = new T.Object3D();
   for (const [name, list] of placed) {
     for (const {geometry, key} of parts[name]) {
       const inst = new T.InstancedMesh(geometry, materialFor(key, 'instanced'), list.length);
-      list.forEach(([x, z, s, yaw], k) => { dummy.position.set(x, name === 'Grass_Small' ? .015 : .1, z); dummy.rotation.set(0, yaw, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); inst.setMatrixAt(k, dummy.matrix); });
-      inst.castShadow = name !== 'Grass_Small'; inst.receiveShadow = true;
+      list.forEach(([x, z, s, yaw, y], k) => { dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); inst.setMatrixAt(k, dummy.matrix); });
+      inst.castShadow = !name.startsWith('Grass'); inst.receiveShadow = true;
       scene.add(inst);
     }
   }

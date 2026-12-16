@@ -279,7 +279,7 @@ export function createWorld(host, {zh = false} = {}) {
   const whenPlanted = (fn) => { if (plantsDone) fn(); else plantedHooks.push(fn); };
   async function dressPlants() {
     if (raw) return;   // no WebAssembly for the compressed models on this page: keep the simple shapes
-    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=1'), loaderReady]);
+    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=2'), loaderReady]);
     const plants = await loadPlants(T, loader);
     const {parts, materialFor} = plants;
     // The town is lit brighter than the home page park: deepen the leaves to keep its sage greens.

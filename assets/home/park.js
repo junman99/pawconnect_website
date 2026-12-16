@@ -175,8 +175,13 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWater = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying vec3 vWater;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float wave = sin(vWater.x * 5.0 + uWind * 1.1) * sin(vWater.z * 6.5 - uWind * .8) + .5 * sin((vWater.x + vWater.z) * 9.0 + uWind * 1.7);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .95), smoothstep(.85, 1.35, wave) * .45);`);
+        // Deeper (darker) toward the middle of the pond, pale over the shallows by the bank.
+        float rim = length(vec2((vWater.x + 2.9) / 2.28, (vWater.z - 2.37) / 1.41));
+        diffuseColor.rgb = mix(vec3(.25, .42, .41), diffuseColor.rgb, smoothstep(.05, .8, rim));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .76, .66), smoothstep(.86, 1.0, rim) * .7);
+        // Thin glints that drift with the wind.
+        float wave = sin(vWater.x * 7.0 + vWater.z * 2.0 + uWind * 1.1) * sin(vWater.z * 11.0 - uWind * .8) + .4 * sin((vWater.x - vWater.z) * 13.0 + uWind * 1.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .95), smoothstep(1.15, 1.4, wave) * .28 * (1.0 - smoothstep(.9, 1.0, rim)));`);
   };
   m.water.customProgramCacheKey = () => 'pond';
   function mesh(geo, mat, parent, x = 0, y = 0, z = 0) {
@@ -260,15 +265,25 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
 
   // ---------- Pond ----------
   const pond = group(garden, -2.9, .032, 2.37);
-  drum(m.pillar, pond, 0, .005, 0, 2.44, .09, 1.56);
+  drum(m.edge, pond, 0, .005, 0, 2.44, .09, 1.56);
   drum(m.water, pond, 0, .055, 0, 2.28, .022, 1.41);
-  const lilyPads = [[-1.3, .64, .17], [1.12, -.31, .14], [1.38, -.11, .102], [-1.72, .31, .13]];
-  for (const [x, z, size] of lilyPads) {
-    drum(m.reeds, pond, x, .076, z, size, .012, size * .75);
-    ball(m.bloom[0], pond, x, .10, z, .034, .024, .034);
-  }
-  for (const [x, z] of [[-2.1, -.4], [-2.0, -.1], [1.95, .55], [2.1, .25]]) {
-    for (let i = 0; i < 5; i++) { const reed = drum(m.reeds, pond, x + (random() - .5) * .2, .2, z + (random() - .5) * .2, .012, .32 + random() * .14, .012); reed.rotation.z = (random() - .5) * .3; }
+  // Water lilies: round pads with a notch, a few in flower.
+  const padGeometry = new T.CircleGeometry(1, 22, .3, Math.PI * 2 - .6); padGeometry.rotateX(-Math.PI / 2);
+  const padMats = [material('#6e8f58'), material('#7d9c62'), material('#5f7f50')];
+  const lilyFlower = new T.ConeGeometry(.032, .028, 7); lilyFlower.translate(0, .014, 0);
+  const lilyPads = [[-1.3, .64, .13], [-1.12, .78, .09], [-1.45, .86, .07], [1.12, -.31, .11], [1.32, -.13, .08], [.98, -.5, .07], [-1.72, .31, .1], [-1.55, .12, .07], [.3, .95, .08], [.45, 1.05, .06]];
+  lilyPads.forEach(([x, z, size], i) => {
+    const pad = mesh(padGeometry, padMats[i % 3], pond, x, .079, z); pad.scale.setScalar(size); pad.rotation.y = random() * 6.3; pad.castShadow = false;
+    if (i % 3 === 0) { const f = mesh(lilyFlower, m.bloom[i % 2], pond, x + .02, .08, z); f.rotation.x = Math.PI; f.position.y = .108; f.castShadow = false; }
+  });
+  // Reeds and bulrushes where the bank is low.
+  const rush = material('#6b4e3a');
+  for (const [x, z] of [[-2.1, -.4], [-2.0, -.1], [-1.85, -.65], [1.95, .55], [2.1, .25], [1.7, .85]]) {
+    for (let i = 0; i < 6; i++) {
+      const rx = x + (random() - .5) * .22, rz = z + (random() - .5) * .22, h = .32 + random() * .16, lean = (random() - .5) * .3;
+      const reed = drum(m.reeds, pond, rx, h / 2 + .05, rz, .01, h, .01); reed.rotation.z = lean;
+      if (i % 2 === 0) capsule(rush, pond, rx - Math.sin(lean) * h * .42, .05 + h * .9, rz, .04, .06, .04).rotation.z = lean;
+    }
   }
 
   // ---------- Trees ----------
@@ -497,10 +512,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     }
   }
   tufts.count = tuftCount; tufts.receiveShadow = true; garden.add(tufts);
+  const pebbles = [];
   for (let i = 0; i < 14; i++) {
     const x = (random() - .5) * 21, z = (random() - .5) * 13;
     if (!clearOf(x, z, .2)) continue;
-    const rock = ball(m.stone, garden, x, .03, z, .08 + random() * .1, .05 + random() * .04, .07 + random() * .09); rock.rotation.y = random() * 3;
+    pebbles.push([x, z, .14 + random() * .14]);   // real rocks go here once the plant models load (nature.js)
   }
   // A short jetty from the pond's east bank into the water: planks across, posts in the water.
   const jetty = group(garden, -1.05, .04, 2.45);
@@ -599,9 +615,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const ducklingColors = {body:material('#ead9a0'), chest:material('#f1e3b4'), wing:material('#dcc98f'), head:material('#e4cf8e')};
   const pondCenter = new T.Vector3(-2.9, .1, 2.37);
   const ducks = [
-    {...duck(drakeColors, 1.5), loop:{cx:-.15, cz:.05, rx:.85, rz:.55, speed:.16, phase:0}},
-    {...duck(henColors, 1.45), loop:{cx:.25, cz:-.1, rx:.62, rz:.42, speed:-.2, phase:2}},
-    ...[0, 1, 2].map(i => ({...duck(ducklingColors, .75), gap:.24 + i * .15}))
+    {...duck(drakeColors, 1.75), loop:{cx:-.15, cz:.05, rx:.85, rz:.55, speed:.16, phase:0}},
+    {...duck(henColors, 1.7), loop:{cx:.25, cz:-.1, rx:.62, rz:.42, speed:-.2, phase:2}},
+    ...[0, 1, 2].map(i => ({...duck(ducklingColors, .85), gap:.27 + i * .16}))
   ];
   // Each duck is two pieces: the head (it dips) and the rest.
   for (const d of ducks) { const head = bake(d.head); bake(d.body, {skip:o => head.includes(o)}); }
@@ -677,8 +693,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
-  const natureReady = import('./nature.js?v=9')
-    .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, wind, sun, hemi:sky, renderer, camera,
+  const natureReady = import('./nature.js?v=12')
+    .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
       done:() => { reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {

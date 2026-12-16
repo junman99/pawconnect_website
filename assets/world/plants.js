@@ -2,8 +2,8 @@
 // (kit.js): leafy trees, palms, flowering bushes, flowers and grass from Quaternius' Ultimate Stylized Nature pack
 // (CC0, see /assets/home/park/nature/LICENSE.txt). Each model is height 1 with its base at y 0, one mesh per material.
 const BASE = '/assets/home/park/nature/';
-export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small'];
-const TEXTURES = ['NormalTree_Leaves', 'NormalTree_Bark', 'MapleTree_Leaves', 'MapleTree_Bark', 'PalmTree_Leaves', 'PalmTree_Trunk', 'Bush_Leaves', 'Flowers', 'Grass'];
+export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small', 'Grass_Large', 'Rock_1', 'Rock_2'];
+const TEXTURES = ['NormalTree_Leaves', 'NormalTree_Bark', 'MapleTree_Leaves', 'MapleTree_Bark', 'PalmTree_Leaves', 'PalmTree_Trunk', 'Bush_Leaves', 'Flowers', 'Grass', 'Rocks'];
 const LEAFY = /Leaves|Flowers|Grass/;
 
 // Loads every model and texture once per page. Returns parts[name] = [{geometry, key}] (key names the texture) and
@@ -22,7 +22,8 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
     gltfs[i].scene.updateMatrixWorld(true);
     gltfs[i].scene.traverse((o) => {
       if (!o.isMesh) return;
-      const key = TEXTURES.find((t) => o.material.name.startsWith(t)) || (o.material.name.includes('Bark') ? 'NormalTree_Bark' : 'Bush_Leaves');
+      const mat = o.material.name;
+      const key = TEXTURES.find((t) => mat.startsWith(t)) || (mat.startsWith('Rock') ? 'Rocks' : mat.includes('Bark') ? 'NormalTree_Bark' : 'Bush_Leaves');
       // Compressed models store positions as scaled integers: make plain floats before baking the node's transform in.
       const geometry = new T.BufferGeometry();
       for (const [attr, a] of Object.entries(o.geometry.attributes)) {
