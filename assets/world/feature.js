@@ -1,8 +1,8 @@
 // Feature pages (Dec 2026): Pet ID, Explore and Community as scroll stories in the PawConnect town, in the PawAI page's format
 // (a world, a story, "try it", the real app). The town comes from townscape.js; this file adds each story's cast, where they stand in each
 // chapter, the camera for each chapter, and the "try it" controls. The controls are plain page script, so they work without WebGL.
-import {createWorld, T} from './kit.js';
-import {buildTown} from './townscape.js';
+import {createWorld, T} from './kit.js?v=3';
+import {buildTown} from './townscape.js?v=3';
 
 const root = document.querySelector('.aiw[data-story]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -216,5 +216,6 @@ function build(k, story) {
   readChapter();
   root.classList.add('is-ready');
   invalidate();
+  k.whenPlanted(invalidate);   // redraw once the real plants are in
   if (location.search.includes('debug')) window.__feature = {k, cast, cfg, setChapter: (c) => { chapter = c; invalidate(); }};
 }

@@ -7,6 +7,7 @@ const calloutTitle = document.querySelector('#walker-state');
 const calloutMeta = document.querySelector('#walker-meta');
 const calloutLink = document.querySelector('#callout-link');
 const calloutHit = document.querySelector('#callout-hit');
+const walkButton = document.querySelector('#walk-go');
 const backButton = document.querySelector('#park-back');
 const pins = [...document.querySelectorAll('.zone-pin')];
 const aiPin = document.querySelector('#ai-pin');
@@ -19,12 +20,18 @@ const words = {
     marker:'Walk in progress',sniff:'Stopping to sniff',walked:'%1$s km with Biscuit',fetchTitle:'Playing fetch',catsTitle:'Three cats in the sun',
     birdsTitle:'Ducks on the pond',fetchMeta:'A golden retriever, ball after ball',catsMeta:'Ginger, white and black, on the terrace',birdsMeta:'Two ducks and three ducklings',pawaiTitle:'PawAI',reply:'“Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.”',
     full:'See the full PawAI example',ai:'Show the PawAI pavilion',back:'Back to the park',scene:'Park in motion',
-    loading:'Loading the park…',failed:'The animated park could not load on this device.'},
+    loading:'Loading the park…',failed:'The animated park could not load on this device.',
+    walkStart:'Start your own walk',walkStop:'Finish walk',walkAgain:'Start another walk',walking:'Your walk · %1$s',walkWith:'%1$s with Biscuit',walkSaved:'Walk saved',
+    fetchTry:'Tap the lawn to throw the ball',catsTry:'Tap a cat to say hello',birdsTry:'Tap a duck to say hello',
+    say:{dog:'Woof!',cat:'Purr…',duck:'Quack!'}},
   zh: {trail:'散步小径',fetch:'捡球草坪',cats:'猫咪花台',birds:'观鸟池塘',pawai:'PawAI 凉亭',
     marker:'正在散步',sniff:'停下来闻一闻',walked:'已和 Biscuit 走了 %1$s 公里',fetchTitle:'正在玩捡球',catsTitle:'三只猫在晒太阳',
     birdsTitle:'鸭子在池塘里游',fetchMeta:'金毛一球接一球',catsMeta:'橘猫、白猫和黑猫在花台上',birdsMeta:'两只鸭子带着三只小鸭',pawaiTitle:'PawAI',reply:'“Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。”',
     full:'查看完整 PawAI 示例',ai:'查看 PawAI 凉亭',back:'返回公园',scene:'公园散步演示',
-    loading:'正在加载公园…',failed:'这台设备无法加载动画公园。'}
+    loading:'正在加载公园…',failed:'这台设备无法加载动画公园。',
+    walkStart:'开始你的散步',walkStop:'结束散步',walkAgain:'再走一次',walking:'你的散步 · %1$s',walkWith:'和 Biscuit 走了 %1$s',walkSaved:'散步已保存',
+    fetchTry:'点一下草坪，把球扔出去',catsTry:'点一下猫咪，打个招呼',birdsTry:'点一下鸭子，打个招呼',
+    say:{dog:'汪！',cat:'呼噜…',duck:'嘎嘎！'}}
 };
 let lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';   // the site's /zh/ page starts in Chinese
 let playing = !reduced.matches;
@@ -34,10 +41,19 @@ let loadState = 'loading';
 let sniffing = false;
 let walkedKm = .25;
 let lastPin = null;
+// The visitor's own walk (Start your own walk, in the trail's close view): it counts along with Biscuit's walker.
+const myWalk = {state:'idle', startKm:0, km:0, seconds:0};
+const distance = km => km < 1 ? Math.round(km * 1000) + (lang === 'en' ? ' m' : ' 米') : km.toFixed(2) + (lang === 'en' ? ' km' : ' 公里');
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 function calloutText() {
   const text = words[lang];
-  if (focusZone === 'trail') return [sniffing ? text.sniff : text.marker, text.walked.replace('%1$s', walkedKm.toFixed(2))];
+  if (focusZone === 'trail') {
+    if (myWalk.state === 'walking') return [text.walking.replace('%1$s', clock(myWalk.seconds)), text.walkWith.replace('%1$s', distance(myWalk.km))];
+    if (myWalk.state === 'saved') return [text.walkSaved, distance(myWalk.km) + ' · ' + clock(myWalk.seconds)];
+    return [sniffing ? text.sniff : text.marker, text.walked.replace('%1$s', walkedKm.toFixed(2))];
+  }
   if (focusZone === 'pawai') return [text.pawaiTitle, text.reply];
+  if (closeView && text[focusZone + 'Try']) return [text[focusZone + 'Title'], text[focusZone + 'Try']];
   return [text[focusZone + 'Title'], text[focusZone + 'Meta'] || text[focusZone]];
 }
 function paintCallout() {
@@ -47,6 +63,14 @@ function paintCallout() {
   callout.classList.toggle('is-ai', focusZone === 'pawai');
   calloutLink.hidden = !(focusZone === 'pawai' && closeView);
   calloutHit.hidden = closeView;
+  // The walk button shows in the trail's close view, and in the wide view while a walk is on (so it can be finished).
+  const walkShown = focusZone === 'trail' && (closeView || myWalk.state === 'walking');
+  walkButton.hidden = !walkShown;
+  if (walkShown) {
+    const label = words[lang][myWalk.state === 'walking' ? 'walkStop' : myWalk.state === 'saved' ? 'walkAgain' : 'walkStart'];
+    if (walkButton.textContent !== label) walkButton.textContent = label;
+  }
+  callout.classList.toggle('is-walking', myWalk.state === 'walking');
 }
 function labels() {
   const text = words[lang];
@@ -77,7 +101,7 @@ try {
     import('three/addons/geometries/RoundedBoxGeometry.js'),
     import('three/addons/utils/SkeletonUtils.js'),
     import('three/addons/utils/BufferGeometryUtils.js'),
-    import('./bake.js')
+    import('./bake.js?v=2')
   ]);
   run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, mergeGeometries, makeBaker, makeWind});
   loadState = 'ready';
@@ -103,6 +127,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const reshadow = () => { renderer.shadowMap.needsUpdate = true; };
+  const shadowPass = new T.WebGLRenderTarget(1, 1);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -175,8 +200,13 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWater = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying vec3 vWater;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float wave = sin(vWater.x * 5.0 + uWind * 1.1) * sin(vWater.z * 6.5 - uWind * .8) + .5 * sin((vWater.x + vWater.z) * 9.0 + uWind * 1.7);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .95), smoothstep(.85, 1.35, wave) * .45);`);
+        // Deeper (darker) toward the middle of the pond, pale over the shallows by the bank.
+        float rim = length(vec2((vWater.x + 2.9) / 2.28, (vWater.z - 2.37) / 1.41));
+        diffuseColor.rgb = mix(vec3(.25, .42, .41), diffuseColor.rgb, smoothstep(.05, .8, rim));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.66, .76, .66), smoothstep(.86, 1.0, rim) * .7);
+        // Thin glints that drift with the wind.
+        float wave = sin(vWater.x * 7.0 + vWater.z * 2.0 + uWind * 1.1) * sin(vWater.z * 11.0 - uWind * .8) + .4 * sin((vWater.x - vWater.z) * 13.0 + uWind * 1.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .95), smoothstep(1.15, 1.4, wave) * .28 * (1.0 - smoothstep(.9, 1.0, rim)));`);
   };
   m.water.customProgramCacheKey = () => 'pond';
   function mesh(geo, mat, parent, x = 0, y = 0, z = 0) {
@@ -260,23 +290,33 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
 
   // ---------- Pond ----------
   const pond = group(garden, -2.9, .032, 2.37);
-  drum(m.pillar, pond, 0, .005, 0, 2.44, .09, 1.56);
+  drum(m.edge, pond, 0, .005, 0, 2.44, .09, 1.56);
   drum(m.water, pond, 0, .055, 0, 2.28, .022, 1.41);
-  const lilyPads = [[-1.3, .64, .17], [1.12, -.31, .14], [1.38, -.11, .102], [-1.72, .31, .13]];
-  for (const [x, z, size] of lilyPads) {
-    drum(m.reeds, pond, x, .076, z, size, .012, size * .75);
-    ball(m.bloom[0], pond, x, .10, z, .034, .024, .034);
-  }
-  for (const [x, z] of [[-2.1, -.4], [-2.0, -.1], [1.95, .55], [2.1, .25]]) {
-    for (let i = 0; i < 5; i++) { const reed = drum(m.reeds, pond, x + (random() - .5) * .2, .2, z + (random() - .5) * .2, .012, .32 + random() * .14, .012); reed.rotation.z = (random() - .5) * .3; }
+  // Water lilies: round pads with a notch, a few in flower.
+  const padGeometry = new T.CircleGeometry(1, 22, .3, Math.PI * 2 - .6); padGeometry.rotateX(-Math.PI / 2);
+  const padMats = [material('#6e8f58'), material('#7d9c62'), material('#5f7f50')];
+  const lilyFlower = new T.ConeGeometry(.032, .028, 7); lilyFlower.translate(0, .014, 0);
+  const lilyPads = [[-1.3, .64, .13], [-1.12, .78, .09], [-1.45, .86, .07], [1.12, -.31, .11], [1.32, -.13, .08], [.98, -.5, .07], [-1.72, .31, .1], [-1.55, .12, .07], [.3, .95, .08], [.45, 1.05, .06]];
+  lilyPads.forEach(([x, z, size], i) => {
+    const pad = mesh(padGeometry, padMats[i % 3], pond, x, .079, z); pad.scale.setScalar(size); pad.rotation.y = random() * 6.3; pad.castShadow = false;
+    if (i % 3 === 0) { const f = mesh(lilyFlower, m.bloom[i % 2], pond, x + .02, .08, z); f.rotation.x = Math.PI; f.position.y = .108; f.castShadow = false; }
+  });
+  // Reeds and bulrushes where the bank is low.
+  const rush = material('#6b4e3a');
+  for (const [x, z] of [[-2.1, -.4], [-2.0, -.1], [-1.85, -.65], [1.95, .55], [2.1, .25], [1.7, .85]]) {
+    for (let i = 0; i < 6; i++) {
+      const rx = x + (random() - .5) * .22, rz = z + (random() - .5) * .22, h = .32 + random() * .16, lean = (random() - .5) * .3;
+      const reed = drum(m.reeds, pond, rx, h / 2 + .05, rz, .01, h, .01); reed.rotation.z = lean;
+      if (i % 2 === 0) capsule(rush, pond, rx - Math.sin(lean) * h * .42, .05 + h * .9, rz, .04, .06, .04).rotation.z = lean;
+    }
   }
 
   // ---------- Trees ----------
   const trees = [];
   // A see-through twin of each tree material, made the first time a tree has to step aside for the camera.
   const ghosts = new Map();
-  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
-  function remember(g, x, z, height, radius) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false}); }
+  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, alphaTest:mat.alphaTest * .2, alphaToCoverage:false, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
+  function remember(g, x, z, height, radius, kind, size) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false, kind, x, z, size, height:kind === 'palm' ? size : height}); }
   function tree(x, z, size) {
     const g = group(garden, x, .018, z); g.scale.setScalar(size);
     capsule(m.bark, g, 0, .45, 0, .12, .57, .12);
@@ -285,7 +325,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       ball(m.leaves[(i + Math.round(x + 15)) % 5], g, r * Math.cos(a), .88 + random() * .55, r * Math.sin(a), crown, crown * (1 + random() * .38), crown);
     }
     ball(m.leaves[2], g, -.09, 1.38, .05, .36, .43, .36);
-    remember(g, x, z, 1.1 * size, .95 * size);
+    remember(g, x, z, 1.1 * size, .95 * size, 'tree', size);
   }
   const frondGeometry = (() => {
     const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.16, .45, 0, 1); s.quadraticCurveTo(-.16, .45, 0, 0);
@@ -306,7 +346,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       f.rotation.order = 'YXZ'; f.rotation.y = i * Math.PI / 4 + random() * .3; f.rotation.x = .55 + random() * .25;
     }
     ball(m.palmBark, crown, 0, -.02, 0, .08, .07, .08);
-    remember(g, x, z, height * .8, .9);
+    remember(g, x, z, height * .8, .9, 'palm', height);
   }
   const blossom = material('#fff4ea'), blossomPink = material('#ffc9bd');
   function frangipani(x, z, size) {
@@ -317,12 +357,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       ball(m.leaves[i % 2 ? 1 : 3], g, Math.cos(a) * r, y, Math.sin(a) * r, .22, .12, .22);
       for (let k = 0; k < 3; k++) ball(k % 2 ? blossomPink : blossom, g, Math.cos(a) * r + (random() - .5) * .2, y + .1, Math.sin(a) * r + (random() - .5) * .2, .045, .03, .045);
     }
-    remember(g, x, z, .7 * size, .6 * size);
+    remember(g, x, z, .7 * size, .6 * size, 'frangipani', size);
   }
   [[-9.25, -3.67, 1.12], [-7.65, -4.54, 1.38], [-3.12, -6.03, 1.14], [-.61, -6.58, .91], [2.39, -5.82, .96], [5.57, -5.88, 1.22], [9.20, -3.65, .91], [10.66, -1.32, 1.16], [10.74, .45, 1.0], [9.64, 2.98, .90], [7.49, 4.58, 1.16], [1.33, 5.40, 1.05], [-2.19, 6.63, 1.11], [-4.83, 6.17, .95], [-9.46, 3.48, .92], [-10.79, .8, .90], [-5.32, -1.96, .86], [.63, -1.86, .64]].forEach(p => tree(...p));
   [[-5.39, -5.09, 2.2, .4], [7.10, -4.88, 2.0, 2.2], [4.33, 5.01, 2.3, 4.1], [-7.52, 4.76, 2.1, 5.3], [-10.82, -.6, 1.9, 1], [-.45, -2.6, 1.7, 2.6], [3.6, -.2, 1.6, 3.6], [-6.2, 2.25, 1.8, .9]].forEach(p => palm(...p));
   [[-1.4, -3.4, 1.05], [8.6, -.6, .9], [-8.2, 1.6, .95], [2.9, 3.35, .85]].forEach(p => frangipani(...p));
-  (() => {
+  const forest = (() => {
     const spots = [], wd = new T.Object3D();
     for (let tries = 0; tries < 5000 && spots.length < 260; tries++) {
       const x = (random() - .5) * 60, z = (random() - .5) * 46;
@@ -346,6 +386,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       }
     });
     for (const inst of [trunks, crowns]) { inst.castShadow = true; inst.receiveShadow = true; garden.add(inst); }
+    return {spots, trunks, crowns};
   })();
   function ghostTrees(subject, strength) {
     for (const item of trees) {
@@ -496,10 +537,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     }
   }
   tufts.count = tuftCount; tufts.receiveShadow = true; garden.add(tufts);
+  const pebbles = [];
   for (let i = 0; i < 14; i++) {
     const x = (random() - .5) * 21, z = (random() - .5) * 13;
     if (!clearOf(x, z, .2)) continue;
-    const rock = ball(m.stone, garden, x, .03, z, .08 + random() * .1, .05 + random() * .04, .07 + random() * .09); rock.rotation.y = random() * 3;
+    pebbles.push([x, z, .14 + random() * .14]);   // real rocks go here once the plant models load (nature.js)
   }
   // A short jetty from the pond's east bank into the water: planks across, posts in the water.
   const jetty = group(garden, -1.05, .04, 2.45);
@@ -598,9 +640,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const ducklingColors = {body:material('#ead9a0'), chest:material('#f1e3b4'), wing:material('#dcc98f'), head:material('#e4cf8e')};
   const pondCenter = new T.Vector3(-2.9, .1, 2.37);
   const ducks = [
-    {...duck(drakeColors, 1.5), loop:{cx:-.15, cz:.05, rx:.85, rz:.55, speed:.16, phase:0}},
-    {...duck(henColors, 1.45), loop:{cx:.25, cz:-.1, rx:.62, rz:.42, speed:-.2, phase:2}},
-    ...[0, 1, 2].map(i => ({...duck(ducklingColors, .75), gap:.24 + i * .15}))
+    {...duck(drakeColors, 1.75), loop:{cx:-.15, cz:.05, rx:.85, rz:.55, speed:.16, phase:0}},
+    {...duck(henColors, 1.7), loop:{cx:.25, cz:-.1, rx:.62, rz:.42, speed:-.2, phase:2}},
+    ...[0, 1, 2].map(i => ({...duck(ducklingColors, .85), gap:.27 + i * .16}))
   ];
   // Each duck is two pieces: the head (it dips) and the rest.
   for (const d of ducks) { const head = bake(d.head); bake(d.body, {skip:o => head.includes(o)}); }
@@ -675,6 +717,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const people = {};
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
+  let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
+  const natureReady = import('./nature.js?v=15')
+    .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
+      done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
+    .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
     if (!gltf.userData.baseHeight) { const b = new T.Box3().setFromObject(gltf.scene); gltf.userData.baseHeight = b.max.y - b.min.y; }
     const inner = clone ? SkeletonUtils.clone(gltf.scene) : gltf.scene;
@@ -808,7 +856,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       reshadow();
       dirty = true; wake();
       if (!playing) draw(true);
-      goLive();
+      natureReady.then(goLive);
     })
     .catch(error => { console.warn('Park characters could not load', error); goLive(); });
   // The still picture of the park stays until the live scene has its people (or 10 s at most), then the canvas fades in.
@@ -848,6 +896,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
         if (stop > .75 !== sniffing) { sniffing = stop > .75; paintCallout(); }
         // .8 world units a second reads as a brisk walk: about 1.3 m a second.
         walkedKm = .25 + walk.walked * .0016;
+        if (myWalk.state === 'walking') { myWalk.km = walkedKm - myWalk.startKm; myWalk.seconds += delta; }
         traceGeometry.setDrawRange(0, Math.min(361, 1 + Math.floor((walk.distance - length * startU) / length * 360)));
       }
     }
@@ -891,6 +940,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const hand = man.bone('PalmR').getWorldPosition(tmpC);
     const toLanding = Math.atan2(s.landing.x - thrower.pos.x, s.landing.z - thrower.pos.z);
     let manTargets = {idle:1}, dogRest = 'idle', targetSpeed = 0, steerTo = null;
+    if (s.phase === 'wait' && s.request) { s.landing = s.request; s.request = null; s.clock = Math.max(s.clock, 1.1); }
     if (s.phase === 'wait') {
       thrower.yaw = yawToward(thrower.yaw, toLanding, delta * 2);
       s.dogYaw = yawToward(s.dogYaw, toLanding, delta * 2);
@@ -1034,6 +1084,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     updateDucks(seconds, delta);
     updateButterflies(seconds);
     updateBirds(seconds);
+    updateReactions(delta);
+    fadeAim(delta);
     if (!ready) return;
     updateWalks(seconds, delta);
     updateFetch(seconds, delta);
@@ -1042,6 +1094,117 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     scene.updateMatrixWorld(true);
     updateLeashes();
   }
+
+  // ---------- Things to try: tap an animal, throw the ball, start a walk; the view leans a little with the pointer ----------
+  const raycaster = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
+  const reactions = [], sayings = [];
+  // Who can be tapped: [kind, the object that moves, the part that hops, its height, hop height in that part's units].
+  function pets() {
+    const list = [];
+    if (ready) for (const name of ['dog', 'dog2', 'golden', 'picnicDog']) if (people[name]) list.push(['dog', people[name].holder, people[name].inner, .5, .16]);
+    for (const cat of cats) list.push(['cat', cat.holder, cat.root, .45, .12]);
+    for (const d of ducks.slice(0, 2)) list.push(['duck', d.root, d.body, .2, .03]);
+    return list;
+  }
+  function pickPet(x, y, width, height) {
+    let best = null, bestScore = Infinity;
+    for (const pet of pets()) {
+      pet[1].getWorldPosition(tmpA);
+      const [bx, by, inside] = toScreen(tmpA, width, height);
+      const [, ty] = toScreen(tmpA.add(tmpC.set(0, pet[3], 0)), width, height);
+      if (!inside) continue;
+      const reach = Math.max(26, (by - ty) * .9), cy = (by + ty) / 2;
+      const d = Math.hypot(bx - x, cy - y);
+      if (d < reach && d / reach < bestScore) { bestScore = d / reach; best = pet; }
+    }
+    return best;
+  }
+  function react(pet) {
+    const [kind, mover, part, height, hop] = pet;
+    if (reactions.some(r => r.part === part)) return;
+    if (part.userData.restY === undefined) part.userData.restY = part.position.y;
+    reactions.push({kind, part, hop, t:0});
+    const el = document.createElement('span');
+    el.className = 'pet-say'; el.textContent = words[lang].say[kind]; el.setAttribute('aria-hidden', 'true');
+    world.append(el);
+    const say = {el, mover, height};
+    sayings.push(say);
+    setTimeout(() => { el.remove(); sayings.splice(sayings.indexOf(say), 1); }, 1500);
+    dirty = true; wake();
+  }
+  function updateReactions(delta) {
+    for (let i = reactions.length - 1; i >= 0; i--) {
+      const r = reactions[i];
+      r.t += delta;
+      // Dogs bounce twice, cats once, ducks bob.
+      const span = r.kind === 'dog' ? 1 : .7, k = Math.min(1, r.t / span);
+      const lift = r.kind === 'dog' ? Math.abs(Math.sin(k * Math.PI * 2)) : Math.sin(k * Math.PI);
+      r.part.position.y = r.part.userData.restY + lift * r.hop;
+      if (k >= 1) { r.part.position.y = r.part.userData.restY; reactions.splice(i, 1); }
+    }
+  }
+  function placeSayings(width, height) {
+    for (const say of sayings) {
+      say.mover.getWorldPosition(tmpA).add(tmpC.set(0, say.height + .15, 0));
+      const [x, y] = toScreen(tmpA, width, height);
+      say.el.style.left = x + 'px'; say.el.style.top = y + 'px';
+    }
+  }
+  // A tap on the fetch lawn sends the next ball there; the dog chases it as usual.
+  const fetchLawn = {x:6.14, z:1.9, rx:2.5, rz:1.4};
+  const aim = new T.Mesh(new T.RingGeometry(.16, .2, 32), new T.MeshBasicMaterial({color:'#fff8f4', transparent:true, opacity:0, depthWrite:false}));
+  aim.rotation.x = -Math.PI / 2; aim.visible = false; scene.add(aim);
+  function groundAt(x, y, width, height) {
+    ndc.set(x / width * 2 - 1, -(y / height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.ray.intersectPlane(ground, tmpB);
+  }
+  function throwTo(point) {
+    const dx = (point.x - fetchLawn.x) / fetchLawn.rx, dz = (point.z - fetchLawn.z) / fetchLawn.rz, out = Math.hypot(dx, dz);
+    if (out > 1.25) return false;
+    const k = out > .85 ? .85 / out : 1;
+    // Never at the thrower's feet: at least 1.6 m out.
+    const target = new T.Vector3(fetchLawn.x + dx * k * fetchLawn.rx, .07, fetchLawn.z + dz * k * fetchLawn.rz);
+    if (target.distanceTo(thrower.pos) < 1.6) target.sub(thrower.pos).setY(0).setLength(1.6).add(thrower.pos).setY(.07);
+    fetchState.request = target;
+    aim.position.set(target.x, .06, target.z); aim.visible = true; aim.material.opacity = .9; aim.userData.t = 0;
+    dirty = true; wake();
+    return true;
+  }
+  function fadeAim(delta) {
+    if (!aim.visible) return;
+    aim.userData.t += delta;
+    aim.material.opacity = Math.max(0, .9 - aim.userData.t * .45);
+    aim.scale.setScalar(1 + aim.userData.t * .4);
+    if (aim.material.opacity <= 0) aim.visible = false;
+  }
+  renderer.domElement.addEventListener('click', event => {
+    if (loadState !== 'ready') return;
+    const box = renderer.domElement.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+    const pet = pickPet(x, y, box.width, box.height);
+    if (pet) { react(pet); return; }
+    if (ready && (focusZone === 'fetch' || !closeView)) { const point = groundAt(x, y, box.width, box.height); if (point) throwTo(point); }
+  });
+  // Lean: on a computer the park turns a degree or two toward the pointer; as the page scrolls, the view tips down a little.
+  const lean = {x:0, y:0, tx:0, ty:0};
+  if (!phone) world.addEventListener('pointermove', event => {
+    // Only over the park itself: over a label or button the view holds still, so the label stays under the pointer.
+    if (!playing || event.target !== renderer.domElement) return;
+    const box = world.getBoundingClientRect();
+    lean.tx = (event.clientX - box.left) / box.width - .5;
+    lean.ty = (event.clientY - box.top) / box.height - .5;
+    // Hovering an animal shows it can be tapped.
+    renderer.domElement.style.cursor = loadState === 'ready' && pickPet(event.clientX - box.left, event.clientY - box.top, box.width, box.height) ? 'pointer' : '';
+    wake();
+  }, {passive:true});
+  world.addEventListener('pointerleave', () => { lean.tx = lean.ty = 0; wake(); });
+  const scrollLean = () => { if (!playing) return; const box = world.getBoundingClientRect(); lean.scroll = Math.max(0, Math.min(1, -box.top / Math.max(1, box.height))); wake(); };
+  addEventListener('scroll', scrollLean, {passive:true});
+  walkButton.addEventListener('click', () => {
+    if (myWalk.state === 'walking') myWalk.state = 'saved';
+    else { myWalk.state = 'walking'; myWalk.startKm = walkedKm; myWalk.km = 0; myWalk.seconds = 0; }
+    paintCallout(); dirty = true; wake();
+  });
 
   // ---------- Camera, focus and callouts ----------
   const viewDir = new T.Vector3();
@@ -1089,9 +1252,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const desired = closeView ? 1 : 0;
     const snap = immediate || reduced.matches;
     viewBlend = snap ? desired : T.MathUtils.lerp(viewBlend, desired, .075);
-    const desiredAzimuth = portrait ? Math.PI / 2 : 0;
+    if (snap) { lean.x = lean.y = 0; } else { lean.x += (lean.tx - lean.x) * .06; lean.y += (lean.ty - lean.y) * .06; }
+    const desiredAzimuth = (portrait ? Math.PI / 2 : 0) + (snap ? 0 : lean.x * .05);
     azimuth = snap ? desiredAzimuth : T.MathUtils.lerp(azimuth, desiredAzimuth, .1);
-    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4);
+    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5 + (lean.scroll || 0) * 5));
     const reach = 19;
     const offset = new T.Vector3(.17 * reach * Math.cos(elevation), reach * Math.sin(elevation), reach * Math.cos(elevation)).applyAxisAngle(up, azimuth);
     viewDir.copy(offset).setY(0).normalize();
@@ -1126,8 +1290,17 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     trace.material.opacity += (routeTarget - trace.material.opacity) * (snap ? 1 : .08);
     trace.visible = trace.material.opacity > .01;
     updateBlobs();
+    if (plantDetail) plantDetail(viewBlend > .2);
+    // The shadow map is drawn only when the light or scenery changes. Three.js picks shadow casters by the main camera's layers,
+    // so that draw happens in a throwaway 1-pixel pass that also sees layer 1 (casters the visitor never sees: the round woods,
+    // and the tree models while the wide view shows their pictures).
+    if (renderer.shadowMap.needsUpdate) {
+      camera.layers.enable(1); renderer.setRenderTarget(shadowPass); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); camera.layers.disable(1);
+    }
     renderer.render(scene, camera);
     placeLabels(width, height);
+    placeSayings(width, height);
   }
   const toScreen = (point, width, height) => { anchor.copy(point).project(camera); return [(anchor.x + 1) * width / 2, (1 - anchor.y) * height / 2, Math.abs(anchor.x) < .98 && Math.abs(anchor.y) < .98]; };
   function placeLabels(width, height) {
@@ -1179,7 +1352,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       pose(time, delta);
     }
     const desired = closeView ? 1 : 0;
-    const moving = Math.abs(viewBlend - desired) > .002 || cameraFocus.distanceToSquared(focusPoint) > .0005;
+    const moving = Math.abs(viewBlend - desired) > .002 || cameraFocus.distanceToSquared(focusPoint) > .0005 || Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) > .002;
     if (dirty || playing || moving) { dirty = false; draw(); }
     if (visible && !document.hidden && (playing || moving)) frame = requestAnimationFrame(animate);
     else { frame = 0; last = 0; }
@@ -1212,6 +1385,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   }
   function leave() {
     closeView = false;
+    if (myWalk.state === 'saved') myWalk.state = 'idle';
     focusZone = 'trail';
     calloutScreen.init = false;
     dirty = true; labels(); wake();
@@ -1230,6 +1404,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
-  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
+  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
 }
