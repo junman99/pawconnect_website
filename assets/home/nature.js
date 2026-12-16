@@ -5,7 +5,7 @@
 // Phone budget: the 30 trees inside the park are real models; the 260 trees around it are flat pictures of the same
 // models, rendered once at load from the park camera's angle (2 triangles each). The old round shapes stay as invisible
 // shadow casters (layer 1: park.js draws the shadow map, once, in a pass that sees that layer).
-import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=6';
+import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=7';
 
 export async function upgradeNature(T, park) {
   const {loader, scene, trees, forest, beds, tufts, pebbles, pond, wind, sun, hemi, renderer, done} = park;

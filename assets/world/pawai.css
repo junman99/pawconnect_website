@@ -61,4 +61,5 @@
   .aiw-try-panel{padding:22px 18px;border-radius:24px}
 }
 @media(max-width:899px) and (max-height:700px){.aiw-stage::before{height:76%}}
+@media(max-width:360px){.aiw-card .phone-figure{grid-template-columns:104px 1fr;gap:12px}.aiw-card .phone-figure .phone{width:104px;max-width:104px}.aiw-card .chapter{font-size:12.5px;padding:0 10px}}   /* iPhone SE: chapter names on one line */
 @media(prefers-reduced-motion:reduce){.aiw-stage::before,.aiw-pin{transition:none}}

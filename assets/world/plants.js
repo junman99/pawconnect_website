@@ -12,7 +12,7 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
   const texLoader = new T.TextureLoader();
   const [gltfs, maps] = await Promise.all([
     Promise.all(only.map((name) => loader.loadAsync(BASE + name + '.glb'))),
-    Promise.all(TEXTURES.map((name) => texLoader.loadAsync(BASE + name + '.webp')))
+    Promise.all(TEXTURES.map((name) => texLoader.loadAsync(BASE + name + '.webp?v=2')))
   ]);
   const texture = {};
   TEXTURES.forEach((name, i) => { const t = maps[i]; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; texture[name] = t; });
@@ -44,8 +44,7 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
     if (!materials.has(id)) {
       const leafy = LEAFY.test(key);
       // Lambert, not physically based: plants fill much of the screen with overlapping leaves, and this is far cheaper per pixel.
-      // alphaToCoverage: with the canvas's multisampling, leaf edges are smoothed instead of cut pixel by pixel (jagged on phones).
-      const mat = new T.MeshLambertMaterial({map: texture[key], alphaTest: leafy ? .5 : 0, alphaToCoverage: leafy, side: leafy ? T.DoubleSide : T.FrontSide});
+      const mat = new T.MeshLambertMaterial({map: texture[key], alphaTest: leafy ? .5 : 0, side: leafy ? T.DoubleSide : T.FrontSide});
       if (wind && leafy && mode === 'model') wind.apply(mat, {model: true, lift: .35, strength: strength ?? .045});
       if (wind && leafy && mode === 'instanced') wind.apply(mat, {instanced: true, strength: strength ?? (key === 'Grass' ? .2 : .03)});
       materials.set(id, mat);
@@ -79,7 +78,7 @@ export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 
 // per-frame work). spots: [[x, z, scale], ...]; colours tint each card a little.
 export function cards(T, texture, spots, colours = [], {wind = null, strength = .035} = {}) {
   const geometry = new T.PlaneGeometry(1.6, 1.6); geometry.translate(0, .64, 0);
-  const material = new T.MeshBasicMaterial({map: texture, alphaTest: .5, alphaToCoverage: true});
+  const material = new T.MeshBasicMaterial({map: texture, alphaTest: .5});
   material.onBeforeCompile = (shader) => {
     if (wind) shader.uniforms.uWind = wind.time;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + (wind ? 'uniform float uWind;' : ''))

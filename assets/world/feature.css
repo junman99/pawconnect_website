@@ -96,7 +96,9 @@
   .fp-try-grid .fp-phone{width:min(240px,80%)}
   .fp-real-grid{grid-template-columns:1fr}
   .fp-guide-list{grid-template-columns:1fr}
-  .aiw-card .fp-phone{width:min(250px,84%);border-radius:30px;padding:7px}   /* wide enough that the screen keeps a phone's shape, not a capsule */
-  .aiw-card .fp-phone>img,.aiw-card .fp-phone>video,.aiw-card .fp-screen{border-radius:24px}
+  .aiw-card .fp-phone{width:min(190px,70%)}
+  /* A phone drawn in HTML (not a screenshot) wraps its text; at 190px it became a tall capsule. Wider, so it keeps a phone's shape. */
+  .aiw-card .fp-phone:has(>.fp-screen){width:min(250px,84%);border-radius:30px;padding:7px}
+  .aiw-card .fp-phone>.fp-screen{border-radius:24px}
 }
 @media(prefers-reduced-motion:reduce){.fs-callout{transition:none}}

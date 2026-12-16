@@ -2,7 +2,7 @@
 // Back row: Sunrise Pet Clinic, Mochi's home (cut away), the PawAI pavilion. Right: the park, where someone walks their dog.
 // Front row: PawShop's market stall, the café plaza (Community, Messages), the lost-and-found board (Pet ID), the groomer with Explore pins,
 // Happy Tails Pet Hotel and Whisker & Co. Returns the places, the guides' spots and the loaded models, so each page adds only its own story.
-import {T} from './kit.js?v=5';
+import {T} from './kit.js?v=6';
 
 export function buildTown(k, opts = {}) {
   const {scene, zh, m, block, drum, ball, group, label, paint, font, rounded} = k;
