@@ -677,10 +677,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
-  let faceForest = null;
-  const natureReady = import('./nature.js?v=8')
+  const natureReady = import('./nature.js?v=9')
     .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, wind, sun, hemi:sky, renderer, camera,
-      done:({face}) => { faceForest = face; reshadow(); dirty = true; wake(); }}))
+      done:() => { reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
     if (!gltf.userData.baseHeight) { const b = new T.Box3().setFromObject(gltf.scene); gltf.userData.baseHeight = b.max.y - b.min.y; }
@@ -1133,7 +1132,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     trace.material.opacity += (routeTarget - trace.material.opacity) * (snap ? 1 : .08);
     trace.visible = trace.material.opacity > .01;
     updateBlobs();
-    if (faceForest) faceForest();
     renderer.render(scene, camera);
     placeLabels(width, height);
   }

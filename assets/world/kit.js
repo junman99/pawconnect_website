@@ -23,7 +23,7 @@ export function createWorld(host, {zh = false} = {}) {
 
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-10, 10, 6, -6, .1, 160);
-  scene.add(new T.HemisphereLight('#fff3ea', '#b49a86', 1.75));
+  const hemi = new T.HemisphereLight('#fff3ea', '#b49a86', 1.75); scene.add(hemi);
   const sun = new T.DirectionalLight('#ffd7ad', 2.6);
   sun.position.set(-10, 9.5, 6.5); sun.castShadow = true;
   Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 16, bottom: -16, near: .5, far: 70});
@@ -101,8 +101,11 @@ export function createWorld(host, {zh = false} = {}) {
     return curve;
   }
   function stepping(x, z0, z1) { for (let z = z0; z > z1; z -= .22) block(m.stone, scene, x + (random() - .5) * .06, .03, z, .42, .03, .14, .3); }
+  // Every tree, wood and flower bed is noted, so real plant models can replace the simple shapes once they load (dressPlants).
+  const planted = {trees: [], woods: [], beds: []};
   function tree(x, z, size = 1) {
     const g = group(scene, x, .02, z); g.scale.setScalar(size);
+    planted.trees.push({g, x, z, size});
     capsule(m.bark, g, 0, .45, 0, .12, .57, .12);
     for (let i = 0; i < 8; i++) { const a = i * Math.PI * 2 / 8, r = .3 + random() * .22, c = .27 + random() * .17; ball(m.leaves[(((i + Math.round(x * 3)) % 5) + 5) % 5], g, r * Math.cos(a), .88 + random() * .5, r * Math.sin(a), c, c * (1 + random() * .35), c); }
     ball(m.leaves[2], g, -.08, 1.36, .04, .35, .42, .35);
@@ -131,8 +134,13 @@ export function createWorld(host, {zh = false} = {}) {
       }
     });
     for (const inst of [trunks, crowns]) { inst.castShadow = inst.receiveShadow = true; scene.add(inst); }
+    planted.woods.push({spots, trunks, crowns});
   }
-  function bed(x, z, n = 9) { for (let i = 0; i < n; i++) { const a = random() * 6.3, r = random() * .42; ball(i % 3 ? m.leaves[i % 5] : m.flowers[i % 5], scene, x + Math.cos(a) * r, .1, z + Math.sin(a) * r * .7, .1, .09, .1); } }
+  function bed(x, z, n = 9) {
+    const g = group(scene);
+    for (let i = 0; i < n; i++) { const a = random() * 6.3, r = random() * .42; ball(i % 3 ? m.leaves[i % 5] : m.flowers[i % 5], g, x + Math.cos(a) * r, .1, z + Math.sin(a) * r * .7, .1, .09, .1); }
+    planted.beds.push({g, x, z});
+  }
   function bench(parent, x, z, rotation, s = 1.15) {
     const b = group(parent, x, .03, z); b.rotation.y = rotation; b.scale.setScalar(s);
     // Seat .31 deep (front edge at z .155): shallower than a sitter's thigh, so the knees clear the front and the shins hang in front of it.
@@ -264,6 +272,65 @@ export function createWorld(host, {zh = false} = {}) {
     return {holder, actions, mixer};
   }
 
+  // ---------- Real plants: the home page park's tree, bush and flower models replace the round shapes once they load ----------
+  // Pages draw only when something changes, so they pass a redraw for when the plants arrive (whenPlanted).
+  const plantedHooks = [];
+  let plantsDone = false;
+  const whenPlanted = (fn) => { if (plantsDone) fn(); else plantedHooks.push(fn); };
+  async function dressPlants() {
+    if (raw) return;   // no WebAssembly for the compressed models on this page: keep the simple shapes
+    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=1'), loaderReady]);
+    const plants = await loadPlants(T, loader);
+    const {parts, materialFor} = plants;
+    // The town is lit brighter than the home page park: deepen the leaves to keep its sage greens.
+    for (const key of ['NormalTree_Leaves', 'MapleTree_Leaves', 'Bush_Leaves']) materialFor(key).color.set('#c9d1b8');
+    const d = new T.Object3D();
+    const instances = (name, list, shadow = true) => {
+      if (!list.length) return;
+      for (const {geometry, key} of parts[name]) {
+        const inst = new T.InstancedMesh(geometry, materialFor(key), list.length);
+        list.forEach(([x, y, z, s, yaw], k) => { d.position.set(x, y, z); d.rotation.set(0, yaw, 0); d.scale.setScalar(s); d.updateMatrix(); inst.setMatrixAt(k, d.matrix); });
+        inst.castShadow = shadow; inst.receiveShadow = true; scene.add(inst);
+      }
+    };
+    // Trees near the action: real models (a leafy tree, every third one a maple).
+    const near = {NormalTree_5: [], MapleTree_4: []};
+    planted.trees.forEach(({g, x, z, size}, i) => {
+      const name = i % 3 === 1 ? 'MapleTree_4' : 'NormalTree_5';
+      near[name].push([x, .02, z, size * (name === 'MapleTree_4' ? 1.85 : 2.05), random() * 6.3]);
+      g.visible = false;
+    });
+    for (const [name, list] of Object.entries(near)) instances(name, list);
+    // Woods: flat pictures of the same trees, always turned to the camera. The round shapes stay as shadow casters only.
+    if (planted.woods.length) {
+      const quaternion = view.init ? camera.quaternion.clone() : new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(offsetFor(0, 40), new T.Vector3(), up));
+      const pictures = ['NormalTree_5', 'MapleTree_4'].map((name) => snapshot(T, {renderer, plants, name, quaternion, lights: [hemi, sun, fill]}));
+      const shade = ['#dfe5d3', '#d3dac4', '#c8d1b8', '#e6e6d2'].map((c) => new T.Color(c));
+      const ico = new T.IcosahedronGeometry(1, 1);
+      for (const {spots, trunks, crowns} of planted.woods) {
+        for (const [k, picture] of pictures.entries()) {
+          const mine = spots.filter((spot, i) => (i % 3 === 1 ? 1 : 0) === k).map(([x, z, s]) => [x, z, s * 2.3]);
+          scene.add(cards(T, picture, mine, shade));
+        }
+        crowns.geometry = ico;
+        trunks.layers.set(1); crowns.layers.set(1);
+      }
+      sun.shadow.camera.layers.enable(1);
+    }
+    // Flower beds: a few bushes and flower clumps instead of balls.
+    const bedPlants = {Bush_Small_Flowers: [], Flower_4_Clump: [], Plant_Flowers: [], Bush_Flowers: []};
+    for (const {g, x, z} of planted.beds) {
+      const picks = ['Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Bush_Flowers', 'Flower_4_Clump'];
+      for (let k = 0; k < 5; k++) {
+        const a = random() * 6.3, r = random() * .38, name = picks[k];
+        bedPlants[name].push([x + Math.cos(a) * r, .03, z + Math.sin(a) * r * .7, name.startsWith('Bush') ? .3 + random() * .1 : .22 + random() * .08, random() * 6.3]);
+      }
+      g.visible = false;
+    }
+    for (const [name, list] of Object.entries(bedPlants)) instances(name, list);
+  }
+  dressPlants().catch((error) => console.warn('Kept the simple plants', error)).finally(() => { plantsDone = true; plantedHooks.splice(0).forEach((fn) => fn()); });
+
   // ---------- Camera: the park's angled orthographic view, framed into a free rectangle of the screen ----------
   const up = new T.Vector3(0, 1, 0), tmp = new T.Vector3();
   const view = {focus: new T.Vector3(), half: 6, cx: 0, cy: 0, azimuth: 0, init: false};
@@ -299,5 +366,5 @@ export function createWorld(host, {zh = false} = {}) {
   function toScreen(point, width, height) { tmp.copy(point).project(camera); return {x: (tmp.x + 1) * width / 2, y: (1 - tmp.y) * height / 2, on: Math.abs(tmp.x) < .97 && tmp.y < .95 && tmp.y > -.95}; }
 
   return {T, renderer, scene, camera, sun, zh, m, random, material, mesh, shape, ball, drum, capsule, block, group, label, paint, font, rounded, signTexture,
-    path, stepping, tree, woods, bed, bench, lamp, clinic, home, pavilion, sparkle, sparkleGeometry, figure, loadModel, mixers, view, fit, close, aim, toScreen, RoundedBoxGeometry};
+    path, stepping, tree, woods, bed, whenPlanted, bench, lamp, clinic, home, pavilion, sparkle, sparkleGeometry, figure, loadModel, mixers, view, fit, close, aim, toScreen, RoundedBoxGeometry};
 }
