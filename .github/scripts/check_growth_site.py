@@ -108,7 +108,7 @@ def check(site):
         preferences = '/zh/?analytics=settings' if relative.startswith('zh/') else '/?analytics=settings'
         if f'href="{preferences}"' not in text: errors.append(relative+': missing analytics preference control')
         if 'src="/assets/growth/analytics.js' in text: errors.append(relative+': analytics on legal page')
-    if enhanced != 50: errors.append(f'Expected 50 marketing pages, found {enhanced}; review sitemap coverage')
+    if enhanced != 52: errors.append(f'Expected 52 marketing pages, found {enhanced}; review sitemap coverage')
     print(json.dumps({'sitemap_urls':len(urls),'enhanced_marketing_pages':enhanced,'tracked_store_links':links,'errors':errors},indent=2))
     return not errors
 
