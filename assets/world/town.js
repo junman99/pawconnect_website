@@ -2,7 +2,7 @@
 // Back row: Sunrise Pet Clinic, Mochi's home (cut away), the PawAI pavilion. Right: the park, where someone walks their dog.
 // Front row: PawShop's market stall, the café plaza (Community, Messages), the lost-and-found board (Pet ID), the groomer with Explore pins.
 // /guides/ shows the whole town: tap a place and the camera flies there with its guides. Each guide page opens on its own spot.
-import {createWorld, T} from './kit.js?v=3';
+import {createWorld, T} from './kit.js?v=4';
 import {buildTown} from './townscape.js?v=3';
 
 const index = document.querySelector('.gtown');

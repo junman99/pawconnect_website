@@ -32,7 +32,8 @@
 .aiw-card .aiw-link{display:inline-block;margin-top:10px;font-weight:700;color:#be493a}
 .aiw-card .aiw-asked{margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#fff0eb;color:#29262d;font-weight:650}
 .aiw-card .phone-figure{margin:16px 0 0}
-.aiw-card .phone{max-width:200px;margin:0 auto}
+.aiw-card .phone{max-width:200px;margin:0 auto;border-radius:34px;padding:7px;box-shadow:0 14px 28px -16px #3b2a2580,inset 0 0 0 1px #ffffff14}   /* the story page's big phone shadow spills out of the card */
+.aiw-card .phone video,.aiw-card .phone img{border-radius:27px}
 /* Try it: switches and the real reply in one panel; the world keeps showing what PawAI holds. */
 .aiw-try{min-height:100svh;padding:12vh var(--gut) 14vh;align-items:flex-start}
 .aiw-try-panel{width:min(600px,100%);background:#fffdfbf5;border-radius:28px;padding:28px;box-shadow:0 24px 60px #3b2a2533}
@@ -45,12 +46,15 @@
 .no-gl .aiw-hero,.no-gl .aiw-step{min-height:0;height:auto;padding-block:32px}
 @media(max-width:899px){
   .aiw-step{align-items:flex-end;padding-bottom:96px}   /* clear of the page's floating Get the app bar */
-  .aiw .chapters{display:none!important}
   .aiw-card .phone-figure figcaption{font-size:.72rem}
   .aiw-card{width:100%;max-width:560px;margin:0 auto;padding:20px}
   .aiw-card h3{font-size:1.3rem}
-  .aiw-card .phone-figure{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:end;margin-top:12px}
-  .aiw-card .phone-figure .phone{width:104px;max-width:104px;margin:0}
+  /* A small phone with the recording's chapters beside it. The radius scales with the phone, so it keeps an iPhone's shape. */
+  .aiw-card .phone-figure{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:center;margin-top:14px}
+  .aiw-card .phone-figure .phone{width:118px;max-width:118px;margin:0;border-radius:22px;padding:5px}
+  .aiw-card .phone-figure .phone video{border-radius:17px}
+  .aiw-card .chapters{flex-direction:column;align-items:stretch;margin:0;max-width:none;gap:8px}
+  .aiw-card .chapter{min-height:44px;text-align:left}
   .aiw-card .phone-figure figcaption{margin:0;text-align:left}
   .aiw-try{padding-top:40svh;padding-bottom:96px}
   .aiw-try-panel{padding:22px 18px;border-radius:24px}

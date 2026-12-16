@@ -2,7 +2,7 @@
 // (kit.js): leafy trees, palms, flowering bushes, flowers and grass from Quaternius' Ultimate Stylized Nature pack
 // (CC0, see /assets/home/park/nature/LICENSE.txt). Each model is height 1 with its base at y 0, one mesh per material.
 const BASE = '/assets/home/park/nature/';
-export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small', 'Grass_Large', 'Rock_1', 'Rock_2'];
+export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small', 'Grass_Large', 'Rock_1', 'Rock_2'];
 const TEXTURES = ['NormalTree_Leaves', 'NormalTree_Bark', 'MapleTree_Leaves', 'MapleTree_Bark', 'PalmTree_Leaves', 'PalmTree_Trunk', 'Bush_Leaves', 'Flowers', 'Grass', 'Rocks'];
 const LEAFY = /Leaves|Flowers|Grass/;
 
@@ -44,7 +44,8 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
     if (!materials.has(id)) {
       const leafy = LEAFY.test(key);
       // Lambert, not physically based: plants fill much of the screen with overlapping leaves, and this is far cheaper per pixel.
-      const mat = new T.MeshLambertMaterial({map: texture[key], alphaTest: leafy ? .5 : 0, side: leafy ? T.DoubleSide : T.FrontSide});
+      // alphaToCoverage: with the canvas's multisampling, leaf edges are smoothed instead of cut pixel by pixel (jagged on phones).
+      const mat = new T.MeshLambertMaterial({map: texture[key], alphaTest: leafy ? .5 : 0, alphaToCoverage: leafy, side: leafy ? T.DoubleSide : T.FrontSide});
       if (wind && leafy && mode === 'model') wind.apply(mat, {model: true, lift: .35, strength: strength ?? .045});
       if (wind && leafy && mode === 'instanced') wind.apply(mat, {instanced: true, strength: strength ?? (key === 'Grass' ? .2 : .03)});
       materials.set(id, mat);
@@ -56,7 +57,7 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
 
 // A picture of one model, seen from the given camera direction, for far-away trees drawn as flat cards (2 triangles each).
 // The card is 1.6 wide and 1.6 tall with the trunk's foot .16 above its bottom edge (see card()).
-export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 256}) {
+export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 512}) {
   const target = new T.WebGLRenderTarget(size, size, {type: T.HalfFloatType, samples: 4});
   target.texture.generateMipmaps = true; target.texture.minFilter = T.LinearMipmapLinearFilter;
   const stage = new T.Scene();
@@ -77,7 +78,7 @@ export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 
 // per-frame work). spots: [[x, z, scale], ...]; colours tint each card a little.
 export function cards(T, texture, spots, colours = [], {wind = null, strength = .035} = {}) {
   const geometry = new T.PlaneGeometry(1.6, 1.6); geometry.translate(0, .64, 0);
-  const material = new T.MeshBasicMaterial({map: texture, alphaTest: .5});
+  const material = new T.MeshBasicMaterial({map: texture, alphaTest: .5, alphaToCoverage: true});
   material.onBeforeCompile = (shader) => {
     if (wind) shader.uniforms.uWind = wind.time;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + (wind ? 'uniform float uWind;' : ''))

@@ -719,7 +719,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
   let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
-  const natureReady = import('./nature.js?v=15')
+  const natureReady = import('./nature.js?v=16')
     .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
       done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));

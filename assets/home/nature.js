@@ -5,7 +5,7 @@
 // Phone budget: the 30 trees inside the park are real models; the 260 trees around it are flat pictures of the same
 // models, rendered once at load from the park camera's angle (2 triangles each). The old round shapes stay as invisible
 // shadow casters (layer 1: park.js draws the shadow map, once, in a pass that sees that layer).
-import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=4';
+import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=5';
 
 export async function upgradeNature(T, park) {
   const {loader, scene, trees, forest, beds, tufts, pebbles, pond, wind, sun, hemi, renderer, done} = park;
@@ -67,8 +67,8 @@ export async function upgradeNature(T, park) {
     const n = Math.max(3, Math.round(rx * 8));
     for (let k = 0; k < n; k++) {
       const x = bx + (random() - .5) * rx * 1.8, z = bz + (random() - .5) * rz * 1.6;
-      const pick = ['Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Bush_Flowers', 'Flower_4_Clump'][k % 5];
-      put(pick, x, z, pick.startsWith('Bush') ? .3 + random() * .1 : .22 + random() * .08, random() * 6.3);
+      const pick = ['Bush_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Bush_Flowers', 'Flower_4_Clump'][k % 5];   // not Bush_Small_Flowers: a long hedge
+      put(pick, x, z, pick.startsWith('Bush') ? (k % 5 ? .3 + random() * .1 : .22 + random() * .06) : .22 + random() * .08, random() * 6.3);
     }
   }
   // Grass: half as many tufts as before, each a real clump (keeps the old tufts' spots).
