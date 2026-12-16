@@ -50,7 +50,9 @@
   .gw .gt-stage::before{inset:0 0 auto;width:auto;height:58%;background:linear-gradient(#fff8f4 0%,#fff8f4f0 55%,#fff8f400 100%)}
   .gw-copy{top:20px;transform:none;left:var(--gut);right:var(--gut);width:auto}
   .gw-copy h1{font-size:clamp(1.9rem,8vw,2.4rem)}
-  .gt-card{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:56%}
+  .gt-card{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:none;overflow:visible}
+  /* The list scrolls, not the card: a scrolling card over the 3D canvas left the town blank above it in Chrome (Sunrise Pet Clinic, Mochi's home). */
+  .gt-card ul{max-height:min(30svh,240px);overflow:auto;overscroll-behavior:contain}
   .gt-back{top:12px;left:12px}
 }
 @media(max-width:899px) and (max-height:700px){
