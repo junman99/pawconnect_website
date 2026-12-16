@@ -102,7 +102,10 @@ function build(k) {
     if (focusPlace) {
       const p = places[focusPlace];
       if (wide) return k.close(p.focus, p.half, width * .62, height * .5, width, height, azimuth, elevation);
-      return k.close(p.focus, p.half * 1.55, width / 2, height * .32, width, height, azimuth, elevation);
+      // Phones: the card covers the lower half, so frame the place in the gap between the back button and the card's top edge.
+      const box = stage.getBoundingClientRect(), cardTop = card && !card.hidden && card.offsetHeight ? card.getBoundingClientRect().top - box.top : height * .5;
+      const freeTop = 64, free = Math.max(140, cardTop - 10 - freeTop);
+      return k.close(p.focus, Math.max(p.half * 1.55, p.half * 1.15 * height / free), width / 2, freeTop + free * .55, width, height, azimuth, elevation);
     }
     const copy = root.querySelector('.gt-copy').getBoundingClientRect(), box = stage.getBoundingClientRect();
     const top = Math.max(0, copy.bottom - box.top - (wide ? 30 : 10));
