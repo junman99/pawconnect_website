@@ -76,19 +76,22 @@ export function makeWind(T) {
   const time = {value:0};
   return {
     time,
-    apply(mat, {instanced = false, strength = .035} = {}) {
+    // instanced: sway grows with height in the model; model: one model per mesh, sway above lift (its crown); otherwise baked aSway.
+    apply(mat, {instanced = false, model = false, lift = .35, strength = .035} = {}) {
       mat.onBeforeCompile = shader => {
         shader.uniforms.uWind = time;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', `#include <common>\nuniform float uWind;\n${instanced ? '' : 'attribute float aSway;'}`)
+          .replace('#include <common>', `#include <common>\nuniform float uWind;\n${instanced || model ? '' : 'attribute float aSway;'}`)
           .replace('#include <begin_vertex>', `#include <begin_vertex>
             ${instanced
               ? `vec3 swayBase = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float swayW = max(0.0, transformed.y + 0.4);`
-              : `vec3 swayBase = transformed; float swayW = aSway;`}
+              : model
+                ? `vec3 swayBase = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float swayW = max(0.0, transformed.y - ${lift.toFixed(2)});`
+                : `vec3 swayBase = transformed; float swayW = aSway;`}
             transformed.x += sin(uWind * 1.6 + swayBase.x * .7 + swayBase.z * .45) * ${strength.toFixed(3)} * swayW;
             transformed.z += cos(uWind * 1.25 + swayBase.z * .6 + swayBase.x * .3) * ${(strength * .7).toFixed(3)} * swayW;`);
       };
-      mat.customProgramCacheKey = () => 'wind' + (instanced ? 'i' : 'm') + strength;
+      mat.customProgramCacheKey = () => 'wind' + (instanced ? 'i' : model ? 'o' + lift : 'm') + strength;
       return mat;
     }
   };

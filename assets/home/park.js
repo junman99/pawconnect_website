@@ -77,7 +77,7 @@ try {
     import('three/addons/geometries/RoundedBoxGeometry.js'),
     import('three/addons/utils/SkeletonUtils.js'),
     import('three/addons/utils/BufferGeometryUtils.js'),
-    import('./bake.js')
+    import('./bake.js?v=2')
   ]);
   run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, mergeGeometries, makeBaker, makeWind});
   loadState = 'ready';
@@ -275,8 +275,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const trees = [];
   // A see-through twin of each tree material, made the first time a tree has to step aside for the camera.
   const ghosts = new Map();
-  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
-  function remember(g, x, z, height, radius) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false}); }
+  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, alphaTest:mat.alphaTest * .2, alphaToCoverage:false, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
+  function remember(g, x, z, height, radius, kind, size) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false, kind, x, z, size, height:kind === 'palm' ? size : height}); }
   function tree(x, z, size) {
     const g = group(garden, x, .018, z); g.scale.setScalar(size);
     capsule(m.bark, g, 0, .45, 0, .12, .57, .12);
@@ -285,7 +285,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       ball(m.leaves[(i + Math.round(x + 15)) % 5], g, r * Math.cos(a), .88 + random() * .55, r * Math.sin(a), crown, crown * (1 + random() * .38), crown);
     }
     ball(m.leaves[2], g, -.09, 1.38, .05, .36, .43, .36);
-    remember(g, x, z, 1.1 * size, .95 * size);
+    remember(g, x, z, 1.1 * size, .95 * size, 'tree', size);
   }
   const frondGeometry = (() => {
     const s = new T.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.16, .45, 0, 1); s.quadraticCurveTo(-.16, .45, 0, 0);
@@ -306,7 +306,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       f.rotation.order = 'YXZ'; f.rotation.y = i * Math.PI / 4 + random() * .3; f.rotation.x = .55 + random() * .25;
     }
     ball(m.palmBark, crown, 0, -.02, 0, .08, .07, .08);
-    remember(g, x, z, height * .8, .9);
+    remember(g, x, z, height * .8, .9, 'palm', height);
   }
   const blossom = material('#fff4ea'), blossomPink = material('#ffc9bd');
   function frangipani(x, z, size) {
@@ -317,12 +317,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       ball(m.leaves[i % 2 ? 1 : 3], g, Math.cos(a) * r, y, Math.sin(a) * r, .22, .12, .22);
       for (let k = 0; k < 3; k++) ball(k % 2 ? blossomPink : blossom, g, Math.cos(a) * r + (random() - .5) * .2, y + .1, Math.sin(a) * r + (random() - .5) * .2, .045, .03, .045);
     }
-    remember(g, x, z, .7 * size, .6 * size);
+    remember(g, x, z, .7 * size, .6 * size, 'frangipani', size);
   }
   [[-9.25, -3.67, 1.12], [-7.65, -4.54, 1.38], [-3.12, -6.03, 1.14], [-.61, -6.58, .91], [2.39, -5.82, .96], [5.57, -5.88, 1.22], [9.20, -3.65, .91], [10.66, -1.32, 1.16], [10.74, .45, 1.0], [9.64, 2.98, .90], [7.49, 4.58, 1.16], [1.33, 5.40, 1.05], [-2.19, 6.63, 1.11], [-4.83, 6.17, .95], [-9.46, 3.48, .92], [-10.79, .8, .90], [-5.32, -1.96, .86], [.63, -1.86, .64]].forEach(p => tree(...p));
   [[-5.39, -5.09, 2.2, .4], [7.10, -4.88, 2.0, 2.2], [4.33, 5.01, 2.3, 4.1], [-7.52, 4.76, 2.1, 5.3], [-10.82, -.6, 1.9, 1], [-.45, -2.6, 1.7, 2.6], [3.6, -.2, 1.6, 3.6], [-6.2, 2.25, 1.8, .9]].forEach(p => palm(...p));
   [[-1.4, -3.4, 1.05], [8.6, -.6, .9], [-8.2, 1.6, .95], [2.9, 3.35, .85]].forEach(p => frangipani(...p));
-  (() => {
+  const forest = (() => {
     const spots = [], wd = new T.Object3D();
     for (let tries = 0; tries < 5000 && spots.length < 260; tries++) {
       const x = (random() - .5) * 60, z = (random() - .5) * 46;
@@ -346,6 +346,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       }
     });
     for (const inst of [trunks, crowns]) { inst.castShadow = true; inst.receiveShadow = true; garden.add(inst); }
+    return {spots, trunks, crowns};
   })();
   function ghostTrees(subject, strength) {
     for (const item of trees) {
@@ -675,6 +676,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const people = {};
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
+  let faceForest = null;
+  const natureReady = import('./nature.js?v=8')
+    .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, wind, sun, hemi:sky, renderer, camera,
+      done:({face}) => { faceForest = face; reshadow(); dirty = true; wake(); }}))
+    .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
     if (!gltf.userData.baseHeight) { const b = new T.Box3().setFromObject(gltf.scene); gltf.userData.baseHeight = b.max.y - b.min.y; }
     const inner = clone ? SkeletonUtils.clone(gltf.scene) : gltf.scene;
@@ -808,7 +815,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       reshadow();
       dirty = true; wake();
       if (!playing) draw(true);
-      goLive();
+      natureReady.then(goLive);
     })
     .catch(error => { console.warn('Park characters could not load', error); goLive(); });
   // The still picture of the park stays until the live scene has its people (or 10 s at most), then the canvas fades in.
@@ -1126,6 +1133,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     trace.material.opacity += (routeTarget - trace.material.opacity) * (snap ? 1 : .08);
     trace.visible = trace.material.opacity > .01;
     updateBlobs();
+    if (faceForest) faceForest();
     renderer.render(scene, camera);
     placeLabels(width, height);
   }
