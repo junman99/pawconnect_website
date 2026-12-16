@@ -1,0 +1,12 @@
+Park plants: trees, palms, bushes, flowers and grass from "Ultimate Stylized Nature" by Quaternius (https://quaternius.com),
+released under Creative Commons Zero v1.0 Universal (CC0 1.0): public domain, free for commercial use, no attribution required.
+Taken on 16 December 2026 from the FBX sources mirrored at
+https://github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature (sources/FBX, sources/Textures).
+
+  NormalTree_5, MapleTree_4, PalmTree_3, Bush_Flowers, Bush_Small_Flowers, Flower_4_Clump, Plant_Flowers, Grass_Small
+
+Changes: converted to glTF (Y-up, base at 0, height 1, one mesh per material), compressed with gltfpack
+(EXT_meshopt_compression, KHR_mesh_quantization). Textures downscaled to WebP and recoloured to suit the park
+(leaves less saturated and pulled toward sage; maple leaves recoloured from red to green; bark less saturated).
+
+Also from the same pack: Rock_1, Rock_2 (rock texture recoloured warm grey) and Grass_Large, placed around the pond and lawn.

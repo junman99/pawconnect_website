@@ -82,3 +82,11 @@ h1,p{margin:0}
 .hero-qr{display:none;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:#fffffff2;box-shadow:0 1px 0 #29262d0d,0 8px 22px #5a2a1f14;font:600 .86rem/1.25 var(--display, inherit);color:var(--ink, #29262d);max-width:15em;text-align:left}
 .hero-qr img{width:56px;height:56px;border-radius:6px}
 @media (min-width:900px) and (pointer:fine){.hero-qr{display:inline-flex}}
+/* Things to try (Dec 2026): the walk button sits above the callout's tap area; animals answer a tap with a word that floats up. */
+.callout #walk-go{position:relative;z-index:2}
+.callout.is-walking i{animation:walk-pulse 1.6s ease-in-out infinite}
+@keyframes walk-pulse{50%{box-shadow:0 0 0 7px var(--blush)}}
+.pet-say{position:absolute;left:0;top:0;z-index:4;padding:5px 10px;border-radius:999px;background:#fffdfb;color:var(--ink);font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px #5a2a1f24;pointer-events:none;
+  transform:translate(-50%,-100%);animation:pet-say 1.5s ease-out forwards}
+@keyframes pet-say{0%{opacity:0;transform:translate(-50%,-60%) scale(.8)}15%{opacity:1;transform:translate(-50%,-100%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%)}}
+@media (prefers-reduced-motion:reduce){.pet-say{animation:none}.callout.is-walking i{animation:none}}
