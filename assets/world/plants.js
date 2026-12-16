@@ -58,7 +58,8 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
 // A picture of one model, seen from the given camera direction, for far-away trees drawn as flat cards (2 triangles each).
 // The card is 1.6 wide and 1.6 tall with the trunk's foot .16 above its bottom edge (see card()).
 export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 512}) {
-  const target = new T.WebGLRenderTarget(size, size, {type: T.HalfFloatType, samples: 4});
+  // 8-bit sRGB, not half float: every phone can render to it, multisample it and filter its mipmaps (half-float support varies on iPhones).
+  const target = new T.WebGLRenderTarget(size, size, {type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace, samples: 4});
   target.texture.generateMipmaps = true; target.texture.minFilter = T.LinearMipmapLinearFilter;
   const stage = new T.Scene();
   for (const light of lights) {
