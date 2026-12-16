@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Example Pet ID recovery page | PawConnect</title>
+<meta name="description" content="What a finder sees after scanning a PawConnect Pet ID tag: an example page for Biscuit.">
+<meta name="theme-color" content="#fff8f4">
+<link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
+<link rel="apple-touch-icon" href="/assets/app-icon.png">
+<link rel="preload" href="/assets/fonts/nunito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root{--bg:#fff8f4;--card:#fffdfc;--ink:#29262d;--muted:#6d6267;--brand:#d95a48;--line:#e6d8d1;--soft:#f6ece6;--danger-bg:#ffe9e6;--danger:#b3261e;--ok-bg:#e3f5ea;--ok:#1f6b3d}
+@font-face{font-family:Nunito;src:url(/assets/fonts/nunito-latin-variable.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Nunito,ui-rounded,system-ui,-apple-system,"PingFang SC",sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+.shell{position:relative;width:min(560px,100%);margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.brand{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:12px;font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand img{width:34px;height:34px}
+.langlink{position:absolute;top:18px;right:16px;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:800;text-decoration:none}
+.sample{margin:0 0 12px;padding:10px 14px;border-radius:14px;background:#fff1d6;color:#7a4f00;font-weight:700;font-size:14px;line-height:1.35}
+.card{overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--card)}
+.banner{padding:14px 20px;background:var(--danger-bg);color:var(--danger);font-weight:800}
+.banner small{display:block;margin-top:3px;font-weight:600;opacity:.9}
+.hero{display:flex;gap:16px;align-items:center;padding:22px 20px 8px}
+.photo{width:92px;height:92px;flex:none;overflow:hidden;border-radius:28px;background:var(--soft)}
+.photo img{width:100%;height:100%;object-fit:cover}
+h1{margin:0 0 4px;font-size:clamp(28px,8vw,40px);line-height:1}
+.subtitle{margin:0;color:var(--muted);font-weight:700}
+.content{padding:12px 20px 22px}
+.note{margin:12px 0 0;padding:13px 14px;border-radius:14px;background:var(--soft);font-weight:700;line-height:1.35}
+.note strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.actions{display:grid;gap:10px;margin-top:18px}
+.button{display:flex;width:100%;min-height:54px;align-items:center;justify-content:center;border:0;border-radius:999px;color:#fff8f4;background:var(--ink);font:inherit;font-weight:800;font-size:17px;text-decoration:none;cursor:pointer}
+.button.secondary{color:var(--ink);background:var(--soft)}
+.status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--ok-bg);color:var(--ok);font-weight:700}
+.rows{margin-top:18px}
+.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.label{color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.value{text-align:right;font-weight:700}
+.notice{margin:18px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.get{margin-top:22px;padding:20px;border-radius:24px;background:var(--card);border:1px solid var(--line);text-align:center}
+.get h2{margin:0 0 6px;font-size:21px}
+.get p{margin:0 0 14px;color:var(--muted);line-height:1.4}
+.get .button{background:var(--brand)}
+.get a.more{display:inline-block;margin-top:12px;color:var(--ink);font-weight:800}
+</style>
+<script defer src="/assets/growth/analytics.js?v=4" data-measurement-id="G-F15PR6R1BE" data-validation-measurement-id="G-XVCPPQ4RJB" data-traffic-token="e9456bd5f6234138a62f6e6f9f8e73b6" data-traffic-gate="https://pawconnect-traffic-gate.chinjunman99.workers.dev/"></script>
+</head>
+<body>
+<main class="shell">
+ <a class="langlink" href="/zh/pet-id/example/" hreflang="zh-Hans" lang="zh-Hans" onclick="try{localStorage.setItem('pc-lang','zh')}catch(e){}">中文</a>
+ <a class="brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="34" height="34"><span>PawConnect</span></a>
+ <p class="sample">Example page. This is what a finder sees after scanning a PawConnect tag.</p>
+ <section class="card" aria-labelledby="pet-name">
+  <div class="banner">Biscuit is lost. Please help Biscuit get home.<small>Missing for 3 hours</small></div>
+  <div class="hero"><div class="photo"><img src="/assets/home/biscuit-portrait.jpg" width="520" height="780" alt="Biscuit, a red and white corgi"></div><div><h1 id="pet-name">Biscuit</h1><p class="subtitle">Pembroke Welsh Corgi · Red and white</p></div></div>
+  <div class="content">
+   <div class="note"><strong>Message from the owner</strong>Friendly, but scared of bikes. Please call me.</div>
+   <div class="actions"><button class="button" type="button" data-sample>Call the owner</button><button class="button secondary" type="button" data-sample>I found Biscuit</button></div>
+   <p class="status" id="sample-result" role="status" hidden>This is a sample. On a real tag, these buttons call the owner or send them an alert with your message.</p>
+   <div class="rows"><div class="row"><span class="label">Breed</span><span class="value">Pembroke Welsh Corgi</span></div><div class="row"><span class="label">Colour</span><span class="value">Red and white</span></div><div class="row"><span class="label">Microchip</span><span class="value">Yes</span></div></div>
+   <p class="notice">A real recovery page shows only what the owner chose to share, and is hidden from search engines.</p>
+  </div>
+ </section>
+ <section class="get">
+  <h2>Make a tag like this for your pet</h2><p>Pet ID is free in PawConnect. Print the QR tag and attach it to the collar.</p>
+  <a class="button" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_tag_example&amp;mt=8">Download for iPhone</a>
+  <a class="more" href="/pet-id/">How Pet ID works</a>
+ </section>
+</main>
+<script>for(const b of document.querySelectorAll('[data-sample]'))b.addEventListener('click',()=>{document.querySelector('#sample-result').hidden=false;});</script>
+</body>
+</html>

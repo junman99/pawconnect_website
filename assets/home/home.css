@@ -273,3 +273,8 @@ h1 span{display:block;color:var(--coral)}
 html[lang="zh-Hans"] h1,html[lang="zh-Hans"] h2,html[lang="zh-Hans"] h3{letter-spacing:-.02em}
 /* Between phones and wide screens the map needs its width: the phone mock-up is smaller and sits low. */
 @media(min-width:761px) and (max-width:1100px){.map-phone{top:auto;bottom:22px;transform:none;width:min(30%,210px)}.map-stage{min-height:600px}}
+
+/* Pet ID: on a computer the 3D tag carries a real QR (an example recovery page); the hint shows only where a phone could scan the screen. */
+.scan-hint{margin-top:12px;max-width:40ch;color:var(--quiet);font-size:.88rem}
+@media (max-width:899px),(pointer:coarse){.scan-hint{display:none}}
+.pet-id-grid:not(:has(.scan-stage.has-3d)) .scan-hint{display:none}

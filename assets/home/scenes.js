@@ -1,7 +1,7 @@
 // Two small 3D scenes in the park's style, built only when their section comes near the screen and drawn only while it is on screen:
 // the Pet ID tag (enamel tag on a steel ring under a collar strap; its QR code opens pawconnectsocial.com) and the Explore map
 // (a little neighbourhood with map pins for parks, vets and groomers). If WebGL is missing the flat versions stay.
-import {tagQR} from '/assets/home/tag-qr.js';
+import {tagQR} from '/assets/home/tag-qr.js?v=2';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let threePromise;
@@ -64,7 +64,8 @@ if (tagStage) whenNear(tagStage, async () => {
   };
   const inFinder = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
   tagQR.forEach((row, y) => [...row].forEach((v, x) => {
-    if (v === '1' && !inFinder(x, y)) { ctx.beginPath(); ctx.roundRect(ox + x * cell + cell * .08, oy + y * cell + cell * .08, cell * .84, cell * .84, cell * .3); ctx.fill(); }
+    // Solid, touching squares (not dots): a phone camera reads them off a screen at an angle.
+    if (v === '1' && !inFinder(x, y)) ctx.fillRect(ox + x * cell - .5, oy + y * cell - .5, cell + 1, cell + 1);
   }));
   finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
   ctx.fillStyle = '#be493a'; ctx.font = '700 58px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';

@@ -30,8 +30,8 @@
 <link rel="modulepreload" href="/assets/vendor/three/three.module.min.js"><link rel="modulepreload" href="/assets/vendor/three/three.core.min.js">
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=3">
-<link rel="stylesheet" href="/assets/home/park.css?v=3">
-<link rel="stylesheet" href="/assets/home/home.css?v=3">
+<link rel="stylesheet" href="/assets/home/park.css?v=4">
+<link rel="stylesheet" href="/assets/home/home.css?v=4">
 <meta name="google-site-verification" content="inCIlJ-CPmcWUki6TLlDsuaQ61jBoe5vlrvI3JrjreA">
 <meta name="google-site-verification" content="nBjd2vV7OWv79klLNZViZw7kRwLWHFD9TWBwQXdghR0">
 <script id="pc-growth-schema" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://pawconnectsocial.com/#page","url":"https://pawconnectsocial.com/","name":"PawConnect: Pet care app with health records & PawAI","description":"Keep pet health records, vaccination reminders and weigh-ins together in PawConnect. Ask PawAI about saved vet reports. Free to download for iPhone.","inLanguage":"en","isPartOf":{"@id":"https://pawconnectsocial.com/#website"},"about":{"@id":"https://pawconnectsocial.com/#app"}},{"@type":"WebSite","@id":"https://pawconnectsocial.com/#website","url":"https://pawconnectsocial.com/","name":"PawConnect","inLanguage":["en","zh-Hans"]},{"@type":"SoftwareApplication","@id":"https://pawconnectsocial.com/#app","name":"PawConnect: Pet Health Records","alternateName":"PawConnect Social","url":"https://pawconnectsocial.com/","downloadUrl":"https://apps.apple.com/app/apple-store/id6760605721","operatingSystem":"iOS 17.0 or later","applicationCategory":"SocialNetworkingApplication","inLanguage":["en","zh-Hans"],"offers":{"@type":"Offer","price":"0","priceCurrency":"SGD"},"author":{"@type":"Person","name":"Jun Man Chin","url":"https://pawconnectsocial.com/press/"}}]}</script>
@@ -47,7 +47,7 @@
 <section aria-label="Park in motion" id="demo" class="stage">
  <div class="world" id="world">
   <p class="view-status" id="status" role="status">Loading the park…</p>
-  <div class="callout" id="marker" hidden><button type="button" class="callout-hit" id="callout-hit" aria-label="Walking trail"></button><i aria-hidden="true"></i><div><strong id="walker-state">Walk in progress</strong><span id="walker-meta"></span><button type="button" id="callout-link" hidden data-copy="full">See the full PawAI example</button></div></div>
+  <div class="callout" id="marker" hidden><button type="button" class="callout-hit" id="callout-hit" aria-label="Walking trail"></button><i aria-hidden="true"></i><div><strong id="walker-state">Walk in progress</strong><span id="walker-meta"></span><button type="button" id="callout-link" hidden data-copy="full">See the full PawAI example</button><button type="button" id="walk-go" hidden>Start your own walk</button></div></div>
   <button class="zone-pin" data-zone="fetch" type="button" hidden aria-pressed="false" data-copy="fetch">Fetch lawn</button>
   <button class="zone-pin" data-zone="cats" type="button" hidden aria-pressed="false" data-copy="cats">Cat terrace</button>
   <button class="zone-pin" data-zone="birds" type="button" hidden aria-pressed="false" data-copy="birds">Bird pond</button>
@@ -121,6 +121,7 @@
    <p class="kicker">Pet ID</p><h2 id="pet-id-title" data-home="idTitle">A way home, on their collar.</h2><p data-home="idIntro">A finder scans the tag and sees the details you chose to share. They can reach you without installing the app.</p><a class="see-more" href="/pet-id/">See how it works <span aria-hidden="true">→</span></a>
    <ol class="id-steps"><li><b>1</b><span data-home="idStep1">Turn on Pet ID and print the QR tag.</span></li><li><b>2</b><span data-home="idStep2">Anyone who finds Biscuit scans it with their phone camera.</span></li><li><b>3</b><span data-home="idStep3">You get an alert when the tag is scanned.</span></li></ol>
    <button class="button" id="scan-tag" type="button" data-home="scanButton">Scan the tag</button>
+   <p class="scan-hint" data-home="scanHint">On a computer? Point your phone camera at the tag to see the example page a finder gets.</p>
   </div>
   <div class="scan-stage" id="scan-stage">
    <div class="tag-mount"><div class="tag-object" aria-hidden="true"><div class="tag-ring"></div><div class="tag-center"><svg viewBox="0 0 64 64" fill="none"><path d="M5 23V5h18m18 0h18v18M5 41v18h18m18 0h18V41M15 15h8v8h-8zm26 0h8v8h-8zM15 41h8v8h-8z" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M32 16v14h9m-25 2h11m6 5v12h9m-1-13h9m-2 8v7M30 21h4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><i class="scan-line"></i></div></div></div>
@@ -188,5 +189,5 @@
 
 </main>
 <footer class="pc-footer"><div class="pc-wrap"><div><a class="pc-brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="25" height="25">PawConnect</a><p>Life with your pet, in one place. Made in Singapore.</p></div><nav aria-label="Footer"><a href="/pawai/">PawAI</a><a href="/pet-id/">Pet ID</a><a href="/explore/">Explore</a><a href="/community/">Community</a><a href="/guides/">Guides</a><a href="/business/">For business</a><a href="/press/">Press</a><a href="/support.html">Support</a><a href="/report-a-problem.html">Report a problem</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav><p class="pc-fine"><span>© 2026 PawConnect</span><a href="mailto:support@pawconnectsocial.com">support@pawconnectsocial.com</a><span>Image shared without your consent? <a href="/terms.html#take-it-down">Take It Down</a></span><span>Pets, people and places in our examples are made up.</span></p><p class="pc-fine credits" data-home="credits">3D models: Quaternius (CC0); cat models: J-Toastie, elkiotbear and Hiroyuki Kajiwara (CC BY 3.0, via Poly Pizza).</p></div></footer>
-<script type="module" src="/assets/home/park.js?v=9"></script><script type="module" src="/assets/home/scenes.js"></script><script type="module" src="/assets/home/home.js?v=growth4"></script>
+<script type="module" src="/assets/home/park.js?v=10"></script><script type="module" src="/assets/home/scenes.js?v=3"></script><script type="module" src="/assets/home/home.js?v=growth4"></script>
 </body></html>

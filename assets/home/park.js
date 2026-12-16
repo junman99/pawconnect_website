@@ -7,6 +7,7 @@ const calloutTitle = document.querySelector('#walker-state');
 const calloutMeta = document.querySelector('#walker-meta');
 const calloutLink = document.querySelector('#callout-link');
 const calloutHit = document.querySelector('#callout-hit');
+const walkButton = document.querySelector('#walk-go');
 const backButton = document.querySelector('#park-back');
 const pins = [...document.querySelectorAll('.zone-pin')];
 const aiPin = document.querySelector('#ai-pin');
@@ -19,12 +20,18 @@ const words = {
     marker:'Walk in progress',sniff:'Stopping to sniff',walked:'%1$s km with Biscuit',fetchTitle:'Playing fetch',catsTitle:'Three cats in the sun',
     birdsTitle:'Ducks on the pond',fetchMeta:'A golden retriever, ball after ball',catsMeta:'Ginger, white and black, on the terrace',birdsMeta:'Two ducks and three ducklings',pawaiTitle:'PawAI',reply:'“Mochi’s continued weight loss warrants calling Dr Lim today rather than waiting for her recheck.”',
     full:'See the full PawAI example',ai:'Show the PawAI pavilion',back:'Back to the park',scene:'Park in motion',
-    loading:'Loading the park…',failed:'The animated park could not load on this device.'},
+    loading:'Loading the park…',failed:'The animated park could not load on this device.',
+    walkStart:'Start your own walk',walkStop:'Finish walk',walkAgain:'Start another walk',walking:'Your walk · %1$s',walkWith:'%1$s with Biscuit',walkSaved:'Walk saved',
+    fetchTry:'Tap the lawn to throw the ball',catsTry:'Tap a cat to say hello',birdsTry:'Tap a duck to say hello',
+    say:{dog:'Woof!',cat:'Purr…',duck:'Quack!'}},
   zh: {trail:'散步小径',fetch:'捡球草坪',cats:'猫咪花台',birds:'观鸟池塘',pawai:'PawAI 凉亭',
     marker:'正在散步',sniff:'停下来闻一闻',walked:'已和 Biscuit 走了 %1$s 公里',fetchTitle:'正在玩捡球',catsTitle:'三只猫在晒太阳',
     birdsTitle:'鸭子在池塘里游',fetchMeta:'金毛一球接一球',catsMeta:'橘猫、白猫和黑猫在花台上',birdsMeta:'两只鸭子带着三只小鸭',pawaiTitle:'PawAI',reply:'“Mochi 就诊后仍持续掉体重，已达到报告中应提前联系诊所的情况。”',
     full:'查看完整 PawAI 示例',ai:'查看 PawAI 凉亭',back:'返回公园',scene:'公园散步演示',
-    loading:'正在加载公园…',failed:'这台设备无法加载动画公园。'}
+    loading:'正在加载公园…',failed:'这台设备无法加载动画公园。',
+    walkStart:'开始你的散步',walkStop:'结束散步',walkAgain:'再走一次',walking:'你的散步 · %1$s',walkWith:'和 Biscuit 走了 %1$s',walkSaved:'散步已保存',
+    fetchTry:'点一下草坪，把球扔出去',catsTry:'点一下猫咪，打个招呼',birdsTry:'点一下鸭子，打个招呼',
+    say:{dog:'汪！',cat:'呼噜…',duck:'嘎嘎！'}}
 };
 let lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';   // the site's /zh/ page starts in Chinese
 let playing = !reduced.matches;
@@ -34,10 +41,19 @@ let loadState = 'loading';
 let sniffing = false;
 let walkedKm = .25;
 let lastPin = null;
+// The visitor's own walk (Start your own walk, in the trail's close view): it counts along with Biscuit's walker.
+const myWalk = {state:'idle', startKm:0, km:0, seconds:0};
+const distance = km => km < 1 ? Math.round(km * 1000) + (lang === 'en' ? ' m' : ' 米') : km.toFixed(2) + (lang === 'en' ? ' km' : ' 公里');
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 function calloutText() {
   const text = words[lang];
-  if (focusZone === 'trail') return [sniffing ? text.sniff : text.marker, text.walked.replace('%1$s', walkedKm.toFixed(2))];
+  if (focusZone === 'trail') {
+    if (myWalk.state === 'walking') return [text.walking.replace('%1$s', clock(myWalk.seconds)), text.walkWith.replace('%1$s', distance(myWalk.km))];
+    if (myWalk.state === 'saved') return [text.walkSaved, distance(myWalk.km) + ' · ' + clock(myWalk.seconds)];
+    return [sniffing ? text.sniff : text.marker, text.walked.replace('%1$s', walkedKm.toFixed(2))];
+  }
   if (focusZone === 'pawai') return [text.pawaiTitle, text.reply];
+  if (closeView && text[focusZone + 'Try']) return [text[focusZone + 'Title'], text[focusZone + 'Try']];
   return [text[focusZone + 'Title'], text[focusZone + 'Meta'] || text[focusZone]];
 }
 function paintCallout() {
@@ -47,6 +63,14 @@ function paintCallout() {
   callout.classList.toggle('is-ai', focusZone === 'pawai');
   calloutLink.hidden = !(focusZone === 'pawai' && closeView);
   calloutHit.hidden = closeView;
+  // The walk button shows in the trail's close view, and in the wide view while a walk is on (so it can be finished).
+  const walkShown = focusZone === 'trail' && (closeView || myWalk.state === 'walking');
+  walkButton.hidden = !walkShown;
+  if (walkShown) {
+    const label = words[lang][myWalk.state === 'walking' ? 'walkStop' : myWalk.state === 'saved' ? 'walkAgain' : 'walkStart'];
+    if (walkButton.textContent !== label) walkButton.textContent = label;
+  }
+  callout.classList.toggle('is-walking', myWalk.state === 'walking');
 }
 function labels() {
   const text = words[lang];
@@ -870,6 +894,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
         if (stop > .75 !== sniffing) { sniffing = stop > .75; paintCallout(); }
         // .8 world units a second reads as a brisk walk: about 1.3 m a second.
         walkedKm = .25 + walk.walked * .0016;
+        if (myWalk.state === 'walking') { myWalk.km = walkedKm - myWalk.startKm; myWalk.seconds += delta; }
         traceGeometry.setDrawRange(0, Math.min(361, 1 + Math.floor((walk.distance - length * startU) / length * 360)));
       }
     }
@@ -913,6 +938,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const hand = man.bone('PalmR').getWorldPosition(tmpC);
     const toLanding = Math.atan2(s.landing.x - thrower.pos.x, s.landing.z - thrower.pos.z);
     let manTargets = {idle:1}, dogRest = 'idle', targetSpeed = 0, steerTo = null;
+    if (s.phase === 'wait' && s.request) { s.landing = s.request; s.request = null; s.clock = Math.max(s.clock, 1.1); }
     if (s.phase === 'wait') {
       thrower.yaw = yawToward(thrower.yaw, toLanding, delta * 2);
       s.dogYaw = yawToward(s.dogYaw, toLanding, delta * 2);
@@ -1056,6 +1082,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     updateDucks(seconds, delta);
     updateButterflies(seconds);
     updateBirds(seconds);
+    updateReactions(delta);
+    fadeAim(delta);
     if (!ready) return;
     updateWalks(seconds, delta);
     updateFetch(seconds, delta);
@@ -1064,6 +1092,116 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     scene.updateMatrixWorld(true);
     updateLeashes();
   }
+
+  // ---------- Things to try: tap an animal, throw the ball, start a walk; the view leans a little with the pointer ----------
+  const raycaster = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), ndc = new T.Vector2();
+  const reactions = [], sayings = [];
+  // Who can be tapped: [kind, the object that moves, the part that hops, its height, hop height in that part's units].
+  function pets() {
+    const list = [];
+    if (ready) for (const name of ['dog', 'dog2', 'golden', 'picnicDog']) if (people[name]) list.push(['dog', people[name].holder, people[name].inner, .5, .16]);
+    for (const cat of cats) list.push(['cat', cat.holder, cat.root, .45, .12]);
+    for (const d of ducks.slice(0, 2)) list.push(['duck', d.root, d.body, .2, .03]);
+    return list;
+  }
+  function pickPet(x, y, width, height) {
+    let best = null, bestScore = Infinity;
+    for (const pet of pets()) {
+      pet[1].getWorldPosition(tmpA);
+      const [bx, by, inside] = toScreen(tmpA, width, height);
+      const [, ty] = toScreen(tmpA.add(tmpC.set(0, pet[3], 0)), width, height);
+      if (!inside) continue;
+      const reach = Math.max(26, (by - ty) * .9), cy = (by + ty) / 2;
+      const d = Math.hypot(bx - x, cy - y);
+      if (d < reach && d / reach < bestScore) { bestScore = d / reach; best = pet; }
+    }
+    return best;
+  }
+  function react(pet) {
+    const [kind, mover, part, height, hop] = pet;
+    if (reactions.some(r => r.part === part)) return;
+    if (part.userData.restY === undefined) part.userData.restY = part.position.y;
+    reactions.push({kind, part, hop, t:0});
+    const el = document.createElement('span');
+    el.className = 'pet-say'; el.textContent = words[lang].say[kind]; el.setAttribute('aria-hidden', 'true');
+    world.append(el);
+    const say = {el, mover, height};
+    sayings.push(say);
+    setTimeout(() => { el.remove(); sayings.splice(sayings.indexOf(say), 1); }, 1500);
+    dirty = true; wake();
+  }
+  function updateReactions(delta) {
+    for (let i = reactions.length - 1; i >= 0; i--) {
+      const r = reactions[i];
+      r.t += delta;
+      // Dogs bounce twice, cats once, ducks bob.
+      const span = r.kind === 'dog' ? 1 : .7, k = Math.min(1, r.t / span);
+      const lift = r.kind === 'dog' ? Math.abs(Math.sin(k * Math.PI * 2)) : Math.sin(k * Math.PI);
+      r.part.position.y = r.part.userData.restY + lift * r.hop;
+      if (k >= 1) { r.part.position.y = r.part.userData.restY; reactions.splice(i, 1); }
+    }
+  }
+  function placeSayings(width, height) {
+    for (const say of sayings) {
+      say.mover.getWorldPosition(tmpA).add(tmpC.set(0, say.height + .15, 0));
+      const [x, y] = toScreen(tmpA, width, height);
+      say.el.style.left = x + 'px'; say.el.style.top = y + 'px';
+    }
+  }
+  // A tap on the fetch lawn sends the next ball there; the dog chases it as usual.
+  const fetchLawn = {x:6.14, z:1.9, rx:2.5, rz:1.4};
+  const aim = new T.Mesh(new T.RingGeometry(.16, .2, 32), new T.MeshBasicMaterial({color:'#fff8f4', transparent:true, opacity:0, depthWrite:false}));
+  aim.rotation.x = -Math.PI / 2; aim.visible = false; scene.add(aim);
+  function groundAt(x, y, width, height) {
+    ndc.set(x / width * 2 - 1, -(y / height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.ray.intersectPlane(ground, tmpB);
+  }
+  function throwTo(point) {
+    const dx = (point.x - fetchLawn.x) / fetchLawn.rx, dz = (point.z - fetchLawn.z) / fetchLawn.rz, out = Math.hypot(dx, dz);
+    if (out > 1.25) return false;
+    const k = out > .85 ? .85 / out : 1;
+    // Never at the thrower's feet: at least 1.6 m out.
+    const target = new T.Vector3(fetchLawn.x + dx * k * fetchLawn.rx, .07, fetchLawn.z + dz * k * fetchLawn.rz);
+    if (target.distanceTo(thrower.pos) < 1.6) target.sub(thrower.pos).setY(0).setLength(1.6).add(thrower.pos).setY(.07);
+    fetchState.request = target;
+    aim.position.set(target.x, .06, target.z); aim.visible = true; aim.material.opacity = .9; aim.userData.t = 0;
+    dirty = true; wake();
+    return true;
+  }
+  function fadeAim(delta) {
+    if (!aim.visible) return;
+    aim.userData.t += delta;
+    aim.material.opacity = Math.max(0, .9 - aim.userData.t * .45);
+    aim.scale.setScalar(1 + aim.userData.t * .4);
+    if (aim.material.opacity <= 0) aim.visible = false;
+  }
+  renderer.domElement.addEventListener('click', event => {
+    if (loadState !== 'ready') return;
+    const box = renderer.domElement.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+    const pet = pickPet(x, y, box.width, box.height);
+    if (pet) { react(pet); return; }
+    if (ready && (focusZone === 'fetch' || !closeView)) { const point = groundAt(x, y, box.width, box.height); if (point) throwTo(point); }
+  });
+  // Lean: on a computer the park turns a degree or two toward the pointer; as the page scrolls, the view tips down a little.
+  const lean = {x:0, y:0, tx:0, ty:0};
+  if (!phone) world.addEventListener('pointermove', event => {
+    if (!playing) return;
+    const box = world.getBoundingClientRect();
+    lean.tx = (event.clientX - box.left) / box.width - .5;
+    lean.ty = (event.clientY - box.top) / box.height - .5;
+    // Hovering an animal shows it can be tapped.
+    renderer.domElement.style.cursor = loadState === 'ready' && pickPet(event.clientX - box.left, event.clientY - box.top, box.width, box.height) ? 'pointer' : '';
+    wake();
+  }, {passive:true});
+  world.addEventListener('pointerleave', () => { lean.tx = lean.ty = 0; wake(); });
+  const scrollLean = () => { if (!playing) return; const box = world.getBoundingClientRect(); lean.scroll = Math.max(0, Math.min(1, -box.top / Math.max(1, box.height))); wake(); };
+  addEventListener('scroll', scrollLean, {passive:true});
+  walkButton.addEventListener('click', () => {
+    if (myWalk.state === 'walking') myWalk.state = 'saved';
+    else { myWalk.state = 'walking'; myWalk.startKm = walkedKm; myWalk.km = 0; myWalk.seconds = 0; }
+    paintCallout(); dirty = true; wake();
+  });
 
   // ---------- Camera, focus and callouts ----------
   const viewDir = new T.Vector3();
@@ -1111,9 +1249,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const desired = closeView ? 1 : 0;
     const snap = immediate || reduced.matches;
     viewBlend = snap ? desired : T.MathUtils.lerp(viewBlend, desired, .075);
-    const desiredAzimuth = portrait ? Math.PI / 2 : 0;
+    if (snap) { lean.x = lean.y = 0; } else { lean.x += (lean.tx - lean.x) * .06; lean.y += (lean.ty - lean.y) * .06; }
+    const desiredAzimuth = (portrait ? Math.PI / 2 : 0) + (snap ? 0 : lean.x * .05);
     azimuth = snap ? desiredAzimuth : T.MathUtils.lerp(azimuth, desiredAzimuth, .1);
-    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4);
+    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5 + (lean.scroll || 0) * 5));
     const reach = 19;
     const offset = new T.Vector3(.17 * reach * Math.cos(elevation), reach * Math.sin(elevation), reach * Math.cos(elevation)).applyAxisAngle(up, azimuth);
     viewDir.copy(offset).setY(0).normalize();
@@ -1150,6 +1289,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     updateBlobs();
     renderer.render(scene, camera);
     placeLabels(width, height);
+    placeSayings(width, height);
   }
   const toScreen = (point, width, height) => { anchor.copy(point).project(camera); return [(anchor.x + 1) * width / 2, (1 - anchor.y) * height / 2, Math.abs(anchor.x) < .98 && Math.abs(anchor.y) < .98]; };
   function placeLabels(width, height) {
@@ -1201,7 +1341,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       pose(time, delta);
     }
     const desired = closeView ? 1 : 0;
-    const moving = Math.abs(viewBlend - desired) > .002 || cameraFocus.distanceToSquared(focusPoint) > .0005;
+    const moving = Math.abs(viewBlend - desired) > .002 || cameraFocus.distanceToSquared(focusPoint) > .0005 || Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) > .002;
     if (dirty || playing || moving) { dirty = false; draw(); }
     if (visible && !document.hidden && (playing || moving)) frame = requestAnimationFrame(animate);
     else { frame = 0; last = 0; }
@@ -1234,6 +1374,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   }
   function leave() {
     closeView = false;
+    if (myWalk.state === 'saved') myWalk.state = 'idle';
     focusZone = 'trail';
     calloutScreen.init = false;
     dirty = true; labels(); wake();
@@ -1252,6 +1393,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
-  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
+  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
 }

@@ -19,7 +19,7 @@ const zh = {
   communityTitle:'和毛孩子的美好瞬间。',communityIntro:'关注喜欢的宠物，分享散步路线，把相册里的日常也分享给宠友。',
   moments:'瞬间',momentsCaption:'照片、故事和爪印',zoomCaption:'宠物短视频',walks:'散步',walkCaption:'GPS 路线、照片与分享',footage:'真实应用截图和录屏，使用演示账号。',
   idTitle:'在项圈上，留一条回家的路。',idIntro:'拾获者扫码后，就能看到你选择公开的资料。他们无需安装应用也能联系你。',
-  idStep1:'开启宠物 ID，打印二维码标签。',idStep2:'捡到 Biscuit 的人用手机相机扫一扫。',idStep3:'标签被扫描时，你会收到通知。',scanButton:'扫一扫标签',
+  idStep1:'开启宠物 ID，打印二维码标签。',idStep2:'捡到 Biscuit 的人用手机相机扫一扫。',idStep3:'标签被扫描时，你会收到通知。',scanButton:'扫一扫标签',scanHint:'在电脑上看？用手机相机扫一扫屏幕上的标签，看看捡到宠物的人会看到什么。',
   finderSample:'找回页面示例',finderStatus:'Biscuit 走失了',finderMeta:'彭布罗克威尔士柯基犬 · 红白色',finderText:'如果你看到了 Biscuit，可以在找回页面留言给主人。',
   finderContact:'给主人留言',finderResult:'这是示例。真实标签会显示主人开启的联系方式。',alertTitle:'宠物 ID',alertText:'Biscuit 的标签刚刚被扫描。',
   exploreTitle:'找到宠物需要的去处。',exploreIntro:'查找公园、兽医和美容店等地点。可以先收藏，需要时再打开路线指引。',
