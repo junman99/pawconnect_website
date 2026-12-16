@@ -2,7 +2,7 @@
 // (kit.js): leafy trees, palms, flowering bushes, flowers and grass from Quaternius' Ultimate Stylized Nature pack
 // (CC0, see /assets/home/park/nature/LICENSE.txt). Each model is height 1 with its base at y 0, one mesh per material.
 const BASE = '/assets/home/park/nature/';
-export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small', 'Grass_Large', 'Rock_1', 'Rock_2'];
+export const MODELS = ['NormalTree_5', 'MapleTree_4', 'PalmTree_3', 'Bush_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Grass_Small', 'Grass_Large', 'Rock_1', 'Rock_2'];
 const TEXTURES = ['NormalTree_Leaves', 'NormalTree_Bark', 'MapleTree_Leaves', 'MapleTree_Bark', 'PalmTree_Leaves', 'PalmTree_Trunk', 'Bush_Leaves', 'Flowers', 'Grass', 'Rocks'];
 const LEAFY = /Leaves|Flowers|Grass/;
 
@@ -12,7 +12,7 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
   const texLoader = new T.TextureLoader();
   const [gltfs, maps] = await Promise.all([
     Promise.all(only.map((name) => loader.loadAsync(BASE + name + '.glb'))),
-    Promise.all(TEXTURES.map((name) => texLoader.loadAsync(BASE + name + '.webp')))
+    Promise.all(TEXTURES.map((name) => texLoader.loadAsync(BASE + name + '.webp?v=2')))
   ]);
   const texture = {};
   TEXTURES.forEach((name, i) => { const t = maps[i]; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; texture[name] = t; });
@@ -56,8 +56,9 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
 
 // A picture of one model, seen from the given camera direction, for far-away trees drawn as flat cards (2 triangles each).
 // The card is 1.6 wide and 1.6 tall with the trunk's foot .16 above its bottom edge (see card()).
-export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 256}) {
-  const target = new T.WebGLRenderTarget(size, size, {type: T.HalfFloatType, samples: 4});
+export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 512}) {
+  // 8-bit sRGB, not half float: every phone can render to it, multisample it and filter its mipmaps (half-float support varies on iPhones).
+  const target = new T.WebGLRenderTarget(size, size, {type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace, samples: 4});
   target.texture.generateMipmaps = true; target.texture.minFilter = T.LinearMipmapLinearFilter;
   const stage = new T.Scene();
   for (const light of lights) {

@@ -279,7 +279,7 @@ export function createWorld(host, {zh = false} = {}) {
   const whenPlanted = (fn) => { if (plantsDone) fn(); else plantedHooks.push(fn); };
   async function dressPlants() {
     if (raw) return;   // no WebAssembly for the compressed models on this page: keep the simple shapes
-    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=4'), loaderReady]);
+    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=7'), loaderReady]);
     const plants = await loadPlants(T, loader);
     const {parts, materialFor} = plants;
     // The town is lit brighter than the home page park: deepen the leaves to keep its sage greens.
@@ -319,12 +319,12 @@ export function createWorld(host, {zh = false} = {}) {
       }
     }
     // Flower beds: a few bushes and flower clumps instead of balls.
-    const bedPlants = {Bush_Small_Flowers: [], Flower_4_Clump: [], Plant_Flowers: [], Bush_Flowers: []};
+    const bedPlants = {Bush_Flowers: [], Flower_4_Clump: [], Plant_Flowers: []};
     for (const {g, x, z} of planted.beds) {
-      const picks = ['Bush_Small_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Bush_Flowers', 'Flower_4_Clump'];
+      const picks = ['Bush_Flowers', 'Flower_4_Clump', 'Plant_Flowers', 'Flower_4_Clump', 'Plant_Flowers'];   // not Bush_Small_Flowers: it is a long hedge
       for (let k = 0; k < 5; k++) {
         const a = random() * 6.3, r = random() * .38, name = picks[k];
-        bedPlants[name].push([x + Math.cos(a) * r, .03, z + Math.sin(a) * r * .7, name.startsWith('Bush') ? .3 + random() * .1 : .22 + random() * .08, random() * 6.3]);
+        bedPlants[name].push([x + Math.cos(a) * r, .03, z + Math.sin(a) * r * .7, name.startsWith('Bush') ? .25 + random() * .06 : .22 + random() * .08, random() * 6.3]);
       }
       g.visible = false;
     }

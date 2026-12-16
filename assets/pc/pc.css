@@ -34,7 +34,8 @@ a{color:inherit;text-underline-offset:4px}
 .pc-nav a:hover{text-decoration:underline}
 .pc-nav a[aria-current]{color:var(--pc-coral);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
 .pc-actions{display:flex;align-items:center;gap:14px}
-.pc-lang{font-weight:650;font-size:.95rem;text-decoration:none;color:var(--pc-ink);min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+.pc-lang{font-weight:650;font-size:.95rem;text-decoration:none;color:var(--pc-ink);min-height:44px;display:inline-flex;align-items:center;padding:0 4px;white-space:nowrap}
+@media(max-width:360px){.pc-header .pc-brand{font-size:0;gap:0}.pc-actions{gap:10px}}   /* iPhone SE: logo mark only, so 中文 and Get the app fit */
 .pc-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:100px;background:var(--pc-coral);color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;white-space:nowrap;transition:background .2s}
 .pc-cta:hover{background:#a63f31}
 .pc-subnav{display:none}
