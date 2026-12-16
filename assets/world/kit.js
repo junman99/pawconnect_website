@@ -279,7 +279,7 @@ export function createWorld(host, {zh = false} = {}) {
   const whenPlanted = (fn) => { if (plantsDone) fn(); else plantedHooks.push(fn); };
   async function dressPlants() {
     if (raw) return;   // no WebAssembly for the compressed models on this page: keep the simple shapes
-    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=2'), loaderReady]);
+    const [{loadPlants, snapshot, cards}, loader] = await Promise.all([import('./plants.js?v=4'), loaderReady]);
     const plants = await loadPlants(T, loader);
     const {parts, materialFor} = plants;
     // The town is lit brighter than the home page park: deepen the leaves to keep its sage greens.
@@ -307,15 +307,16 @@ export function createWorld(host, {zh = false} = {}) {
       const pictures = ['NormalTree_5', 'MapleTree_4'].map((name) => snapshot(T, {renderer, plants, name, quaternion, lights: [hemi, sun, fill]}));
       const shade = ['#dfe5d3', '#d3dac4', '#c8d1b8', '#e6e6d2'].map((c) => new T.Color(c));
       const ico = new T.IcosahedronGeometry(1, 1);
+      const shadowOnly = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
       for (const {spots, trunks, crowns} of planted.woods) {
         for (const [k, picture] of pictures.entries()) {
           const mine = spots.filter((spot, i) => (i % 3 === 1 ? 1 : 0) === k).map(([x, z, s]) => [x, z, s * 2.3]);
           scene.add(cards(T, picture, mine, shade));
         }
+        // Still cast the woods' shadows (drawn every frame here), but draw nothing on screen.
         crowns.geometry = ico;
-        trunks.layers.set(1); crowns.layers.set(1);
+        crowns.material = shadowOnly; trunks.visible = false;   // trunk shadows are lost under the crowns' anyway
       }
-      sun.shadow.camera.layers.enable(1);
     }
     // Flower beds: a few bushes and flower clumps instead of balls.
     const bedPlants = {Bush_Small_Flowers: [], Flower_4_Clump: [], Plant_Flowers: [], Bush_Flowers: []};

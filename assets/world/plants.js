@@ -43,7 +43,8 @@ export async function loadPlants(T, loader, {wind = null, only = MODELS} = {}) {
     const id = key + mode + (strength ?? '');
     if (!materials.has(id)) {
       const leafy = LEAFY.test(key);
-      const mat = new T.MeshStandardMaterial({map: texture[key], roughness: .85, alphaTest: leafy ? .5 : 0, side: leafy ? T.DoubleSide : T.FrontSide});
+      // Lambert, not physically based: plants fill much of the screen with overlapping leaves, and this is far cheaper per pixel.
+      const mat = new T.MeshLambertMaterial({map: texture[key], alphaTest: leafy ? .5 : 0, side: leafy ? T.DoubleSide : T.FrontSide});
       if (wind && leafy && mode === 'model') wind.apply(mat, {model: true, lift: .35, strength: strength ?? .045});
       if (wind && leafy && mode === 'instanced') wind.apply(mat, {instanced: true, strength: strength ?? (key === 'Grass' ? .2 : .03)});
       materials.set(id, mat);
@@ -74,19 +75,24 @@ export function snapshot(T, {renderer, plants, name, quaternion, lights, size = 
 
 // Far-away trees as flat cards that always face the camera (turned in the vertex shader, so any camera angle works with no
 // per-frame work). spots: [[x, z, scale], ...]; colours tint each card a little.
-export function cards(T, texture, spots, colours = []) {
+export function cards(T, texture, spots, colours = [], {wind = null, strength = .035} = {}) {
   const geometry = new T.PlaneGeometry(1.6, 1.6); geometry.translate(0, .64, 0);
   const material = new T.MeshBasicMaterial({map: texture, alphaTest: .5});
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `
+    if (wind) shader.uniforms.uWind = wind.time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + (wind ? 'uniform float uWind;' : ''))
+      .replace('#include <project_vertex>', `
       vec4 mvPosition = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         float cardScale = length(instanceMatrix[0].xyz);
-        mvPosition = viewMatrix * modelMatrix * vec4(instanceMatrix[3].xyz, 1.0) + vec4(transformed.xy * cardScale, 0.0, 0.0);
+        vec3 cardBase = instanceMatrix[3].xyz;
+        vec2 cardOffset = transformed.xy;
+        ${wind ? `cardOffset.x += sin(uWind * 1.6 + cardBase.x * .7 + cardBase.z * .45) * ${strength.toFixed(3)} * max(0.0, transformed.y - .35);` : ''}
+        mvPosition = viewMatrix * modelMatrix * vec4(cardBase, 1.0) + vec4(cardOffset * cardScale, 0.0, 0.0);
       #endif
       gl_Position = projectionMatrix * mvPosition;`);
   };
-  material.customProgramCacheKey = () => 'card';
+  material.customProgramCacheKey = () => 'card' + (wind ? strength : '');
   const mesh = new T.InstancedMesh(geometry, material, spots.length);
   const m4 = new T.Matrix4();
   spots.forEach(([x, z, s], k) => { mesh.setMatrixAt(k, m4.makeScale(s, s, s).setPosition(x, 0, z)); if (colours.length) mesh.setColorAt(k, colours[k % colours.length]); });

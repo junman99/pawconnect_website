@@ -127,6 +127,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const reshadow = () => { renderer.shadowMap.needsUpdate = true; };
+  const shadowPass = new T.WebGLRenderTarget(1, 1);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -717,9 +718,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
-  const natureReady = import('./nature.js?v=12')
+  let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
+  const natureReady = import('./nature.js?v=15')
     .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
-      done:() => { reshadow(); dirty = true; wake(); }}))
+      done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
     if (!gltf.userData.baseHeight) { const b = new T.Box3().setFromObject(gltf.scene); gltf.userData.baseHeight = b.max.y - b.min.y; }
@@ -1186,7 +1188,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // Lean: on a computer the park turns a degree or two toward the pointer; as the page scrolls, the view tips down a little.
   const lean = {x:0, y:0, tx:0, ty:0};
   if (!phone) world.addEventListener('pointermove', event => {
-    if (!playing) return;
+    // Only over the park itself: over a label or button the view holds still, so the label stays under the pointer.
+    if (!playing || event.target !== renderer.domElement) return;
     const box = world.getBoundingClientRect();
     lean.tx = (event.clientX - box.left) / box.width - .5;
     lean.ty = (event.clientY - box.top) / box.height - .5;
@@ -1287,6 +1290,14 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     trace.material.opacity += (routeTarget - trace.material.opacity) * (snap ? 1 : .08);
     trace.visible = trace.material.opacity > .01;
     updateBlobs();
+    if (plantDetail) plantDetail(viewBlend > .2);
+    // The shadow map is drawn only when the light or scenery changes. Three.js picks shadow casters by the main camera's layers,
+    // so that draw happens in a throwaway 1-pixel pass that also sees layer 1 (casters the visitor never sees: the round woods,
+    // and the tree models while the wide view shows their pictures).
+    if (renderer.shadowMap.needsUpdate) {
+      camera.layers.enable(1); renderer.setRenderTarget(shadowPass); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); camera.layers.disable(1);
+    }
     renderer.render(scene, camera);
     placeLabels(width, height);
     placeSayings(width, height);

@@ -4,8 +4,8 @@
 //
 // Phone budget: the 30 trees inside the park are real models; the 260 trees around it are flat pictures of the same
 // models, rendered once at load from the park camera's angle (2 triangles each). The old round shapes stay as invisible
-// shadow casters (layer 1, seen only by the sun's shadow camera, which draws once).
-import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=2';
+// shadow casters (layer 1: park.js draws the shadow map, once, in a pass that sees that layer).
+import {loadPlants, snapshot, cards} from '/assets/world/plants.js?v=4';
 
 export async function upgradeNature(T, park) {
   const {loader, scene, trees, forest, beds, tufts, pebbles, pond, wind, sun, hemi, renderer, done} = park;
@@ -16,6 +16,9 @@ export async function upgradeNature(T, park) {
   const {parts, materialFor} = plants;
 
   // ---------- Trees, palms and flowering bushes inside the park: one model each, so a tree can still fade when it hides a subject ----------
+  // In the wide view they are drawn as pictures too (the same angle, so they look the same, at a fraction of the cost);
+  // the models come in when the camera moves in close. The models always cast the (static) shadows.
+  const nearModels = [], nearSpots = {};
   for (const [i, item] of trees.entries()) {
     if (!['tree', 'palm', 'frangipani'].includes(item.kind)) continue;
     const name = item.kind === 'palm' ? 'PalmTree_3' : item.kind === 'frangipani' ? 'Bush_Flowers' : (i % 3 === 1 ? 'MapleTree_4' : 'NormalTree_5');
@@ -29,6 +32,8 @@ export async function upgradeNature(T, park) {
       return mesh;
     });
     holder.updateMatrixWorld(true);
+    nearModels.push(...made);
+    (nearSpots[name] = nearSpots[name] || []).push([item.x, item.z, height]);
     for (const old of item.parts) old.visible = false;
     item.parts = made;
     scene.add(holder);
@@ -37,13 +42,23 @@ export async function upgradeNature(T, park) {
   // ---------- The ring of trees around the park: pictures of the models, rendered once ----------
   park.camera.updateMatrixWorld(true);
   const shade = ['#ffffff', '#f1f3e6', '#e3e8d4', '#fff8ec'].map(c => new T.Color(c));
+  const pictures = {};
+  const picture = name => pictures[name] || (pictures[name] = snapshot(T, {renderer, plants, name, quaternion:park.camera.quaternion, lights:[hemi, sun]}));
+  const nearCards = Object.entries(nearSpots).map(([name, spots]) => { const mesh = cards(T, picture(name), spots, [], {wind, strength:.03}); scene.add(mesh); return mesh; });
+  let close = null;
+  const detail = on => {
+    if (on === close) return;
+    close = on;
+    for (const mesh of nearModels) mesh.layers.set(on ? 0 : 1);
+    for (const mesh of nearCards) mesh.visible = !on;
+  };
+  detail(false);
   for (const [k, name] of ['NormalTree_5', 'MapleTree_4'].entries()) {
-    const texture = snapshot(T, {renderer, plants, name, quaternion:park.camera.quaternion, lights:[hemi, sun]});
+    const texture = picture(name);
     const spots = forest.spots.filter((spot, i) => (i % 3 === 1 ? 1 : 0) === k).map(([x, z, s]) => [x, z, s * 1.9]);
     scene.add(cards(T, texture, spots, shade));
   }
   for (const o of [forest.trunks, forest.crowns]) o.layers.set(1);
-  sun.shadow.camera.layers.enable(1);
 
   // ---------- Flower beds: bushes and flower clumps instead of balls ----------
   const placed = new Map();
@@ -82,5 +97,5 @@ export async function upgradeNature(T, park) {
   }
   beds.flowers.visible = beds.leafy.visible = false;
   tufts.visible = false;
-  done();
+  done({detail});
 }

@@ -2,7 +2,7 @@
 // Sunrise Pet Clinic, Mochi's home and the PawAI pavilion stand along a path. Scrolling the story moves the camera: the vet's report
 // comes out of the clinic, Mochi weighs in at home, the recheck goes on the calendar, then all three records fly to PawAI.
 // In "Try it" the page's own switches send a record back home or to PawAI, and the real reply changes beside it.
-import {createWorld, T} from './kit.js?v=2';
+import {createWorld, T} from './kit.js?v=3';
 
 const root = document.querySelector('.aiw');
 const stage = root && root.querySelector('.aiw-stage');
