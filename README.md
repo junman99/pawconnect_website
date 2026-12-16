@@ -12,6 +12,8 @@ Website analytics uses the dedicated Firebase web app **PawConnect marketing web
 
 Marketing scripts apply to 52 public marketing pages. Never load them on share, recovery, invitation, business, account or legal pages. Keep the protected addresses and association file intact. Existing `guides`, `press` and `vet-visit-note` Apple tokens are retained for ordinary visits; bounded source tags map to coarse channel/intent campaigns. Apple privacy thresholds can suppress small campaign results.
 
+Search tune-up: after the generators and `prepare_growth_site.py`, run `python3 .github/scripts/seo_pass.py --site .` (titles and descriptions for keyword-weak pages, Organization/FAQ/Article structured data, links to the Singapore guides, sitemap `lastmod`). It is safe to run again; the generators overwrite what it changes.
+
 Checks run without installing application dependencies:
 
 ```sh
