@@ -1288,13 +1288,17 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   function draw(immediate = false) {
     const {width, height, portrait, rect} = layout();
     const aspect = width / Math.max(1, height);
+    // On a phone held upright the camera comes lower and closer than on a laptop (28 degrees instead of 40, a third closer), so
+    // the pets and people read as characters instead of dots on a map. The outer edges of the park are cropped; the four places
+    // (cats, pond, PawAI, fetch lawn) stay in the frame.
+    const phoneFrame = portrait && width < 600;
     const desired = closeView ? 1 : 0;
     const snap = immediate || reduced.matches;
     viewBlend = snap ? desired : T.MathUtils.lerp(viewBlend, desired, .075);
     if (snap) { lean.x = lean.y = 0; } else { lean.x += (lean.tx - lean.x) * .06; lean.y += (lean.ty - lean.y) * .06; }
     const desiredAzimuth = (portrait ? Math.PI / 2 : 0) + (snap ? 0 : lean.x * .05);
     azimuth = snap ? desiredAzimuth : T.MathUtils.lerp(azimuth, desiredAzimuth, .1);
-    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5 + (lean.scroll || 0) * 5));
+    const elevation = T.MathUtils.degToRad(phoneFrame ? 28 : portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5 + (lean.scroll || 0) * 5));
     const reach = 19;
     const offset = new T.Vector3(.17 * reach * Math.cos(elevation), reach * Math.sin(elevation), reach * Math.cos(elevation)).applyAxisAngle(up, azimuth);
     viewDir.copy(offset).setY(0).normalize();
@@ -1308,10 +1312,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       minX = Math.min(minX, anchor.x); maxX = Math.max(maxX, anchor.x); minY = Math.min(minY, anchor.y); maxY = Math.max(maxY, anchor.y);
     }
     const availW = rect.right - rect.left, availH = rect.bottom - rect.top;
-    const unitsPerPx = Math.max((maxX - minX) / availW, (maxY - minY) / availH) * (portrait ? 1.0 : .97);
+    const unitsPerPx = Math.max((maxX - minX) / availW, (maxY - minY) / availH) * (phoneFrame ? .66 : portrait ? 1.0 : .97);
     const wideHalf = unitsPerPx * height / 2;
     const wideCx = (minX + maxX) / 2 - ((rect.left + rect.right) / 2 - width / 2) * unitsPerPx;
-    const wideCy = (minY + maxY) / 2 + ((rect.top + rect.bottom) / 2 - height / 2) * unitsPerPx;
+    const wideCy = (minY + maxY) / 2 - (phoneFrame ? .8 : 0) + ((rect.top + rect.bottom) / 2 - height / 2) * unitsPerPx;
     // Close frame: the subject sits in the middle of the free rectangle.
     const closeHalf = portrait ? 3.2 : Math.max(2.7, 3.7 / aspect);
     const closeUnitsPerPx = closeHalf * 2 / height;
