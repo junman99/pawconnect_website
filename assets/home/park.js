@@ -743,7 +743,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   };
   const cnyParam = new URLSearchParams(location.search).get('cny');
   if (cnyParam !== null ? cnyParam !== '0' : lunarSeason()) {
-    import('./cny.js?v=5').then(({addLunarNewYear}) => {
+    import('./cny.js?v=6').then(({addLunarNewYear}) => {
       cny = addLunarNewYear(T, {scene, garden, phone, reduced, bake, material, mergeGeometries, people, reshadow, lampSpots, words, relabel:() => labels()});
       cny.update(time); dirty = true; wake();
       if (!playing) draw(true);
@@ -1388,11 +1388,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     }
     let treeBox = null;
     const festive = xmas || cny;
-    if (festive && !focused) {
-      // The Christmas tree (or the lion dance) counts as taken space, so a label goes beside or below it instead of over it.
+    if (festive?.landmark && !focused) {
+      // The Christmas tree counts as taken space, so a label goes beside or below it instead of over it.
       const [bx, by, inBase] = toScreen(festive.landmark.base, width, height), [, ty] = toScreen(festive.landmark.top, width, height);
       const tall = by - ty, half = festive.landmark.half;
-      // A wide landmark (two lions side by side) gives its own half-width; the tree is a narrow upright box.
+      // A wide landmark can give its own half-width; the tree is a narrow upright box.
       const [lx] = half ? toScreen(tmpA.copy(festive.landmark.base).add(tmpC.set(-half, 0, 0)), width, height) : [bx - tall * .4];
       const [rx] = half ? toScreen(tmpA.copy(festive.landmark.base).add(tmpC.set(half, 0, 0)), width, height) : [bx + tall * .4];
       if (inBase) placed.push(treeBox = [lx, ty, rx - lx, tall]);
