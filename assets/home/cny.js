@@ -1,14 +1,17 @@
 // Chinese New Year in the park (park.js loads this file only around the holiday, so the rest of the year it costs nothing).
-// A lion dance by the PawAI pavilion, a dragon dance on the lawn chasing its pearl, red lanterns on the lamp posts and the
-// pavilion, mandarin orange trees in pots, firecracker strings, a 福 on the café cart, red and gold clothes for the people
-// and little red vests for the dogs. Everything is drawn here (no downloads): moving parts are vertex-coloured meshes,
-// repeated ones instanced. ?cny=1 shows it on any date (and ?cny=0 hides it), for checking.
+// A lion dance by the PawAI pavilion, a dragon dance on the lawn chasing its pearl, firecracker strings that go off in bursts of
+// sparks, smoke and red paper, red lanterns on the lamp posts and the pavilion, mandarin orange trees in pots, a 福 on the café
+// cart, red and gold clothes for the people and little red vests for the dogs. Everything is drawn here (no downloads): the
+// cloth of the lions and the dragon is rebuilt every frame so it hangs and sways, fur is cards cut out of a drawn texture.
+// ?cny=1 shows it on any date (and ?cny=0 hides it), for checking.
 export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, material, mergeGeometries, people, reshadow, lampSpots, words, relabel = () => {}}) {
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const at = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) =>
     new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(sx, sy, sz));
-  const sphere = new T.SphereGeometry(1, 14, 10), small = new T.SphereGeometry(1, 8, 6);
+  const sphere = new T.SphereGeometry(1, 16, 12), small = new T.SphereGeometry(1, 8, 6);
   const cylinder = new T.CylinderGeometry(1, 1, 1, 14), cone = new T.ConeGeometry(1, 1, 14), box = new T.BoxGeometry(1, 1, 1);
+  let seed = 7;
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   // One geometry from many coloured pieces: [geometry, colour, matrix].
   function build(pieces) {
     const list = pieces.map(([geo, colour, m4]) => {
@@ -24,67 +27,209 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     merged.computeBoundingSphere();
     return merged;
   }
-  const painted = new T.MeshStandardMaterial({vertexColors:true, roughness:.62});
+  const painted = new T.MeshStandardMaterial({vertexColors:true, roughness:.55});
   const glowing = new T.MeshStandardMaterial({vertexColors:true, roughness:.5, emissive:'#5c0d07'});
-  const solid = (geo, parent, mat = painted) => { const o = new T.Mesh(geo, mat); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+  const solid = (geo, parent, mat = painted) => { const o = new T.Mesh(geo, mat); o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-  const RED = '#c8372f', DEEP = '#9e2320', GOLD = '#e6b84a', FUR = '#fbf5ea', INK = '#2b2628', SKIN = '#e0b393';
+  const RED = '#c8372f', DEEP = '#9e2320', GOLD = '#e6b84a', FUR = '#fbf5ea', INK = '#2b2628', SKIN = '#e0b393', JADE = '#2f7a5a';
+
+  // ---------- Drawn textures: sequinned scales for the cloth, and one sheet with the dragon's fin (top) and fur (bottom) ----------
+  function canvasTexture(size, draw) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.wrapS = T.RepeatWrapping;
+    return t;
+  }
+  // Rows of overlapping round scales, each shaded with a bright rim, like the sequinned cloth of a dance costume.
+  function scales(x, size, {base, light, dark, rim}, belly) {
+    x.fillStyle = dark; x.fillRect(0, 0, size, size);
+    const R = size / 8, rowGap = size / 10;
+    for (let row = 11; row >= -1; row--) for (let col = 8; col >= -1; col--) {
+      const cx = col * R + (row % 2) * R / 2, cy = row * rowGap;
+      const g = x.createRadialGradient(cx - R * .18, cy - R * .2, R * .05, cx, cy, R * .64);
+      g.addColorStop(0, light); g.addColorStop(.55, base); g.addColorStop(1, dark);
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R * .62, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = rim; x.lineWidth = size / 110; x.stroke();
+      x.fillStyle = '#fff7'; x.beginPath(); x.arc(cx - R * .2, cy - R * .22, R * .07, 0, Math.PI * 2); x.fill();
+    }
+    if (belly) {
+      // The dragon's belly: gold plates across the body, round the underside (both ends of the texture's height).
+      for (const [y0, y1] of [[0, size * .17], [size * .83, size]]) {
+        const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#f2cd68'); g.addColorStop(1, '#d9a23a');
+        x.fillStyle = g; x.fillRect(0, y0, size, y1 - y0);
+        x.strokeStyle = '#a8742a'; x.lineWidth = size / 90;
+        for (let px = size / 16; px < size; px += size / 8) { x.beginPath(); x.moveTo(px, y0); x.lineTo(px, y1); x.stroke(); }
+      }
+      x.fillStyle = '#f6e3a0';
+      for (const y of [size * .17, size * .83]) x.fillRect(0, y - size / 120, size, size / 60);
+    }
+  }
+  const dragonSkin = canvasTexture(256, (x, s) => scales(x, s, {base:'#d33a2c', light:'#ff7a55', dark:'#7f1612', rim:'#f0c35a'}, true));
+  const lionCloth = (base, light, dark, rim) => canvasTexture(256, (x, s) => scales(x, s, {base, light, dark, rim}, false));
+  const trimSheet = canvasTexture(256, (x, s) => {
+    // Top half: a row of fin spikes (gold, red tipped) standing on the line across the middle.
+    for (let i = 0; i < 8; i++) {
+      const x0 = i * s / 8, w = s / 8;
+      const g = x.createLinearGradient(0, s / 2, 0, 4); g.addColorStop(0, '#f6d36b'); g.addColorStop(.7, '#e79a35'); g.addColorStop(1, '#c4302a');
+      x.fillStyle = g; x.beginPath(); x.moveTo(x0, s / 2); x.quadraticCurveTo(x0 + w * .35, s * .22, x0 + w * .85, 6); x.quadraticCurveTo(x0 + w * .8, s * .3, x0 + w, s / 2); x.fill();
+      x.strokeStyle = '#a3402a'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0 + w * .45, s / 2); x.quadraticCurveTo(x0 + w * .55, s * .3, x0 + w * .8, s * .1); x.stroke();
+    }
+    // Bottom half: fur, strands hanging from the middle line, pale with darker roots.
+    for (let i = 0; i < 1400; i++) {
+      const px = Math.random() * s, len = s / 2 * (.5 + Math.random() * .5), shade = 205 + Math.random() * 50 | 0;
+      x.strokeStyle = `rgb(${shade},${shade},${shade - 10})`; x.lineWidth = 1 + Math.random() * 2;
+      x.beginPath(); x.moveTo(px, s / 2); x.quadraticCurveTo(px + (Math.random() - .5) * 10, s / 2 + len * .5, px + (Math.random() - .5) * 18, s / 2 + len); x.stroke();
+    }
+  });
+  const skinMat = new T.MeshStandardMaterial({map:dragonSkin, roughness:.45, metalness:.2, side:T.DoubleSide});
+  const furMat = new T.MeshStandardMaterial({map:trimSheet, vertexColors:true, alphaTest:.5, side:T.DoubleSide, roughness:.85});
+
+  // Fur cards: [root, tip, half-width vector, colour]. Root sits on the middle line of the sheet, the tip at the fur ends.
+  function furCards(cards, fin = false) {
+    const n = cards.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 12), index = [];
+    cards.forEach(([root, tip, side, colour], k) => {
+      const c = new T.Color(colour), u0 = rand(), u1 = u0 + .22;
+      [root.clone().sub(side), root.clone().add(side), tip.clone().sub(side), tip.clone().add(side)].forEach((v, j) => {
+        pos.set([v.x, v.y, v.z], (k * 4 + j) * 3); col.set([c.r, c.g, c.b], (k * 4 + j) * 3);
+      });
+      const vr = .5, vt = fin ? 1 : 0;
+      uv.set([u0, vr, u1, vr, u0, vt, u1, vt], k * 8);
+      index.push(k * 4, k * 4 + 2, k * 4 + 1, k * 4 + 1, k * 4 + 2, k * 4 + 3);
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();
+    return g;
+  }
+  // A ring of fur round an ellipse (centre c, radii rx and ry, in the x-y plane), each card pointing outwards and back.
+  function furRing(c, rx, ry, count, len, back, width, colour, from = 0, to = Math.PI * 2) {
+    const cards = [];
+    for (let i = 0; i < count; i++) {
+      const a = from + (to - from) * (i + .5) / count, out = V(Math.cos(a), Math.sin(a), 0);
+      const root = V(c.x + out.x * rx, c.y + out.y * ry, c.z);
+      cards.push([root, root.clone().add(out.clone().multiplyScalar(len)).add(V(0, 0, -back)), V(-out.y, out.x, 0).multiplyScalar(width), typeof colour === 'function' ? colour(i) : colour]);
+    }
+    return cards;
+  }
+  // Strips of quads whose roots and tips move every frame (the lions' hems, the dragon's fin and fringe).
+  function strips(counts, fin = false) {
+    const total = counts.reduce((a, b) => a + b, 0), pos = new Float32Array(total * 6), uv = new Float32Array(total * 4), col = new Float32Array(total * 6), index = [], starts = [];
+    let base = 0;
+    for (const n of counts) {
+      starts.push(base);
+      for (let j = 0; j < n; j++) {
+        uv.set([j * .35, .5, j * .35, fin ? 1 : 0], (base + j) * 4);
+        if (j < n - 1) { const a = (base + j) * 2; index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+      }
+      base += n;
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.setIndex(index);
+    g.boundingSphere = new T.Sphere(V(), 50);
+    return {
+      geo:g,
+      colour(strip, colour) { const c = new T.Color(colour); for (let j = 0; j < counts[strip]; j++) { col.set([c.r, c.g, c.b, c.r, c.g, c.b], (starts[strip] + j) * 6); } },
+      set(strip, j, r, t) { pos.set([r.x, r.y, r.z, t.x, t.y, t.z], (starts[strip] + j) * 6); },
+      done() { g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }
+    };
+  }
   const moving = [];
 
   // ---------- Lion dance: two lions, each two dancers under one costume, by the PawAI pavilion ----------
-  function lion(x, z, yaw, main, trim, phase) {
-    const root = group(scene, x, .03, z); root.rotation.y = yaw; root.scale.setScalar(1.45);
-    const body = group(root);
+  // Lion units are about a metre; the whole lion is scaled to the park's people.
+  const LS = .9;
+  function lion(x, z, yaw, colours, phase) {
+    const {main, trim, light, dark} = colours;
+    const root = group(scene, x, .03, z); root.rotation.y = yaw; root.scale.setScalar(LS);
+    const neck = group(root, 0, 1.0, .4);
+    const head = group(neck, 0, .14, .2);
+    // The head: a domed brow with a mirror and a horn, big lidded eyes, a round nose, cheeks and an open mouth.
     solid(build([
-      [sphere, main, at(0, .52, -.14, .3, .26, .5)],
-      [sphere, trim, at(0, .52, -.38, .306, .266, .07)], [sphere, trim, at(0, .52, .08, .306, .266, .07)],
-      [sphere, FUR, at(0, .33, -.14, .32, .05, .5)],
-      ...[-.5, -.3, -.1, .1].map(z => [small, FUR, at(0, .76, z - .04, .055, .04, .07)]),
-      [sphere, trim, at(0, .62, -.64, .09)], [sphere, FUR, at(0, .66, -.7, .06)]
-    ]), body);
-    const head = group(body, 0, .62, .38);
-    const fur = [];
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; fur.push([small, FUR, at(Math.cos(a) * .25, .06 + Math.sin(a) * .23, .08, .055)]); }
-    solid(build([
-      [sphere, main, at(0, .06, .04, .26, .24, .24)],
-      [sphere, trim, at(0, .06, .15, .22, .2, .11)],
-      [sphere, FUR, at(-.09, .13, .25, .062)], [sphere, FUR, at(.09, .13, .25, .062)],
-      [small, INK, at(-.09, .13, .305, .03)], [small, INK, at(.09, .13, .305, .03)],
-      [sphere, trim, at(-.09, .19, .25, .07, .025, .05)], [sphere, trim, at(.09, .19, .25, .07, .025, .05)],
-      [cone, trim, at(0, .32, .07, .04, .13, .04, -.3)],
-      [cylinder, '#e8eef2', at(0, .24, .2, .05, .012, .05, 1.25)],
-      [cone, main, at(-.19, .27, 0, .05, .1, .03, 0, 0, .4)], [cone, main, at(.19, .27, 0, .05, .1, .03, 0, 0, -.4)],
-      [sphere, DEEP, at(0, .03, .3, .05)],
-      [sphere, FUR, at(0, -.16, .2, .12, .08, .06)],
-      ...fur
+      [sphere, main, at(0, .08, -.03, .31, .27, .27)], [sphere, main, at(0, -.01, .12, .28, .22, .17)],
+      [sphere, trim, at(0, .2, .06, .25, .08, .2)], [sphere, light, at(0, .25, .1, .16, .05, .12)],
+      [cylinder, trim, at(0, .2, .21, .075, .02, .075, 1.3)], [cylinder, '#eef3f7', at(0, .2, .222, .058, .012, .058, 1.3)],
+      [cone, trim, at(0, .38, -.02, .045, .16, .045, -.35)], [sphere, RED, at(0, .47, -.05, .045)],
+      [sphere, '#fffdf8', at(-.14, .1, .2, .095, .09, .085)], [sphere, '#fffdf8', at(.14, .1, .2, .095, .09, .085)],
+      [sphere, INK, at(-.15, .1, .275, .045, .05, .02)], [sphere, INK, at(.15, .1, .275, .045, .05, .02)],
+      [small, '#fff', at(-.135, .12, .29, .012)], [small, '#fff', at(.165, .12, .29, .012)],
+      [sphere, trim, at(-.14, .16, .2, .11, .055, .1, -.25)], [sphere, trim, at(.14, .16, .2, .11, .055, .1, -.25)],
+      [sphere, dark, at(0, .0, .33, .085, .07, .07)], [small, INK, at(-.035, -.01, .395, .02)], [small, INK, at(.035, -.01, .395, .02)],
+      [sphere, main, at(-.14, -.07, .26, .11, .085, .09)], [sphere, main, at(.14, -.07, .26, .11, .085, .09)],
+      [sphere, trim, at(0, -.12, .25, .21, .035, .11)],
+      ...[-.12, -.06, 0, .06, .12].map(tx => [box, '#fffdf8', at(tx, -.15, .33 - Math.abs(tx) * .4, .035, .03, .02)]),
+      [sphere, '#6a1414', at(0, -.17, .17, .19, .08, .13)],
+      [sphere, main, at(-.28, .22, -.04, .06, .1, .04, 0, 0, .4)], [sphere, main, at(.28, .22, -.04, .06, .1, .04, 0, 0, -.4)],
+      [sphere, GOLD, at(-.1, .31, -.12, .04)], [sphere, RED, at(.1, .31, -.12, .04)]
     ]), head);
-    const jaw = group(head, 0, -.06, .12);
-    solid(build([[box, main, at(0, -.04, .08, .3, .06, .22)], [box, FUR, at(0, -.005, .17, .24, .02, .03)], [box, '#e88a8a', at(0, -.01, .07, .16, .02, .12)]]), jaw);
-    root.updateMatrixWorld(true);
-    // Four legs: gold-furred trousers, white cuffs, black shoes (pivot at the hip).
-    const legs = [[-.1, .25], [.1, .25], [-.1, -.45], [.1, -.45]].map(([lx, lz], k) => ({lx, lz, phase:k % 2 ? Math.PI : 0, back:k > 1}));
-    const lionObj = {root, body, head, jaw, legs, phase};
-    moving.push(lionObj);
-    return lionObj;
+    const jaw = group(head, 0, -.17, .06);
+    solid(build([
+      [sphere, main, at(0, -.03, .12, .2, .05, .17)], [sphere, trim, at(0, -.02, .25, .18, .03, .05)],
+      [sphere, '#e2585a', at(0, 0, .12, .12, .02, .12)],
+      ...[-.1, -.035, .035, .1].map(tx => [box, '#fffdf8', at(tx, .02, .26 - Math.abs(tx) * .3, .03, .03, .02)])
+    ]), jaw);
+    // Fur: a mane round the face, brows over the eyes, a fringe round the ears; a white beard under the jaw.
+    solid(furCards([
+      ...furRing(V(0, .04, .06), .33, .3, 40, .16, .07, .03, i => i % 3 ? FUR : trim),
+      ...furRing(V(0, .04, .02), .36, .33, 30, .1, .09, .035, FUR, Math.PI * .1, Math.PI * .9),
+      ...[-1, 1].flatMap(sx => [0, 1, 2, 3].map(k => { const r = V(sx * (.07 + k * .035), .2, .26); return [r, r.clone().add(V(sx * .02, .07, .03)), V(.018, 0, 0), FUR]; })),
+      ...[-1, 1].flatMap(sx => [0, 1, 2].map(k => { const r = V(sx * .3, .17 + k * .05, -.04); return [r, r.clone().add(V(sx * .08, .02, -.03)), V(0, .02, 0), FUR]; }))
+    ]), head, furMat);
+    solid(furCards(Array.from({length:12}, (_, i) => {
+      const tx = -.17 + i * .031, r = V(tx, -.06, .2 - Math.abs(tx) * .3);
+      return [r, r.clone().add(V(tx * .2, -.2 - rand() * .06, .03)), V(.02, 0, 0), FUR];
+    })), jaw, furMat);
+    // The cloth: an arch from hem to hem, from behind the head to the tail, rebuilt each frame (see drapeLion).
+    const ROWS = 12, COLS = 13, cloth = new T.BufferGeometry();
+    const clothPos = new Float32Array(ROWS * COLS * 3), clothUv = new Float32Array(ROWS * COLS * 2), clothIndex = [];
+    for (let i = 0; i < ROWS; i++) for (let k = 0; k < COLS; k++) {
+      clothUv.set([i / (ROWS - 1) * 3, k / (COLS - 1) * 2.2], (i * COLS + k) * 2);
+      if (i < ROWS - 1 && k < COLS - 1) { const a = i * COLS + k; clothIndex.push(a, a + COLS, a + 1, a + 1, a + COLS, a + COLS + 1); }
+    }
+    cloth.setAttribute('position', new T.BufferAttribute(clothPos, 3).setUsage(T.DynamicDrawUsage)); cloth.setAttribute('uv', new T.BufferAttribute(clothUv, 2));
+    cloth.setIndex(clothIndex); cloth.boundingSphere = new T.Sphere(V(), 4);
+    solid(cloth, root, new T.MeshStandardMaterial({map:lionCloth(main, light, dark, colours.rim), roughness:.5, metalness:.15, side:T.DoubleSide}));
+    // Fur along both hems, round the back, a crest down the spine and a tail tuft.
+    const fringe = strips([ROWS, ROWS, COLS, ROWS, 7]);
+    fringe.colour(0, FUR); fringe.colour(1, FUR); fringe.colour(2, FUR); fringe.colour(3, trim); fringe.colour(4, FUR);
+    solid(fringe.geo, root, furMat);
+    const legs = [[-.14, .34], [.14, .34], [-.14, -.72], [.14, -.72]].map(([lx, lz], k) => ({lx, lz, phase:k % 2 ? Math.PI : 0, back:k > 1}));
+    const L = {root, neck, head, jaw, cloth, clothPos, ROWS, COLS, fringe, legs, phase, x, z, yaw, colour:new T.Color(main)};
+    moving.push(L);
+    return L;
   }
-  const legGeo = build([[cylinder, '#e9c25a', at(0, -.16, 0, .05, .3, .05)], [sphere, FUR, at(0, -.3, 0, .065, .04, .065)], [box, INK, at(0, -.33, .03, .065, .03, .11)]]);
-  const lions = [lion(.45, -.55, .45, RED, GOLD, 0), lion(2.45, -.45, -.45, '#e8a93a', RED, 2.1)];
+  const lions = [
+    lion(.45, -.55, .45, {main:'#cf3328', trim:GOLD, light:'#ff7d5c', dark:'#7d1510', rim:'#f2c860'}, 0),
+    lion(2.45, -.45, -.45, {main:'#eab03c', trim:'#c8372f', light:'#ffe08a', dark:'#9a5a12', rim:'#fff1c0'}, 2.1)
+  ];
+  // Dancers' legs in furry trousers (tinted per lion) and black shoes; white fur cuffs over the shoes.
+  const legGeo = build([[cylinder, '#fff', at(0, -.3, 0, .075, .6, .075)], [sphere, '#fff', at(0, -.02, 0, .085, .06, .085)], [box, INK, at(0, -.73, .04, .09, .05, .17)]]);
   const lionLegs = new T.InstancedMesh(legGeo, painted, lions.length * 4);
-  lionLegs.castShadow = true; lionLegs.frustumCulled = false; scene.add(lionLegs);
+  const cuffGeo = furCards(Array.from({length:10}, (_, i) => { const a = i / 10 * Math.PI * 2, o = V(Math.cos(a), 0, Math.sin(a)); return [o.clone().multiplyScalar(.075).add(V(0, -.5, 0)), o.clone().multiplyScalar(.1).add(V(0, -.7, 0)), V(-o.z, 0, o.x).multiplyScalar(.035), FUR]; }));
+  const lionCuffs = new T.InstancedMesh(cuffGeo, furMat, lions.length * 4);
+  for (const o of [lionLegs, lionCuffs]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
+  lions.forEach((L, i) => { for (let k = 0; k < 4; k++) lionLegs.setColorAt(i * 4 + k, L.colour); });
 
   // ---------- Dragon dance: a long dragon on poles, its dancers following the pearl round the lawn ----------
   const route = {cx:-2.15, cz:-.9, rx:1.4, rz:.72};
-  // One long body of overlapping rings (so it reads as a single cloth), held up by a pole every third ring.
-  const N = 21, K = 1.45, GAP = .2, EVERY = 3;
-  const carriers = [0, 1]; for (let i = EVERY; i <= N; i += EVERY) carriers.push(i + 1);
-  const segGeo = build([
-    [sphere, RED, at(0, 0, 0, .15 * K, .145 * K, .17 * K)], [sphere, GOLD, at(0, -.05 * K, 0, .13 * K, .1 * K, .165 * K)],
-    [cone, GOLD, at(0, .155 * K, -.02 * K, .028 * K, .08 * K, .06 * K, -.4)], [sphere, '#3f7a55', at(0, .03 * K, 0, .152 * K, .028 * K, .15 * K)],
-    [sphere, FUR, at(0, -.115 * K, 0, .06 * K, .03 * K, .12 * K)]
-  ]);
-  const segments = new T.InstancedMesh(segGeo, painted, N); segments.castShadow = true; segments.frustumCulled = false; scene.add(segments);
-  const poleGeo = build([[cylinder, '#8a5a3c', at(0, .5, 0, .012, 1, .012)]]);
-  const poles = new T.InstancedMesh(poleGeo, painted, carriers.length); poles.castShadow = false; poles.frustumCulled = false; scene.add(poles);
+  const POLES = 8, M = 72, RING = 14, LENGTH = 2.9;   // poles, rings along the body, points round each ring, body length (radians of the oval)
+  const poleAt = k => .03 + k * (.92 / (POLES - 1));
+  const body = new T.BufferGeometry();
+  const bodyPos = new Float32Array(M * (RING + 1) * 3), bodyNormal = new Float32Array(M * (RING + 1) * 3), bodyUv = new Float32Array(M * (RING + 1) * 2), bodyIndex = [];
+  for (let j = 0; j < M; j++) for (let k = 0; k <= RING; k++) {
+    bodyUv.set([j / (M - 1) * 16, k / RING], (j * (RING + 1) + k) * 2);
+    if (j < M - 1 && k < RING) { const a = j * (RING + 1) + k; bodyIndex.push(a, a + 1, a + RING + 1, a + 1, a + RING + 2, a + RING + 1); }
+  }
+  body.setAttribute('position', new T.BufferAttribute(bodyPos, 3).setUsage(T.DynamicDrawUsage));
+  body.setAttribute('normal', new T.BufferAttribute(bodyNormal, 3).setUsage(T.DynamicDrawUsage));
+  body.setAttribute('uv', new T.BufferAttribute(bodyUv, 2)); body.setIndex(bodyIndex); body.boundingSphere = new T.Sphere(V(), 50);
+  solid(body, scene, skinMat);
+  // Fin along the spine (from the top half of the sheet) and white fur hanging along both sides, plus a tail tuft.
+  const fin = strips([M - 4], true), fringe = strips([M - 2, M - 2, 9]);
+  fin.colour(0, '#fff'); fringe.colour(0, FUR); fringe.colour(1, FUR); fringe.colour(2, GOLD);
+  solid(fin.geo, scene, furMat); solid(fringe.geo, scene, furMat);
+  const poleGeo = build([[cylinder, '#8a5a3c', at(0, .5, 0, .014, 1, .014)]]);
+  const poles = new T.InstancedMesh(poleGeo, painted, POLES + 1); poles.castShadow = false; poles.frustumCulled = false; scene.add(poles);
   // Dancers: black trousers, yellow top with a red sash, black hair, a little shorter than the park's people.
   const dancerGeo = build([
     [cylinder, INK, at(-.06, .3, 0, .055, .6, .055)], [cylinder, INK, at(.06, .3, 0, .055, .6, .055)],
@@ -92,25 +237,54 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     [sphere, SKIN, at(0, 1.18, 0, .11, .12, .11)], [sphere, INK, at(0, 1.23, -.01, .115, .08, .115)],
     [cylinder, '#f2c94c', at(-.17, .95, .06, .04, .34, .04, -.5)], [cylinder, '#f2c94c', at(.17, .95, .06, .04, .34, .04, -.5)]
   ]);
-  const dancers = new T.InstancedMesh(dancerGeo, painted, carriers.length); dancers.castShadow = true; dancers.frustumCulled = false; scene.add(dancers);
-  const dragonHead = group(scene); dragonHead.scale.setScalar(K);
-  const whisker = (side) => [cylinder, GOLD, at(side * .1, -.04, .3, .008, .3, .008, 1.2, 0, side * .9)];
+  const dancers = new T.InstancedMesh(dancerGeo, painted, POLES + 1); dancers.castShadow = false; dancers.frustumCulled = false; scene.add(dancers);
+  // The head: long snout with teeth and fangs, bulging eyes under gold brows, antlers, whiskers, a mane and a beard.
+  const dragonHead = group(scene), dragonJaw = group(dragonHead, 0, -.07, .02);
+  const antler = sx => [
+    [cylinder, GOLD, at(sx * .1, .3, -.12, .018, .28, .018, -.7, 0, sx * -.35)],
+    [cylinder, GOLD, at(sx * .14, .34, -.08, .013, .12, .013, .2, 0, sx * -.9)],
+    [cylinder, GOLD, at(sx * .15, .42, -.2, .012, .11, .012, -.3, 0, sx * -1.1)]
+  ];
+  const whisker = sx => new T.TubeGeometry(new T.CatmullRomCurve3([V(sx * .08, -.01, .42), V(sx * .22, .0, .38), V(sx * .36, -.08, .22), V(sx * .42, -.2, .1)]), 10, .009, 5);
   solid(build([
-    [sphere, RED, at(0, 0, .02, .2, .17, .25)], [sphere, RED, at(0, -.03, .24, .14, .1, .15)],
-    [sphere, GOLD, at(0, -.07, .22, .12, .05, .14)],
-    [sphere, FUR, at(-.1, .09, .17, .055)], [sphere, FUR, at(.1, .09, .17, .055)], [small, INK, at(-.11, .1, .215, .028)], [small, INK, at(.11, .1, .215, .028)],
-    [cone, GOLD, at(-.08, .22, -.08, .025, .2, .025, -.7, 0, .3)], [cone, GOLD, at(.08, .22, -.08, .025, .2, .025, -.7, 0, -.3)],
-    [sphere, '#3f7a55', at(0, .12, -.1, .16, .1, .14)], [cone, GOLD, at(0, .2, -.18, .03, .12, .08, -.6)],
-    [sphere, FUR, at(0, -.16, .08, .14, .07, .12)],
-    whisker(-1), whisker(1), [sphere, DEEP, at(0, -.01, .38, .04)]
+    [sphere, RED, at(0, .05, 0, .2, .19, .23)], [sphere, GOLD, at(0, .2, .04, .15, .06, .16)], [sphere, JADE, at(0, .24, .06, .07, .03, .08)],
+    [sphere, RED, at(0, .02, .26, .14, .09, .22)], [sphere, RED, at(0, .06, .44, .09, .07, .06)],
+    [small, INK, at(-.04, .08, .49, .018)], [small, INK, at(.04, .08, .49, .018)],
+    [sphere, GOLD, at(0, -.05, .28, .145, .03, .2)],
+    ...[0, 1, 2, 3, 4, 5].flatMap(i => [-1, 1].map(sx => [cone, '#fffdf8', at(sx * (.11 - i * .01), -.08, .16 + i * .05, .012, .04, .012, Math.PI)])),
+    [cone, '#fffdf8', at(-.06, -.1, .43, .018, .07, .018, Math.PI)], [cone, '#fffdf8', at(.06, -.1, .43, .018, .07, .018, Math.PI)],
+    [sphere, '#fffdf8', at(-.11, .14, .16, .07)], [sphere, '#fffdf8', at(.11, .14, .16, .07)],
+    [sphere, INK, at(-.12, .145, .215, .035, .04, .02)], [sphere, INK, at(.12, .145, .215, .035, .04, .02)],
+    [sphere, GOLD, at(-.11, .2, .15, .085, .035, .075, -.3)], [sphere, GOLD, at(.11, .2, .15, .085, .035, .075, -.3)],
+    [sphere, GOLD, at(-.16, -.01, .08, .08, .09, .09)], [sphere, GOLD, at(.16, -.01, .08, .08, .09, .09)],
+    [cone, RED, at(-.18, .19, -.06, .04, .1, .03, -.4, 0, .6)], [cone, RED, at(.18, .19, -.06, .04, .1, .03, -.4, 0, -.6)],
+    [sphere, '#5a1010', at(0, -.08, .2, .12, .05, .18)],
+    ...antler(-1), ...antler(1),
+    [whisker(-1), GOLD, new T.Matrix4()], [whisker(1), GOLD, new T.Matrix4()]
   ]), dragonHead);
-  // The tail: a gold and green fan.
-  const tail = group(scene); tail.scale.setScalar(K);
   solid(build([
-    [cone, GOLD, at(0, .04, -.12, .05, .2, .02, -1.9)], [cone, '#3f7a55', at(-.05, .02, -.1, .035, .16, .015, -1.8, 0, .5)], [cone, '#3f7a55', at(.05, .02, -.1, .035, .16, .015, -1.8, 0, -.5)]
-  ]), tail);
-  const pearl = new T.Mesh(new T.SphereGeometry(.09, 14, 10), new T.MeshStandardMaterial({color:'#fff3d6', emissive:'#c79a3a', emissiveIntensity:.6, roughness:.25}));
-  pearl.castShadow = true; scene.add(pearl);
+    [sphere, RED, at(0, -.03, .18, .12, .04, .2)], [sphere, GOLD, at(0, -.05, .18, .1, .02, .18)], [sphere, '#e2585a', at(0, 0, .18, .07, .015, .15)],
+    ...[0, 1, 2, 3].flatMap(i => [-1, 1].map(sx => [cone, '#fffdf8', at(sx * (.09 - i * .01), .02, .14 + i * .06, .011, .035, .011)]))
+  ]), dragonJaw);
+  solid(furCards([
+    ...furRing(V(0, .06, -.12), .2, .19, 34, .22, .12, .04, i => i % 4 ? FUR : GOLD),
+    ...[-1, 1].flatMap(sx => [0, 1, 2, 3].map(k => { const r = V(sx * (.05 + k * .035), .23, .17 - k * .02); return [r, r.clone().add(V(sx * .05, .08, -.06)), V(.018, 0, 0), FUR]; })),
+    ...Array.from({length:10}, (_, i) => { const tx = -.12 + i * .027, r = V(tx, -.1, .12 + Math.abs(tx) * -.3); return [r, r.clone().add(V(tx * .3, -.2, -.05)), V(.016, 0, 0), FUR]; })
+  ]), dragonHead, furMat);
+  const pearl = new T.Mesh(new T.SphereGeometry(.09, 16, 12), new T.MeshStandardMaterial({color:'#fff3d6', emissive:'#d9a640', emissiveIntensity:.8, roughness:.2}));
+  pearl.castShadow = false; scene.add(pearl);
+
+  // ---------- Soft round shadows under the dancers and the lions (the park's shadow map is drawn once, for still things) ----------
+  const blobTexture = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, '#fff'); g.addColorStop(.45, '#b3b3b3'); g.addColorStop(1, '#000');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return new T.CanvasTexture(c);
+  })();
+  const blobGeo = new T.PlaneGeometry(2, 2); blobGeo.rotateX(-Math.PI / 2);
+  const blobs = new T.InstancedMesh(blobGeo, new T.MeshBasicMaterial({color:'#3a2a22', alphaMap:blobTexture, transparent:true, opacity:.36, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2}), POLES + 1 + lions.length + 6);
+  blobs.frustumCulled = false; blobs.renderOrder = 1; scene.add(blobs);
 
   // ---------- Red lanterns on the lamp posts and under the pavilion roof ----------
   const lanternParts = (arm) => [
@@ -125,7 +299,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   eaves.forEach(([x, z], i) => roofLanterns.setMatrixAt(i, at(x, 1.08, z, 1.1)));
   for (const o of [lampLanterns, roofLanterns]) { o.castShadow = true; scene.add(o); }
 
-  // ---------- Mandarin orange trees in red pots, firecracker strings, a 福 on the café cart ----------
+  // ---------- Mandarin orange trees in red pots, a 福 on the café cart ----------
   const decor = group(garden);
   const orange = material('#f08a24', {roughness:.5}), leaf = material('#3f6b3a', {roughness:.75}), pot = material('#b3262a', {roughness:.5}), band = material(GOLD, {roughness:.4, metalness:.3});
   const mesh = (geo, mat, parent, m4) => { const o = new T.Mesh(geo, mat); m4.decompose(o.position, o.quaternion, o.scale); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
@@ -140,12 +314,87 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       mesh(small, orange, g, at(Math.cos(a) * Math.cos(b) * .2, .42 + Math.sin(b) * .22, Math.sin(a) * Math.cos(b) * .2, .035));
     }
   }
-  for (const [x, z] of [[.44, -2.5], [2.16, -2.5]]) {
-    const g = group(decor, x, 0, z);
-    mesh(sphere, band, g, at(0, 1.2, 0, .045));
-    for (let i = 0; i < 12; i++) mesh(cylinder, pot, g, at((i % 2 ? .035 : -.035), 1.13 - i * .05, 0, .016, .06, .016, 0, 0, i % 2 ? .5 : -.5));
-    mesh(cone, band, g, at(0, .5, 0, .03, .06, .03, Math.PI));
+
+  // ---------- Firecrackers: long red strings that go off from the bottom up, in sparks, smoke and a shower of red paper ----------
+  // One tall string on a bamboo pole beside the lion dance, two shorter ones on the pavilion's front pillars.
+  const POLE = {x:3.3, z:-1.2};
+  {
+    const bamboo = material('#a5b25a', {roughness:.62}), node = material('#7f8c3f', {roughness:.62}), knot = material(GOLD, {roughness:.4, metalness:.3});
+    const g = group(decor, POLE.x, .03, POLE.z);
+    mesh(cylinder, bamboo, g, at(0, 1.25, 0, .035, 2.5, .035));
+    for (let y = .4; y < 2.5; y += .42) mesh(cylinder, node, g, at(0, y, 0, .041, .03, .041));
+    mesh(cylinder, bamboo, g, at(.2, 2.42, 0, .022, .44, .022, 0, 0, Math.PI / 2));
+    mesh(sphere, knot, g, at(.4, 2.4, 0, .05));
+    for (const [x, z] of [[.44, -2.5], [2.16, -2.5]]) mesh(sphere, knot, group(decor, x, 0, z), at(0, 1.24, 0, .045));
   }
+  const strings = [
+    {top:V(POLE.x + .4, 2.35, POLE.z), n:44, period:15, offset:4, burn:4.4, floor:.035},
+    {top:V(.44, 1.2, -2.5), n:18, period:15, offset:11, burn:2.4, floor:.035},
+    {top:V(2.16, 1.2, -2.5), n:18, period:15, offset:11.3, burn:2.4, floor:.035}
+  ];
+  const CRACK = .046;   // spacing down the string
+  const crackerGeo = build([[cylinder, '#d42a22', at(0, 0, 0, .021, .085, .021)], [cylinder, GOLD, at(0, .045, 0, .022, .012, .022)], [cylinder, '#3a2a22', at(0, .056, 0, .004, .015, .004)]]);
+  const crackerCount = strings.reduce((a, s) => a + s.n, 0);
+  const crackers = new T.InstancedMesh(crackerGeo, painted, crackerCount);
+  const cords = new T.InstancedMesh(build([[cylinder, '#8f1d18', at(0, -.5, 0, .006, 1, .006)]]), painted, strings.length);
+  for (const o of [crackers, cords]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
+  // Particles: sparks and flashes (added light), smoke (soft grey), sized in world units like the Christmas snow.
+  const pointHalf = {value:400};
+  function cloud(max, glow) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(max * 3), 3).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('aSize', new T.BufferAttribute(new Float32Array(max), 1).setUsage(T.DynamicDrawUsage));
+    g.setAttribute('aColor', new T.BufferAttribute(new Float32Array(max * 4), 4).setUsage(T.DynamicDrawUsage));
+    const m = new T.ShaderMaterial({
+      uniforms:{uHalf:pointHalf}, transparent:true, depthWrite:false, blending:glow ? T.AdditiveBlending : T.NormalBlending,
+      vertexShader:`
+        attribute float aSize; attribute vec4 aColor; uniform float uHalf; varying vec4 vColor;
+        void main() { vColor = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize <= 0.0 ? 0.0 : clamp(aSize * projectionMatrix[1][1] * uHalf, 1.5, 96.0); }`,
+      fragmentShader:glow ? `
+        varying vec4 vColor;
+        void main() { float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .0, d); gl_FragColor = vec4(vColor.rgb, vColor.a * a * a); }` : `
+        varying vec4 vColor;
+        void main() { float d = length(gl_PointCoord - .5); float a = vColor.a * smoothstep(.5, .15, d); if (a < .01) discard; gl_FragColor = vec4(vColor.rgb, a); }`
+    });
+    const points = new T.Points(g, m);
+    points.frustumCulled = false; points.renderOrder = 3; scene.add(points);
+    const size = new T.Vector2();
+    points.onBeforeRender = gl => { gl.getDrawingBufferSize(size); pointHalf.value = size.y / 2; };
+    const list = Array.from({length:max}, () => ({life:0, age:1}));
+    let next = 0;
+    return {
+      emit(p) { Object.assign(list[next], p, {age:0}); next = (next + 1) % max; },
+      update(dt, gravity, drag) {
+        const pos = g.attributes.position.array, sz = g.attributes.aSize.array, col = g.attributes.aColor.array;
+        list.forEach((q, i) => {
+          if (q.age >= q.life) { sz[i] = 0; return; }
+          q.age += dt;
+          const k = Math.min(1, q.age / q.life);
+          q.vy -= gravity * dt; q.vx *= 1 - drag * dt; q.vy *= 1 - drag * dt; q.vz *= 1 - drag * dt;
+          q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+          pos[i * 3] = q.x; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z;
+          sz[i] = q.size0 + (q.size1 - q.size0) * k;
+          const fade = glow ? (1 - k) : Math.sin(k * Math.PI) * .9;
+          col.set([q.r + (q.r1 - q.r) * k, q.g + (q.g1 - q.g) * k, q.b + (q.b1 - q.b) * k, q.a * fade], i * 4);
+        });
+        g.attributes.position.needsUpdate = g.attributes.aSize.needsUpdate = g.attributes.aColor.needsUpdate = true;
+      }
+    };
+  }
+  const sparks = cloud(phone ? 420 : 700, true), smoke = cloud(phone ? 90 : 140, false);
+  // Red paper: little curled pieces that fly out, flutter down and stay on the ground until the next string is hung.
+  const PAPER = phone ? 380 : 600;
+  const paperGeo = new T.PlaneGeometry(.04, .026, 2, 1);
+  { const p = paperGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * .25); paperGeo.computeVertexNormals(); }
+  const paper = new T.InstancedMesh(paperGeo, new T.MeshStandardMaterial({color:'#fff', roughness:.7, side:T.DoubleSide}), PAPER);
+  paper.castShadow = false; paper.frustumCulled = false; scene.add(paper);
+  const paperBits = Array.from({length:PAPER}, (_, i) => ({on:false, x:0, y:-5, z:0, vx:0, vy:0, vz:0, rx:0, ry:0, rz:0, spin:0, landed:false}));
+  const paperShades = ['#d42a22', '#c3201b', '#e0392c', '#b51d18', '#e6b84a'].map(c => new T.Color(c));
+  paperBits.forEach((b, i) => paper.setColorAt(i, paperShades[i % 9 === 0 ? 4 : i % 4]));
+  let nextPaper = 0;
+  const hidden = new T.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < PAPER; i++) paper.setMatrixAt(i, hidden);
   bake(decor);
   // 福 (good fortune) on red paper, a diamond with a gold edge, on the cart's front and its side.
   const fu = document.createElement('canvas'); fu.width = fu.height = 256;
@@ -189,59 +438,208 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   if (words) { words.en.catsTitle = 'Three cats at the festival'; words.zh.catsTitle = '三只猫在逛新年'; relabel(); }
   reshadow();
 
-  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = V(), sc = V(1, 1, 1), up = V(0, 1, 0), fw = V(), tmp = V();
-  function pose(seconds) {
-    const still = reduced.matches;
-    // Lions: a bob, a nod, the jaw snapping; every 9 s the front dancer lifts the head high.
-    let li = 0;
-    for (const L of lions) {
-      const t = seconds + L.phase, rear = still ? 0 : Math.max(0, Math.sin((t % 9) / 9 * Math.PI * 2 - 4.2)) ** 2;
-      L.body.position.y = still ? 0 : Math.abs(Math.sin(t * 3.2)) * .04 + rear * .15;
-      L.body.rotation.x = -rear * .35;
-      L.head.rotation.set(-.25 * Math.sin(t * 2.2) - rear * .3, .45 * Math.sin(t * 1.3), .12 * Math.sin(t * 1.7));
-      L.jaw.rotation.x = .3 * (.5 + .5 * Math.sin(t * 5.5));
-      L.root.updateMatrixWorld(true);
-      for (const leg of L.legs) {
-        const swing = still ? 0 : .45 * Math.sin(t * 6.4 + leg.phase + (leg.back ? 1.2 : 0));
-        p.set(leg.lx, .34, leg.lz); e.set(swing - (leg.back ? 0 : rear * .4), 0, 0); q.setFromEuler(e);
-        m4.compose(p, q, sc); m4.premultiply(leg.back ? L.root.matrixWorld : L.body.matrixWorld);
-        lionLegs.setMatrixAt(li++, m4);
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), q2 = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), p = V(), sc = V(1, 1, 1), up = V(0, 1, 0);
+  const tmp = V(), tan = V(), side = V(), upv = V(), root = V(), tip = V(), fwd = V();
+  let blobN = 0, lastSeconds = null;
+  const blob = (x, z, r, long = 1, yaw = 0) => { m4.compose(p.set(x, .036, z), q.setFromEuler(e.set(0, yaw, 0)), sc.set(r, 1, r * long)); blobs.setMatrixAt(blobN++, m4); sc.set(1, 1, 1); };
+
+  // The lion's cloth hangs from the head dancer's shoulders to the tail dancer's back, swaying at the hem.
+  function drapeLion(L, t, still, rearUp) {
+    const {clothPos: pos, ROWS, COLS, fringe} = L;
+    const frontTop = L.neck.position.y + .04, rearTop = .9 + (still ? 0 : Math.abs(Math.sin(t * 3.2 + 1.3)) * .04);
+    const zF = L.neck.position.z - .04, zB = -1.02;
+    for (let i = 0; i < ROWS; i++) {
+      const f = i / (ROWS - 1), z = zF + (zB - zF) * f, end = Math.max(0, (f - .8) / .2);
+      const top = frontTop + (rearTop - frontTop) * T.MathUtils.smoothstep(f, 0, .6) + .05 * Math.sin(Math.PI * f) - end * end * .3;
+      const w = (.37 + .05 * Math.sin(Math.PI * f * .9)) * (1 - end * .45);
+      const hem = .44 + end * .2 + rearUp * .3 * (1 - f) * (1 - f);
+      const sway = still ? 0 : Math.sin(t * 3.1 + f * 5) * .035, flutter = still ? 0 : Math.sin(t * 4.3 + f * 7) * .025;
+      for (let k = 0; k < COLS; k++) {
+        const phi = -Math.PI / 2 + Math.PI * k / (COLS - 1), c = Math.cos(phi), open = 1 - c;
+        pos.set([w * Math.sin(phi) * (1 + .12 * open) + sway * open, hem + (top - hem) * Math.pow(Math.max(c, 0), .6), z + flutter * open * .5], (i * COLS + k) * 3);
       }
     }
-    lionLegs.instanceMatrix.needsUpdate = true;
-    // Dragon: each part follows the one before it round the oval, rising and falling in a wave.
-    const lead = seconds * .32;
-    const pointAt = (a, out) => out.set(route.cx + Math.cos(a) * route.rx, 0, route.cz + Math.sin(a) * route.rz);
-    const place = (a, i) => {
-      pointAt(a, p); pointAt(a + .05, tmp);
-      fw.subVectors(tmp, p).normalize();
-      const w = still ? 0 : seconds * 2.6, y = 1.55 + .28 * Math.sin(w - i * .42);
-      return {x:p.x, z:p.z, y, yaw:Math.atan2(fw.x, fw.z), tilt:-.35 * Math.cos(w - i * .42)};
-    };
-    const parts = [];
-    const thin = i => 1 - Math.pow(Math.max(0, i - 2) / (N - 1), 2) * .55;
-    let a = lead;
-    for (let i = 0; i <= N + 1; i++) {
-      // Rings sit closer together as they thin, so the tail stays one piece.
-      if (i === 1) a -= .45; else if (i > 1) a -= GAP * (thin(i - 1) + thin(i)) / 2;
-      const pt = place(a, i);
-      parts.push(pt);
-      // i 0: the pearl; 1: the head; 2..N+1: body rings, thinning toward the tail.
-      q.setFromEuler(e.set(i ? pt.tilt : 0, pt.yaw, 0));
-      if (i === N + 1) { tail.position.set(pt.x, pt.y, pt.z); tail.rotation.set(pt.tilt, pt.yaw, 0); tail.scale.setScalar(K * thin(i)); }
-      if (i >= 2) { const k = thin(i); m4.compose(V(pt.x, pt.y, pt.z), q, sc.set(k, k, k)); segments.setMatrixAt(i - 2, m4); sc.set(1, 1, 1); }
-      if (i === 1) { dragonHead.position.set(pt.x, pt.y + .05, pt.z); dragonHead.rotation.set(pt.tilt - .1, pt.yaw, 0); }
-      if (i === 0) pearl.position.set(pt.x, 1.75 + .15 * Math.sin(seconds * 4), pt.z);
+    L.cloth.attributes.position.needsUpdate = true; L.cloth.computeVertexNormals();
+    const at3 = (i, k, out) => { const a = (i * COLS + k) * 3; return out.set(pos[a], pos[a + 1], pos[a + 2]); };
+    for (let i = 0; i < ROWS; i++) {
+      at3(i, 0, root); fringe.set(0, i, root, tip.set(root.x - .04, root.y - .19, root.z));
+      at3(i, COLS - 1, root); fringe.set(1, i, root, tip.set(root.x + .04, root.y - .19, root.z));
+      at3(i, COLS >> 1, root); fringe.set(3, i, root, tip.set(root.x, root.y + .09, root.z - .05));
     }
-    carriers.forEach((i, d) => {
-      const pt = parts[i];
-      // Each dancer walks just to the outside of their pole, holding it at chest height.
-      const ground = q.setFromEuler(e.set(0, pt.yaw, 0)), side = V(.14, 0, 0).applyQuaternion(ground);
-      const hop = still ? 0 : Math.abs(Math.sin(seconds * 5.2 + i)) * .05;
-      m4.compose(V(pt.x + side.x, .03 + hop, pt.z + side.z), ground, sc.set(.92, .92, .92)); dancers.setMatrixAt(d, m4); sc.set(1, 1, 1);
-      m4.compose(V(pt.x, .85 + hop, pt.z), new T.Quaternion(), V(1, (i === 0 ? 1.75 : pt.y) - .85 - hop, 1)); poles.setMatrixAt(d, m4);
+    for (let k = 0; k < COLS; k++) { at3(ROWS - 1, k, root); fringe.set(2, k, root, tip.set(root.x, root.y - .17, root.z - .06)); }
+    at3(ROWS - 1, COLS >> 1, tmp);
+    for (let j = 0; j < 7; j++) {
+      root.set(tmp.x + (j - 3) * .03, tmp.y - .03, tmp.z);
+      fringe.set(4, j, root, tip.set(root.x + (j - 3) * .03, root.y + .1 + (still ? 0 : Math.sin(t * 5 + j) * .04), root.z - .24));
+    }
+    fringe.done();
+  }
+
+  function poseLions(seconds, still) {
+    let li = 0;
+    for (const L of lions) {
+      const t = seconds + L.phase;
+      // Every 9 s the head dancer rears up; in between the lion bobs, shakes its head, snaps and shuffles side to side.
+      const rearUp = still ? 0 : Math.max(0, Math.sin((t % 9) / 9 * Math.PI * 2 - 4.2)) ** 2;
+      const shuffle = still ? 0 : Math.sin(t * .7) * .12, turn = still ? 0 : Math.sin(t * .45) * .3;
+      L.root.position.set(L.x + Math.cos(L.yaw) * shuffle, .03, L.z - Math.sin(L.yaw) * shuffle);
+      L.root.rotation.y = L.yaw + turn;
+      const bob = still ? 0 : Math.abs(Math.sin(t * 3.2)) * .05;
+      L.neck.position.y = 1.0 + bob + rearUp * .4;
+      L.neck.rotation.x = -rearUp * .35;
+      L.head.rotation.set(still ? 0 : -.2 * Math.sin(t * 2.2) - rearUp * .2, still ? 0 : .5 * Math.sin(t * 1.3), still ? 0 : .12 * Math.sin(t * 1.7));
+      L.jaw.rotation.x = still ? .2 : .38 * (.5 + .5 * Math.sin(t * 5.5));
+      L.root.updateMatrixWorld(true);
+      drapeLion(L, t, still, rearUp);
+      for (const leg of L.legs) {
+        const swing = still ? 0 : .4 * Math.sin(t * 6.4 + leg.phase + (leg.back ? 1.2 : 0));
+        p.set(leg.lx, .78 + (leg.back ? 0 : rearUp * .12 + bob * .5), leg.lz);
+        q.setFromEuler(e.set(swing - (leg.back ? 0 : rearUp * .5), 0, 0));
+        m4.compose(p, q, sc).premultiply(L.root.matrixWorld);
+        lionLegs.setMatrixAt(li, m4); lionCuffs.setMatrixAt(li, m4); li++;
+      }
+      tmp.set(0, 0, -.3).applyMatrix4(L.root.matrixWorld);
+      blob(tmp.x, tmp.z, .42, 2.1, L.root.rotation.y);
+    }
+    lionLegs.instanceMatrix.needsUpdate = lionCuffs.instanceMatrix.needsUpdate = true;
+  }
+
+  // The dragon: the body is one tube through points on the oval; it is held up at each pole and sags a little between them.
+  const bodyPts = Array.from({length:M}, () => V()), heights = new Float32Array(POLES);
+  const ringCos = Array.from({length:RING + 1}, (_, k) => Math.cos(k / RING * Math.PI * 2)), ringSin = ringCos.map((_, k) => Math.sin(k / RING * Math.PI * 2));
+  const routePoint = (a, out) => out.set(route.cx + Math.cos(a) * route.rx, 0, route.cz + Math.sin(a) * route.rz);
+  const radius = s => { const tail = s > .76 ? ((s - .76) / .24) ** 1.3 : 0; return (.15 + .055 * Math.min(1, s / .06)) * (1 - .22 * s) * (1 - tail * .8); };
+  function poseDragon(seconds, still) {
+    const w = still ? 0 : seconds * 2.4, aHead = still ? 0 : seconds * .3;
+    for (let k = 0; k < POLES; k++) heights[k] = 1.5 + .28 * Math.sin(w - k * .95);
+    const first = poleAt(0), last = poleAt(POLES - 1);
+    const heightAt = s => {
+      if (s <= first) return heights[0] + (first - s) * 1.5;
+      if (s >= last) return heights[POLES - 1] + (s - last) / (1 - last) * (.14 + .1 * Math.sin(w * 1.4));
+      const f = (s - first) / (last - first) * (POLES - 1), k = Math.min(POLES - 2, Math.floor(f)), u = f - k;
+      return heights[k] + (heights[k + 1] - heights[k]) * (.5 - .5 * Math.cos(Math.PI * u)) - .1 * Math.sin(Math.PI * u);
+    };
+    for (let j = 0; j < M; j++) { const s = j / (M - 1); routePoint(aHead - s * LENGTH, bodyPts[j]).y = heightAt(s); }
+    for (let j = 0; j < M; j++) {
+      const s = j / (M - 1), r = radius(s), pt = bodyPts[j];
+      tan.subVectors(bodyPts[Math.min(M - 1, j + 1)], bodyPts[Math.max(0, j - 1)]).normalize();   // toward the tail
+      side.crossVectors(tan, up).normalize(); upv.crossVectors(side, tan).normalize();
+      for (let k = 0; k <= RING; k++) {
+        // k 0 is the underside; the ring goes up one side, over the top and down the other.
+        const sx = ringSin[k], cy = -ringCos[k], ripple = still ? 0 : .012 * Math.sin(w * 1.7 + j * .6 + k);
+        const nx = side.x * sx + upv.x * cy, ny = side.y * sx + upv.y * cy, nz = side.z * sx + upv.z * cy, i = (j * (RING + 1) + k) * 3;
+        bodyPos[i] = pt.x + nx * (r + ripple); bodyPos[i + 1] = pt.y + ny * (r * 1.05 + ripple); bodyPos[i + 2] = pt.z + nz * (r + ripple);
+        bodyNormal[i] = nx; bodyNormal[i + 1] = ny; bodyNormal[i + 2] = nz;
+      }
+      if (j >= 2 && j < M - 2) {
+        root.copy(pt).addScaledVector(upv, r * .95);
+        fin.set(0, j - 2, root, tip.copy(root).addScaledVector(upv, .14 * (1 - s * .5)).addScaledVector(tan, .05));
+      }
+      if (j >= 1 && j < M - 1) {
+        for (const [strip, sgn] of [[0, -1], [1, 1]]) {
+          root.copy(pt).addScaledVector(side, sgn * r * .86).addScaledVector(upv, -r * .45);
+          fringe.set(strip, j - 1, root, tip.copy(root).addScaledVector(side, sgn * .03).add(tmp.set(0, -.15 * (1 - s * .4), 0)));
+        }
+      }
+      if (j === M - 1) {
+        for (let i = 0; i < 9; i++) {
+          root.copy(pt).addScaledVector(side, (i - 4) * .025);
+          fringe.set(2, i, root, tip.copy(root).addScaledVector(tan, .32).addScaledVector(side, (i - 4) * .05).addScaledVector(upv, .1 + (still ? 0 : .05 * Math.sin(w * 1.3 + i))));
+        }
+      }
+    }
+    body.attributes.position.needsUpdate = body.attributes.normal.needsUpdate = true;
+    fin.done(); fringe.done();
+    // The head leads, nodding and snapping, its jaw opening and closing.
+    fwd.subVectors(bodyPts[0], bodyPts[2]).normalize();
+    dragonHead.position.copy(bodyPts[0]).addScaledVector(fwd, .08); dragonHead.position.y += .05;
+    dragonHead.lookAt(tmp.copy(dragonHead.position).add(fwd));
+    dragonHead.rotateX(still ? 0 : -.12 * Math.sin(w * 1.1)); dragonHead.rotateY(still ? 0 : .25 * Math.sin(w * .6));
+    dragonHead.scale.setScalar(1.15);
+    dragonJaw.rotation.x = still ? .2 : .25 + .15 * Math.sin(w * 1.3);
+    // Dancers walk under their poles, just outside the body; the first carries the pearl ahead of the head.
+    for (let d = 0; d <= POLES; d++) {
+      const a = d === 0 ? aHead + .5 : aHead - poleAt(d - 1) * LENGTH;
+      routePoint(a, p); tan.set(-Math.sin(a) * route.rx, 0, Math.cos(a) * route.rz).normalize();   // walking direction
+      side.crossVectors(tan, up).normalize();
+      const top = d === 0 ? 1.75 + (still ? 0 : .15 * Math.sin(seconds * 4)) : heights[d - 1] - radius(poleAt(d - 1)) * .9;
+      if (d === 0) pearl.position.set(p.x, top + .08, p.z);
+      const hop = still ? 0 : Math.abs(Math.sin(seconds * 5.2 + d)) * .05, yaw = Math.atan2(tan.x, tan.z);
+      m4.compose(tmp.set(p.x - side.x * .15, .03 + hop, p.z - side.z * .15), q.setFromEuler(e.set(0, yaw, 0)), sc.set(.92, .92, .92)); dancers.setMatrixAt(d, m4); sc.set(1, 1, 1);
+      m4.compose(tmp.set(p.x, .85 + hop, p.z), q.identity(), sc.set(1, top - .85 - hop, 1)); poles.setMatrixAt(d, m4); sc.set(1, 1, 1);
+      blob(p.x - side.x * .15, p.z - side.z * .15, .2);
+    }
+    dancers.instanceMatrix.needsUpdate = poles.instanceMatrix.needsUpdate = true;
+  }
+
+  // Firecrackers go off from the bottom of the string up, then a new string is hung (top first) a few seconds later.
+  const floorAt = (x, z) => (x > .23 && x < 2.37 && z > -3.91 && z < -2.37 ? .135 : .035);
+  const tilt = 1.95;
+  function poseFirecrackers(seconds, dt, still) {
+    let c = 0;
+    strings.forEach((S, si) => {
+      const tau = (seconds + S.offset) % S.period;
+      let gone = 0, shown = S.n, burning = false;
+      if (!still) {
+        if (tau < S.burn) { gone = Math.floor(tau / S.burn * S.n); burning = true; }
+        else if (tau < S.burn + 2.5) gone = S.n;
+        else shown = Math.min(S.n, Math.floor((tau - S.burn - 2.5) / .8 * S.n));
+      }
+      let lowest = -1;
+      for (let i = 0; i < S.n; i++) {
+        const visible = S.n - 1 - i >= gone && i < shown;
+        if (!visible) { crackers.setMatrixAt(c++, hidden); continue; }
+        lowest = i;
+        const a = i * 2.4;
+        m4.compose(p.set(S.top.x + Math.cos(a) * .03, S.top.y - .05 - i * CRACK, S.top.z + Math.sin(a) * .03), q.setFromEuler(e.set(0, -a, -tilt)), sc);
+        crackers.setMatrixAt(c++, m4);
+      }
+      m4.compose(p.copy(S.top), q.identity(), sc.set(1, .06 + (lowest + 1) * CRACK, 1)); cords.setMatrixAt(si, m4); sc.set(1, 1, 1);
+      if (!burning || still || dt <= 0) return;
+      // The burning point: sparks and flashes, smoke drifting up, red paper flying out.
+      const bx = S.top.x, by = S.top.y - .05 - (S.n - 1 - gone) * CRACK, bz = S.top.z, big = S.n > 30;
+      S.sparks = (S.sparks || 0) + dt * (big ? 320 : 230);
+      for (; S.sparks >= 1; S.sparks--) {
+        const u = Math.random() * Math.PI * 2, v = Math.random() * 2 - 1, speed = 1 + Math.random() * 2.2, h = Math.sqrt(1 - v * v);
+        sparks.emit({x:bx, y:by, z:bz, vx:Math.cos(u) * h * speed, vy:v * speed + .6, vz:Math.sin(u) * h * speed, life:.15 + Math.random() * .3,
+          size0:.035 + Math.random() * .025, size1:.008, r:1, g:.96, b:.72, r1:1, g1:.42, b1:.08, a:1});
+      }
+      for (let k = 0; k < 2; k++) sparks.emit({x:bx + (Math.random() - .5) * .06, y:by, z:bz + (Math.random() - .5) * .06, vx:0, vy:0, vz:0, life:.06, size0:.28 + Math.random() * .3, size1:.15, r:1, g:.85, b:.45, r1:1, g1:.5, b1:.15, a:.9});
+      S.smoke = (S.smoke || 0) + dt * (big ? 12 : 8);
+      for (; S.smoke >= 1; S.smoke--) smoke.emit({x:bx, y:by, z:bz, vx:(Math.random() - .5) * .25, vy:.2 + Math.random() * .15, vz:(Math.random() - .5) * .25, life:2 + Math.random(), size0:.12, size1:.5 + Math.random() * .3, r:.95, g:.93, b:.9, r1:.82, g1:.82, b1:.84, a:.42});
+      S.paper = (S.paper || 0) + dt * (big ? 46 : 30);
+      for (; S.paper >= 1; S.paper--) {
+        const b = paperBits[nextPaper], u = Math.random() * Math.PI * 2, speed = .4 + Math.random() * 1.3;
+        Object.assign(b, {on:true, landed:false, x:bx, y:by, z:bz, vx:Math.cos(u) * speed, vy:.3 + Math.random() * 1.2, vz:Math.sin(u) * speed,
+          rx:Math.random() * 6, ry:Math.random() * 6, rz:Math.random() * 6, spin:6 + Math.random() * 10});
+        nextPaper = (nextPaper + 1) % PAPER;
+      }
     });
-    for (const o of [segments, dancers, poles]) o.instanceMatrix.needsUpdate = true;
+    crackers.instanceMatrix.needsUpdate = cords.instanceMatrix.needsUpdate = true;
+    if (still || dt <= 0) return;
+    sparks.update(dt, 3.2, 1.6); smoke.update(dt, -.06, .5);
+    paperBits.forEach((b, i) => {
+      if (!b.on || b.landed) return;
+      b.vy -= 3.2 * dt; const drag = 1 - 1.4 * dt; b.vx *= drag; b.vz *= drag; b.vy = Math.max(b.vy * (1 - .6 * dt), -.9);
+      b.x += (b.vx + Math.sin(b.ry * 3) * .15) * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      b.rx += b.spin * dt; b.rz += b.spin * .7 * dt;
+      const floor = floorAt(b.x, b.z);
+      if (b.y <= floor) { b.y = floor + .004 + Math.random() * .004; b.landed = true; b.rx = -Math.PI / 2 + (Math.random() - .5) * .3; b.rz = 0; }
+      m4.compose(p.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.rx, b.ry, b.rz, 'XYZ')), sc); e.order = 'YXZ';
+      paper.setMatrixAt(i, m4);
+    });
+    paper.instanceMatrix.needsUpdate = true;
+  }
+
+  function pose(seconds) {
+    const still = reduced.matches;
+    const dt = lastSeconds === null ? 0 : Math.min(.05, Math.max(0, seconds - lastSeconds));
+    lastSeconds = seconds;
+    blobN = 0;
+    poseLions(seconds, still);
+    poseDragon(seconds, still);
+    poseFirecrackers(seconds, dt, still);
+    blobs.count = blobN; blobs.instanceMatrix.needsUpdate = true;
   }
   pose(0);
 
