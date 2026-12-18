@@ -3,7 +3,7 @@
 // (one draw call, moved by the GPU), reindeer by a log fence, a snowman and a decorated tree, Santa hats on the people
 // and dogs, and now and then Santa's sleigh flying over. ?xmas=1 shows it on any date (and ?xmas=0 hides it), for checking.
 let chunkPatched = false;
-export function addChristmas(T, {scene, garden, phone, reduced, bake, material, ground, paths, keep, people, addBlob, reshadow, looks, relight, loader, SkeletonUtils, tufts}) {
+export function addChristmas(T, {scene, garden, phone, reduced, bake, material, ground, paths, keep, people, addBlob, reshadow, looks, relight, loader, SkeletonUtils, tufts, trees = [], words = null, relabel = () => {}}) {
   // ---------- Snow on top of everything: any surface that faces up turns white (one shared shader switch, SNOWY) ----------
   if (!chunkPatched) {
     chunkPatched = true;
@@ -11,8 +11,9 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
 #ifdef SNOWY
   {
     // Leaves keep more of their green (only the tops of the clumps): SNOWY is how much, SNOW_LO where it starts.
-    float snowUp = smoothstep(SNOW_LO, SNOW_LO + .4, inverseTransformDirection(normal, viewMatrix).y);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.0), snowUp * SNOWY);
+    // SNOW_BASE frosts the whole surface a little, so leaf clumps don't flicker between dark green and white.
+    float snowUp = smoothstep(SNOW_LO, SNOW_LO + .5, inverseTransformDirection(normal, viewMatrix).y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.0), SNOW_BASE + snowUp * SNOWY);
   }
 #endif`;
   }
@@ -21,8 +22,8 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
     if (mat && !snowy.has(mat) && (mat.isMeshStandardMaterial || mat.isMeshLambertMaterial)) {
       const leafy = mat.alphaTest > 0;
       // Darker, cooler leaves, like spruce under snow, so the white on top stands out.
-      if (leafy) mat.color.set('#8d9f8c');
-      snowy.add(mat); mat.defines = {...(mat.defines || {}), SNOWY:leafy ? '.8' : '.92', SNOW_LO:leafy ? '.52' : '.3'}; mat.needsUpdate = true;
+      if (leafy) mat.color.set('#a3b3a0');
+      snowy.add(mat); mat.defines = {...(mat.defines || {}), SNOWY:leafy ? '.5' : '.92', SNOW_LO:leafy ? '.45' : '.3', SNOW_BASE:leafy ? '.22' : '0.0'}; mat.needsUpdate = true;
     }
     return mat;
   };
@@ -35,6 +36,8 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
   Object.assign(looks.day, {sun:'#f8f3ee', sunI:2.15, skyTop:'#f0f5fc', skyLow:'#94a0b4', skyI:1.85, fill:.5, exposure:.93});
   Object.assign(looks.dusk, {sun:'#ffc49a', sunI:1.7, skyTop:'#e4e6f2', skyLow:'#7c86a0', skyI:1.6, fill:.36, exposure:.92});
   relight();
+  // The cats are in the snow, not the sun, this month.
+  if (words) { words.en.catsTitle = 'Three cats in the snow'; words.zh.catsTitle = '三只猫在雪地里'; relabel(); }
 
   const parts = [];
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
@@ -278,13 +281,25 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
       if (!shirt) return;
       g.computeBoundingBox();
       const puff = (g.boundingBox.max.y - g.boundingBox.min.y) * .012;
+      // Push along the normal averaged over every copy of a corner (the mesh is split at seams), so seams stay closed.
+      const at = i => pos.getX(i).toFixed(5) + ',' + pos.getY(i).toFixed(5) + ',' + pos.getZ(i).toFixed(5);
+      const smooth = new Map();
+      for (let i = 0; i < pos.count; i++) { const c = at(i), n = smooth.get(c) || new T.Vector3(); n.x += nor.getX(i); n.y += nor.getY(i); n.z += nor.getZ(i); smooth.set(c, n); }
+      for (const n of smooth.values()) n.normalize();
+      const out = [];
+      for (let i = 0; i < pos.count; i++) out.push(smooth.get(at(i)));
+      const moved = [];
       for (let i = 0; i < col.count; i++) {
         const k = key(i), bone = main(i);
         if (k === shirt || (k === skin && /UpperArm|LowerArm|Shoulder/.test(bone))) {
           col.setXYZ(i, jacket.r, jacket.g, jacket.b);
-          pos.setXYZ(i, pos.getX(i) + nor.getX(i) * puff, pos.getY(i) + nor.getY(i) * puff, pos.getZ(i) + nor.getZ(i) * puff);
+          moved.push(i);
         } else if (k === skin && /UpperLeg|LowerLeg/.test(bone)) col.setXYZ(i, legs.r, legs.g, legs.b);   // no bare legs in the snow
       }
+      // Every copy of a jacket corner moves the same way (all copies at that spot are jacket, or the edge stays put).
+      const isMoved = new Set(moved), jacketAt = new Set(moved.map(at)), bare = new Set();
+      for (let i = 0; i < pos.count; i++) if (!isMoved.has(i) && jacketAt.has(at(i))) bare.add(at(i));
+      for (const i of moved) { const c = at(i); if (bare.has(c)) continue; const n = out[i]; pos.setXYZ(i, pos.getX(i) + n.x * puff, pos.getY(i) + n.y * puff, pos.getZ(i) + n.z * puff); }
       col.needsUpdate = pos.needsUpdate = true;
     });
   }
@@ -309,6 +324,28 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
       head.attach(hat);
     }
   }
+
+  // ---------- Palms give way to snow-laden spruces (the plants loader leaves these spots alone) ----------
+  const spruceMats = {needles:m('#2f5a3e'), dark:m('#284d36'), bark:m('#5d4636'), snow:material('#f4f6f8', {roughness:.96})};
+  // All spruces bake together (two draw calls in all); a palm right beside the Christmas tree just goes.
+  const grove = group(garden);
+  for (const item of trees) {
+    if (item.kind !== 'palm') continue;
+    for (const part of item.parts) part.visible = false;
+    item.parts = []; item.kind = 'spruce';
+    if (Math.hypot(item.x + .5, item.z + 1.35) < 1.3) continue;
+    const h = item.size * 1.1, spruce = group(grove, item.x, .018, item.z);
+    spruce.rotation.y = item.x * 3.1;
+    shape(cylinder, spruceMats.bark, spruce, 0, h * .08, 0, h * .03, h * .16, h * .03);
+    const layers = 6;
+    for (let i = 0; i < layers; i++) {
+      // Narrow, like a Lapland spruce: each layer of branches droops a little and carries snow on its upper side.
+      const t = i / layers, r = h * (.25 - t * .19) * (.92 + ((i * 7 + Math.round(item.x * 10)) % 5) * .04), y = h * (.1 + t * .72), tall = h * .22;
+      shape(cone, i % 2 ? spruceMats.dark : spruceMats.needles, spruce, 0, y + tall / 2, 0, r, tall, r);
+      shape(cone, spruceMats.snow, spruce, 0, y + tall * .7, 0, r * .72, tall * .42, r * .72).castShadow = false;
+    }
+  }
+  bake(grove);
 
   // ---------- Reindeer by a log fence (Stag from Quaternius' Ultimate Animated Animals, CC0, recoloured) ----------
   const pen = group(garden, -2.45, .03, -1.05); pen.rotation.y = .15;
@@ -344,6 +381,8 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
 
   return {
     dress,
+    // Labels on the map keep clear of the Christmas tree.
+    landmark:{base:new T.Vector3(-.5, .03, -1.35), top:new T.Vector3(-.5, 1.85, -1.35)},
     update(seconds, delta = 0) {
       snowUniforms.uTime.value = seconds;
       for (const r of herd) r.mixer.update(delta);

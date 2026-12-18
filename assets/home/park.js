@@ -723,11 +723,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   let xmas = null;
   const xmasParam = new URLSearchParams(location.search).get('xmas');
   const xmasReady = !(xmasParam !== null ? xmasParam !== '0' : new Date().getMonth() === 11) ? Promise.resolve()
-    : import('./xmas.js?v=1').then(({addChristmas}) => {
+    : import('./xmas.js?v=3').then(({addChristmas}) => {
       const ground = new Set(), paths = new Set();
       garden.traverse(o => { if (!o.isMesh) return; if (o.material.map === turf || o.material.map === wideTurf) ground.add(o.material); if (o.material.map === gravel) paths.add(o.material); });
       xmas = addChristmas(T, {scene, garden, phone, reduced, bake, material, ground:[...ground], paths:[...paths], keep:new Set([m.water]), people, addBlob, reshadow,
-        looks, relight:() => lightFor(lightHour), loader, SkeletonUtils, tufts});
+        looks, relight:() => lightFor(lightHour), loader, SkeletonUtils, tufts, trees, words, relabel:() => labels()});
       xmas.update(time); dirty = true; wake();
       if (!playing) draw(true);
     }).catch(error => console.warn('No Christmas this time', error));
@@ -1366,6 +1366,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       callout.style.setProperty('--stem', (calloutScreen.x - (cx - w / 2)) + 'px');
       callout.classList.toggle('off', !inside);
       placed.push([cx - w / 2, cy - h - 14, w, h + 14]);
+    }
+    if (xmas && !focused) {
+      // The Christmas tree counts as taken space, so a label goes beside or below it instead of over it.
+      const [bx, by, inBase] = toScreen(xmas.landmark.base, width, height), [, ty] = toScreen(xmas.landmark.top, width, height);
+      const tall = by - ty;
+      if (inBase) placed.push([bx - tall * .4, ty, tall * .8, tall]);
     }
     const free = (x, y, w, h) => !placed.some(([px, py, pw, ph]) => x < px + pw + 6 && x + w + 6 > px && y < py + ph + 6 && y + h + 6 > py);
     for (const [pin, zone] of [[aiPin, 'pawai'], ...pins.map(pin => [pin, pin.dataset.zone])]) {

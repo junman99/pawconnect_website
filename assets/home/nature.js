@@ -22,7 +22,7 @@ export async function upgradeNature(T, park) {
   // the models come in when the camera moves in close. The models always cast the (static) shadows.
   const nearModels = [], nearSpots = {};
   for (const [i, item] of trees.entries()) {
-    if (!['tree', 'palm', 'frangipani'].includes(item.kind)) continue;
+    if (!['tree', 'palm', 'frangipani'].includes(item.kind)) continue;   // (in December palms are spruces: kind 'spruce')
     const name = item.kind === 'palm' ? 'PalmTree_3' : item.kind === 'frangipani' ? 'Bush_Flowers' : (i % 3 === 1 ? 'MapleTree_4' : 'NormalTree_5');
     const height = item.kind === 'palm' ? item.height * 1.05 : item.kind === 'frangipani' ? item.size * .62 : item.size * (name === 'MapleTree_4' ? 1.6 : 1.8);
     const holder = new T.Group();
