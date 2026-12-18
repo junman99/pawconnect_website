@@ -743,7 +743,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   };
   const cnyParam = new URLSearchParams(location.search).get('cny');
   if (cnyParam !== null ? cnyParam !== '0' : lunarSeason()) {
-    import('./cny.js?v=3').then(({addLunarNewYear}) => {
+    import('./cny.js?v=4').then(({addLunarNewYear}) => {
       cny = addLunarNewYear(T, {scene, garden, phone, reduced, bake, material, mergeGeometries, people, reshadow, lampSpots, words, relabel:() => labels()});
       cny.update(time); dirty = true; wake();
       if (!playing) draw(true);

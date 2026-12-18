@@ -231,7 +231,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   for (const o of [...lionLegs, lionCuffs]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
 
   // ---------- Dragon dance: a long dragon on poles, its dancers following the pearl round the lawn ----------
-  const route = {cx:-2.15, cz:-.9, rx:1.4, rz:.72};
+  const route = {cx:-2.55, cz:-.9, rx:1.4, rz:.72};
   const POLES = 8, M = 72, RING = 14, LENGTH = 2.9;   // poles, rings along the body, points round each ring, body length (radians of the oval)
   const poleAt = k => .03 + k * (.92 / (POLES - 1));
   const body = new T.BufferGeometry();
@@ -424,8 +424,10 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('福', 0, 6);
   const fuTex = new T.CanvasTexture(fu); fuTex.colorSpace = T.SRGBColorSpace;
   const fuMat = new T.MeshStandardMaterial({map:fuTex, transparent:true, alphaTest:.5, roughness:.7});
-  for (const [x, y, z, ry] of [[4.45 + .04, .42, -3.95 + .29, -.15], [4.45 + .52, .42, -3.95 - .07, -.15 + Math.PI / 2]]) {
-    const p = new T.Mesh(new T.PlaneGeometry(.34, .34), fuMat); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p);
+  // On the cart's front, left of where the barista stands, and on its left end (both face the camera).
+  const cart = group(scene, 4.45, .03, -3.95); cart.rotation.y = -.15;
+  for (const [x, y, z, ry] of [[-.3, .42, .285, 0], [-.51, .42, .02, -Math.PI / 2]]) {
+    const p = new T.Mesh(new T.PlaneGeometry(.3, .3), fuMat); p.position.set(x, y, z); p.rotation.y = ry; cart.add(p);
   }
 
   // ---------- Red and gold for the people, little red vests for the dogs ----------
