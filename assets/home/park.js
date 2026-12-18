@@ -1353,6 +1353,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
         const r = el.getBoundingClientRect(); placed.push([r.left - worldBox.left, r.top - worldBox.top, r.width, r.height]);
       }
     }
+    // The floating way back counts as taken space too, so no label sits under it.
+    if (!backButton.hidden && !backButton.classList.contains('is-away')) {
+      const r = backButton.getBoundingClientRect(); if (r.width) placed.push([r.left - worldBox.left, r.top - worldBox.top, r.width, r.height]);
+    }
     if (!callout.hidden) {
       paintCallout();
       calloutAnchor(focusZone, tmpA);
