@@ -37,6 +37,7 @@ let lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';   // th
 let playing = !reduced.matches;
 let closeView = false;
 let focusZone = 'trail';
+let story = null;   // the place of the tour card over the park (see readStory), or null above the first card
 let loadState = 'loading';
 let sniffing = false;
 let walkedKm = .25;
@@ -82,7 +83,7 @@ function labels() {
   language.setAttribute('aria-label', lang === 'en' ? '简体中文' : 'English');
   aiPin.setAttribute('aria-label', text.ai);
   calloutHit.setAttribute('aria-label', text.trail);
-  backButton.hidden = !closeView;
+  backButton.hidden = !closeView || story !== null;
   document.querySelector('.hero').classList.toggle('is-zoomed', closeView);
   if (loadState !== 'ready') status.textContent = text[loadState];
   paintCallout();
@@ -92,6 +93,20 @@ if (language.tagName === 'A') language.addEventListener('click', () => { try { l
 else language.addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; labels(); });
 calloutLink.addEventListener('click', () => casePanel.scrollIntoView({block:'start', behavior:reduced.matches ? 'instant' : 'smooth'}));
 labels();
+// The tour cards fade as they near the top of the screen, so the last one leaves with the park instead of hanging over the
+// next section. This runs without 3D too, when the cards scroll over the still picture.
+const storyCards = [...document.querySelectorAll('.story-card')];
+function fadeStory() {
+  const top = innerHeight * .26, gone = innerHeight * .04;
+  for (const card of storyCards) {
+    const shown = Math.min(1, Math.max(0, (card.getBoundingClientRect().top - gone) / (top - gone)));
+    card.style.opacity = shown < 1 ? shown.toFixed(3) : '';
+    card.style.visibility = shown > 0 ? '' : 'hidden';
+  }
+}
+addEventListener('scroll', fadeStory, {passive:true});
+addEventListener('resize', fadeStory);
+fadeStory();
 
 try {
   const T = await import('three');
@@ -1273,6 +1288,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const parkCorners = [];
   // The island's outline (an ellipse), at ground level and at tree height: the frame fits this, not the box around it.
   for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; for (const y of [0, 1.2]) parkCorners.push(new T.Vector3(Math.cos(a) * 10.6, y, Math.sin(a) * 6.4)); }
+  const storySpace = {left:0, bottom:0};
+  let storyFramed = false;
   let viewBlend = 0, azimuth = 0, time = 0, last = 0, frame = 0, visible = true, dirty = true;
   const calloutScreen = {x:0, y:0, init:false};
   const debugPoint = new T.Vector3();
@@ -1302,7 +1319,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     // The top of the park runs under the headline's fade; the loop itself starts just below the button.
     const top = Math.max(0, copyBox.bottom - world.getBoundingClientRect().top - (wideStage ? 40 : 20));
     const pad = wideStage ? 8 : -4;
-    return {width, height, portrait, rect:{left:pad, right:width - pad, top, bottom:height - (wideStage ? 6 : 4)}};
+    // The park is pinned to the screen (park.css); before it reaches the top, part of it is still below the fold.
+    const shown = Math.min(height, innerHeight - Math.max(0, world.getBoundingClientRect().top));
+    return {width, height, portrait, rect:{left:pad, right:width - pad, top, bottom:shown - (wideStage ? 6 : 4)}};
   }
   function draw(immediate = false) {
     const {width, height, portrait, rect} = layout();
@@ -1332,14 +1351,16 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const wideCx = (minX + maxX) / 2 - ((rect.left + rect.right) / 2 - width / 2) * unitsPerPx;
     const wideCy = (minY + maxY) / 2 + ((rect.top + rect.bottom) / 2 - height / 2) * unitsPerPx;
     // Close frame: the subject sits in the middle of the free rectangle.
-    const closeHalf = portrait ? 3.2 : Math.max(2.7, 3.7 / aspect);
+    const closeHalf = (portrait ? 3.2 : Math.max(2.7, 3.7 / aspect)) * (storyFramed ? 1.2 : 1);
     const closeUnitsPerPx = closeHalf * 2 / height;
-    const closeLeft = 0;
+    // A tour card covers the left column (laptop) or the bottom of the screen (phone): the place sits in the open part.
+    const closeLeft = storyFramed ? storySpace.left : 0;
+    const closeCy = storyFramed ? -(height - storySpace.bottom) / 2 * closeUnitsPerPx : 0;
     const closeCx = -((closeLeft + width) / 2 - width / 2) * closeUnitsPerPx;
     const target = tmpB.set(0, 0, 0).lerp(cameraFocus, viewBlend);
     camera.position.copy(target).add(offset); camera.lookAt(target); camera.updateMatrixWorld(true);
     const half = T.MathUtils.lerp(wideHalf, closeHalf, viewBlend);
-    const cx = T.MathUtils.lerp(wideCx, closeCx, viewBlend), cy = T.MathUtils.lerp(wideCy, 0, viewBlend);
+    const cx = T.MathUtils.lerp(wideCx, closeCx, viewBlend), cy = T.MathUtils.lerp(wideCy, closeCy, viewBlend);
     camera.left = cx - half * aspect; camera.right = cx + half * aspect; camera.top = cy + half; camera.bottom = cy - half;
     camera.updateProjectionMatrix();
     ghostTrees(focusPoint, closeView ? viewBlend : 0);
@@ -1363,7 +1384,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const toScreen = (point, width, height) => { anchor.copy(point).project(camera); return [(anchor.x + 1) * width / 2, (1 - anchor.y) * height / 2, Math.abs(anchor.x) < .98 && Math.abs(anchor.y) < .98]; };
   function placeLabels(width, height) {
     const focused = viewBlend > .55;
-    callout.hidden = loadState !== 'ready' || !(focused || (focusZone === 'trail' && !closeView)) || !ready;
+    callout.hidden = loadState !== 'ready' || !(focused || (focusZone === 'trail' && !closeView)) || !ready || story !== null;
     const placed = [];
     const copy = !closeView;
     const worldBox = world.getBoundingClientRect();
@@ -1451,6 +1472,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     if (!playing) draw(true); else wake();
   }
   function focus(zone, trigger) {
+    storyFramed = false;
     focusZone = zone;
     closeView = true;
     lastPin = trigger || null;
@@ -1470,6 +1492,32 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const pin = lastPin;
     setTimeout(() => { if (pin && !pin.hidden && !closeView) pin.focus({preventScroll:true}); else if (!closeView) calloutHit.focus({preventScroll:true}); }, reduced.matches ? 50 : 700);
   }
+  // The tour: as each card scrolls up over the pinned park, the camera flies to its place; above the first card the whole park
+  // shows with its labels. Past the last card the park scrolls away still showing the last place.
+  const steps = [...document.querySelectorAll('.story-step')];
+  function measureStory() {
+    const card = steps[0]?.querySelector('.story-card'), box = world.getBoundingClientRect();
+    if (!card) return;
+    const c = card.getBoundingClientRect(), wide = world.clientWidth >= 900;
+    storySpace.left = wide ? c.right - box.left + 24 : 0;
+    storySpace.bottom = wide ? world.clientHeight : Math.max(world.clientHeight * .45, world.clientHeight - Math.max(...steps.map(s => s.querySelector('.story-card').offsetHeight)) - 98);
+  }
+  function readStory() {
+    let zone = null;
+    for (const step of steps) if (step.querySelector('.story-card').getBoundingClientRect().top < innerHeight * .8) zone = step.dataset.zone;
+    if (zone === story) return;
+    const was = story;
+    story = zone;
+    if (zone) { measureStory(); storyFramed = true; focusZone = zone; closeView = true; lastPin = null; }
+    else if (was) { closeView = false; focusZone = 'trail'; }
+    else return;
+    calloutScreen.init = false;
+    dirty = true; labels(); wake();
+    if (!playing) draw(true);
+  }
+  addEventListener('scroll', readStory, {passive:true});
+  addEventListener('resize', () => { measureStory(); readStory(); });
+  readStory();
   for (const pin of pins) pin.addEventListener('click', () => focus(pin.dataset.zone, pin));
   aiPin.addEventListener('click', () => focus('pawai', aiPin));
   calloutHit.addEventListener('click', () => focus('trail', calloutHit));
