@@ -261,11 +261,39 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
   // [character, hat width, how far the hat sits above the head bone, tilt forward]
   const wearers = [['walker', .2, .2, .15], ['walker2', .19, .19, .15], ['thrower', .2, .2, .15], ['jogger', .2, .2, .15], ['sitter', .2, .2, .1], ['sitter2', .19, .19, .1], ['barista', .2, .2, .1],
     ['dog', .11, .1, .5], ['dog2', .12, .11, .5], ['golden', .12, .11, .5], ['picnicDog', .1, .09, .5]];
+  // Winter coats: each person's shirt and bare arms become a puffer jacket (colours in the merged mesh's vertices), and the
+  // jacket is pushed out a little so it looks padded. Hands, faces and trousers stay as they are.
+  const coats = {walker:'#2b2a33', walker2:'#4f7d6f', thrower:'#2f4a66', jogger:'#e3a03a', sitter:'#7a2e2a', sitter2:'#d95a48', barista:'#ece3d4'};
+  function wearCoat(who, colour) {
+    const jacket = new T.Color(colour);
+    who.inner.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      if (!o.material.vertexColors) { if (o.material.name === 'Shirt') o.material.color.copy(jacket); return; }
+      const g = o.geometry, col = g.attributes.color, idx = g.attributes.skinIndex, wt = g.attributes.skinWeight, pos = g.attributes.position, nor = g.attributes.normal;
+      const names = o.skeleton.bones.map(b => b.name);
+      const main = i => { let best = 0, w = -1; for (let k = 0; k < 4; k++) { const v = wt.getComponent(i, k); if (v > w) { w = v; best = idx.getComponent(i, k); } } return names[best] || ''; };
+      const key = i => col.getX(i).toFixed(3) + col.getY(i).toFixed(3) + col.getZ(i).toFixed(3);
+      const commonest = test => { const n = new Map(); for (let i = 0; i < col.count; i++) if (test(main(i))) n.set(key(i), (n.get(key(i)) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+      const shirt = commonest(b => b === 'Torso'), skin = commonest(b => /Palm|Fingers|MiddleHand/.test(b));
+      if (!shirt) return;
+      g.computeBoundingBox();
+      const puff = (g.boundingBox.max.y - g.boundingBox.min.y) * .012;
+      for (let i = 0; i < col.count; i++) {
+        const k = key(i), bone = main(i);
+        if (k === shirt || (k === skin && /UpperArm|LowerArm|Shoulder/.test(bone))) {
+          col.setXYZ(i, jacket.r, jacket.g, jacket.b);
+          pos.setXYZ(i, pos.getX(i) + nor.getX(i) * puff, pos.getY(i) + nor.getY(i) * puff, pos.getZ(i) + nor.getZ(i) * puff);
+        }
+      }
+      col.needsUpdate = pos.needsUpdate = true;
+    });
+  }
   let hatted = false;
   const tmp = new T.Vector3(), q = new T.Quaternion();
   function wearHats() {
     if (!people.walker || !people.picnicDog) return;
     hatted = true;
+    for (const [name, colour] of Object.entries(coats)) if (people[name]) wearCoat(people[name], colour);
     for (const [name, width, lift, tilt] of wearers) {
       const who = people[name]; if (!who) continue;
       const head = who.bone('Head'); if (!head) continue;
