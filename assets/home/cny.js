@@ -147,51 +147,56 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   }
   const moving = [];
 
-  // ---------- Lion dance: two lions, each two dancers under one costume, by the PawAI pavilion ----------
+  // ---------- Lion dance: two southern (Foshan style) lions, each two dancers under one costume, by the PawAI pavilion ----------
+  // A big round head trimmed in thick white fur, large ringed eyes under furry lids, a pompom horn, black pompoms round the
+  // nose, a wide mouth with a fur-trimmed lip and a long beard; the body is cloth covered in wavy rows of fur; paw boots.
   // Lion units are about a metre; the whole lion is scaled to the park's people.
-  const LS = .9;
+  const LS = .9, ROWS = 18, COLS = 13, RUFFLES = [1, 3, 5, 7, 9, 11];
   function lion(x, z, yaw, colours, phase) {
-    const {main, trim, light, dark} = colours;
+    const {main, face, lip, rows, cloth: clothColours} = colours;
     const root = group(scene, x, .03, z); root.rotation.y = yaw; root.scale.setScalar(LS);
-    const neck = group(root, 0, 1.0, .4);
-    const head = group(neck, 0, .16, .26); head.scale.setScalar(1.3);
-    // The head: a domed brow with a mirror and a horn, big lidded eyes, a round nose, cheeks and an open mouth.
+    const neck = group(root, 0, 1.08, .4);
+    const head = group(neck, 0, .18, .28); head.scale.setScalar(1.45);
+    const eye = sx => [
+      [sphere, '#fffdf8', at(sx * .15, .16, .2, .105, .1, .08)], [sphere, INK, at(sx * .155, .16, .262, .078, .074, .025)],
+      [sphere, '#fffdf8', at(sx * .157, .16, .276, .047, .045, .015)], [sphere, INK, at(sx * .158, .158, .286, .027, .027, .01)],
+      [small, '#fff', at(sx * .145, .175, .292, .01)]
+    ];
+    const pompom = (px, py, pz, r, outer, inner) => [[sphere, outer, at(px, py, pz, r)], [sphere, inner, at(px, py, pz + r * .55, r * .5)]];
     solid(build([
-      [sphere, main, at(0, .08, -.03, .31, .27, .27)], [sphere, main, at(0, -.01, .12, .28, .22, .17)],
-      [sphere, trim, at(0, .2, .06, .25, .08, .2)], [sphere, light, at(0, .25, .1, .16, .05, .12)],
-      [cylinder, trim, at(0, .2, .21, .075, .02, .075, 1.3)], [cylinder, '#eef3f7', at(0, .2, .222, .058, .012, .058, 1.3)],
-      [cone, trim, at(0, .38, -.02, .045, .16, .045, -.35)], [sphere, RED, at(0, .47, -.05, .045)],
-      [sphere, '#fffdf8', at(-.14, .1, .2, .095, .09, .085)], [sphere, '#fffdf8', at(.14, .1, .2, .095, .09, .085)],
-      [sphere, INK, at(-.15, .1, .275, .045, .05, .02)], [sphere, INK, at(.15, .1, .275, .045, .05, .02)],
-      [small, '#fff', at(-.135, .12, .29, .012)], [small, '#fff', at(.165, .12, .29, .012)],
-      [sphere, trim, at(-.14, .16, .2, .11, .055, .1, -.25)], [sphere, trim, at(.14, .16, .2, .11, .055, .1, -.25)],
-      [sphere, dark, at(0, .0, .33, .085, .07, .07)], [small, INK, at(-.035, -.01, .395, .02)], [small, INK, at(.035, -.01, .395, .02)],
-      [sphere, main, at(-.14, -.07, .26, .11, .085, .09)], [sphere, main, at(.14, -.07, .26, .11, .085, .09)],
-      [sphere, trim, at(0, -.12, .25, .21, .035, .11)],
-      ...[-.12, -.06, 0, .06, .12].map(tx => [box, '#fffdf8', at(tx, -.15, .33 - Math.abs(tx) * .4, .035, .03, .02)]),
-      [sphere, '#6a1414', at(0, -.17, .17, .19, .08, .13)],
-      [sphere, main, at(-.28, .22, -.04, .06, .1, .04, 0, 0, .4)], [sphere, main, at(.28, .22, -.04, .06, .1, .04, 0, 0, -.4)],
-      [sphere, GOLD, at(-.1, .31, -.12, .04)], [sphere, RED, at(.1, .31, -.12, .04)]
+      [sphere, main, at(0, .08, -.03, .32, .3, .27)], [sphere, face, at(0, .21, .1, .25, .12, .15)],
+      [sphere, lip, at(0, .29, .12, .12, .03, .08)], [sphere, JADE, at(0, .24, .22, .05, .03, .02)],
+      [cylinder, GOLD, at(0, .1, .245, .05, .015, .05, 1.35)], [cylinder, '#eef3f7', at(0, .1, .255, .038, .01, .038, 1.35)],
+      ...eye(-1), ...eye(1),
+      [sphere, lip, at(0, -.03, .25, .21, .075, .11)],
+      ...pompom(-.085, .02, .31, .042, INK, RED), ...pompom(.085, .02, .31, .042, INK, RED), ...pompom(0, .05, .33, .038, INK, RED),
+      ...pompom(-.2, .04, .22, .035, INK, '#f06a2a'), ...pompom(.2, .04, .22, .035, INK, '#f06a2a'),
+      ...[-.13, -.065, 0, .065, .13].map(tx => [box, '#fffdf8', at(tx, -.1, .3 - Math.abs(tx) * .35, .04, .035, .02)]),
+      [sphere, '#6a1414', at(0, -.14, .17, .21, .08, .14)],
+      // The horn: a pompom flower on top of the head.
+      [sphere, INK, at(0, .46, -.02, .08)], ...[0, 1, 2, 3, 4, 5].map(k => { const a = k / 6 * Math.PI * 2; return [sphere, RED, at(Math.cos(a) * .085, .45 + Math.sin(a) * .03, -.02 + Math.sin(a) * .075, .06)]; }),
+      [sphere, RED, at(0, .55, -.02, .065)], [sphere, INK, at(0, .55, .04, .03)], [cylinder, GOLD, at(0, .38, -.02, .04, .08, .04)]
     ]), head);
     const jaw = group(head, 0, -.17, .06);
     solid(build([
-      [sphere, main, at(0, -.03, .12, .2, .05, .17)], [sphere, trim, at(0, -.02, .25, .18, .03, .05)],
-      [sphere, '#e2585a', at(0, 0, .12, .12, .02, .12)],
-      ...[-.1, -.035, .035, .1].map(tx => [box, '#fffdf8', at(tx, .02, .26 - Math.abs(tx) * .3, .03, .03, .02)])
+      [sphere, main, at(0, -.04, .13, .22, .06, .18)], [sphere, lip, at(0, -.02, .26, .2, .045, .06)], [sphere, GOLD, at(0, -.035, .3, .12, .02, .02)],
+      [sphere, '#e2585a', at(0, 0, .13, .13, .02, .12)],
+      ...[-.1, -.035, .035, .1].map(tx => [box, '#fffdf8', at(tx, .02, .27 - Math.abs(tx) * .3, .03, .03, .02)])
     ]), jaw);
-    // Fur: a mane round the face, brows over the eyes, a fringe round the ears; a white beard under the jaw.
+    // Fur: a thick white rim round the face (two layers), big brows over the eyes, fur along the cheeks and round the ears.
     solid(furCards([
-      ...furRing(V(0, .04, .06), .33, .3, 40, .16, .07, .03, i => i % 3 ? FUR : trim),
-      ...furRing(V(0, .04, .02), .36, .33, 30, .1, .09, .035, FUR, Math.PI * .1, Math.PI * .9),
-      ...[-1, 1].flatMap(sx => [0, 1, 2, 3].map(k => { const r = V(sx * (.07 + k * .035), .2, .26); return [r, r.clone().add(V(sx * .02, .07, .03)), V(.018, 0, 0), FUR]; })),
-      ...[-1, 1].flatMap(sx => [0, 1, 2].map(k => { const r = V(sx * .3, .17 + k * .05, -.04); return [r, r.clone().add(V(sx * .08, .02, -.03)), V(0, .02, 0), FUR]; }))
+      ...furRing(V(0, .06, .08), .31, .29, 56, .11, .1, .03, FUR, -Math.PI * .15, Math.PI * 1.15),
+      ...furRing(V(0, .06, .02), .33, .31, 40, .1, .14, .035, i => i % 5 ? FUR : rows[1], -Math.PI * .1, Math.PI * 1.1),
+      ...[-1, 1].flatMap(sx => Array.from({length:7}, (_, k) => { const r = V(sx * (.06 + k * .03), .25 - Math.abs(k - 3) * .012, .24); return [r, r.clone().add(V(sx * .015, .1, .05)), V(.022, 0, 0), FUR]; })),
+      ...[-1, 1].flatMap(sx => Array.from({length:5}, (_, k) => { const r = V(sx * .3, -.06 + k * .035, .14); return [r, r.clone().add(V(sx * .1, -.03, .02)), V(0, .022, 0), FUR]; }))
     ]), head, furMat);
-    solid(furCards(Array.from({length:12}, (_, i) => {
-      const tx = -.17 + i * .031, r = V(tx, -.06, .2 - Math.abs(tx) * .3);
-      return [r, r.clone().add(V(tx * .2, -.2 - rand() * .06, .03)), V(.02, 0, 0), FUR];
-    })), jaw, furMat);
+    // Fur round the lower lip and a long white beard.
+    solid(furCards([
+      ...Array.from({length:14}, (_, i) => { const tx = -.2 + i * .031, r = V(tx, -.05, .25 - Math.abs(tx) * .4); return [r, r.clone().add(V(tx * .3, -.3 - rand() * .08, .03)), V(.02, 0, 0), FUR]; }),
+      ...Array.from({length:12}, (_, i) => { const tx = -.19 + i * .035, r = V(tx, -.01, .29 - Math.abs(tx) * .4); return [r, r.clone().add(V(0, -.06, .05)), V(.02, 0, 0), FUR]; })
+    ]), jaw, furMat);
     // The cloth: an arch from hem to hem, from behind the head to the tail, rebuilt each frame (see drapeLion).
-    const ROWS = 12, COLS = 13, cloth = new T.BufferGeometry();
+    const cloth = new T.BufferGeometry();
     const clothPos = new Float32Array(ROWS * COLS * 3), clothUv = new Float32Array(ROWS * COLS * 2), clothIndex = [];
     for (let i = 0; i < ROWS; i++) for (let k = 0; k < COLS; k++) {
       clothUv.set([i / (ROWS - 1) * 1.8, k / (COLS - 1) * 1.6], (i * COLS + k) * 2);
@@ -199,27 +204,31 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     }
     cloth.setAttribute('position', new T.BufferAttribute(clothPos, 3).setUsage(T.DynamicDrawUsage)); cloth.setAttribute('uv', new T.BufferAttribute(clothUv, 2));
     cloth.setIndex(clothIndex); cloth.boundingSphere = new T.Sphere(V(), 4);
-    solid(cloth, root, new T.MeshStandardMaterial({map:lionCloth(main, light, dark, colours.rim), roughness:.5, metalness:.15, side:T.DoubleSide}));
-    // Fur along both hems, round the back, a crest down the spine and a tail tuft.
-    const fringe = strips([ROWS, ROWS, COLS, ROWS, 7]);
-    fringe.colour(0, FUR); fringe.colour(1, FUR); fringe.colour(2, FUR); fringe.colour(3, trim); fringe.colour(4, FUR);
+    solid(cloth, root, new T.MeshStandardMaterial({map:lionCloth(...clothColours), roughness:.45, metalness:.25, side:T.DoubleSide}));
+    // Fur along both hems, round the back, a crest down the spine, a tail tuft, and the wavy ruffles down each side.
+    const fringe = strips([ROWS, ROWS, COLS, ROWS, 7, ...RUFFLES.map(() => ROWS)]);
+    fringe.colour(0, FUR); fringe.colour(1, FUR); fringe.colour(2, FUR); fringe.colour(3, FUR); fringe.colour(4, FUR);
+    RUFFLES.forEach((k, n) => fringe.colour(5 + n, rows[Math.abs(k - 6) % 2]));
     solid(fringe.geo, root, furMat);
     const legs = [[-.14, .34], [.14, .34], [-.14, -.72], [.14, -.72]].map(([lx, lz], k) => ({lx, lz, phase:k % 2 ? Math.PI : 0, back:k > 1}));
-    const L = {root, neck, head, jaw, cloth, clothPos, ROWS, COLS, fringe, legs, phase, x, z, yaw, colour:new T.Color(main)};
+    const L = {root, neck, head, jaw, cloth, clothPos, fringe, legs, phase, x, z, yaw, colour:colours.legs};
     moving.push(L);
     return L;
   }
   const lions = [
-    lion(.45, -.55, .45, {main:'#cf3328', trim:GOLD, light:'#ff7d5c', dark:'#7d1510', rim:'#f2c860'}, 0),
-    lion(2.45, -.45, -.45, {main:'#eab03c', trim:'#c8372f', light:'#ffe08a', dark:'#9a5a12', rim:'#fff1c0'}, 2.1)
+    // White and pink, like Jun's photo; and red and gold.
+    lion(.45, -.55, .45, {main:'#f6eef2', face:'#f4b6c8', lip:'#f07a3a', rows:[FUR, '#f7b8cf'], legs:'#f3dfe6', cloth:['#e9e3ea', '#ffffff', '#b9b1bf', '#f39abb']}, 0),
+    lion(2.45, -.45, -.45, {main:'#d8332a', face:GOLD, lip:'#f2a33a', rows:[FUR, '#f2c95c'], legs:'#d8332a', cloth:['#cf3328', '#ff7d5c', '#8a1a12', '#f2c860']}, 2.1)
   ];
-  // Dancers' legs in furry trousers (tinted per lion) and black shoes; white fur cuffs over the shoes.
-  const legGeo = build([[cylinder, '#fff', at(0, -.3, 0, .075, .6, .075)], [sphere, '#fff', at(0, -.02, 0, .085, .06, .085)], [box, INK, at(0, -.73, .04, .09, .05, .17)]]);
-  const lionLegs = new T.InstancedMesh(legGeo, painted, lions.length * 4);
-  const cuffGeo = furCards(Array.from({length:10}, (_, i) => { const a = i / 10 * Math.PI * 2, o = V(Math.cos(a), 0, Math.sin(a)); return [o.clone().multiplyScalar(.075).add(V(0, -.5, 0)), o.clone().multiplyScalar(.1).add(V(0, -.7, 0)), V(-o.z, 0, o.x).multiplyScalar(.035), FUR]; }));
+  // Dancers' legs in furry trousers (tinted per lion) and paw boots with white claws; white fur cuffs over the boots.
+  const legGeo = trousers => build([
+    [cylinder, trousers, at(0, -.3, 0, .08, .6, .08)], [sphere, trousers, at(0, -.02, 0, .09, .06, .09)],
+    [sphere, '#e7a24e', at(0, -.7, .05, .095, .06, .13)], ...[-.05, 0, .05].map(cx => [cone, '#fffdf8', at(cx, -.71, .18, .015, .05, .015, Math.PI / 2)])
+  ]);
+  const lionLegs = lions.map(L => new T.InstancedMesh(legGeo(L.colour), painted, 4));
+  const cuffGeo = furCards(Array.from({length:12}, (_, i) => { const a = i / 12 * Math.PI * 2, o = V(Math.cos(a), 0, Math.sin(a)); return [o.clone().multiplyScalar(.08).add(V(0, -.46, 0)), o.clone().multiplyScalar(.12).add(V(0, -.66, 0)), V(-o.z, 0, o.x).multiplyScalar(.04), FUR]; }));
   const lionCuffs = new T.InstancedMesh(cuffGeo, furMat, lions.length * 4);
-  for (const o of [lionLegs, lionCuffs]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
-  lions.forEach((L, i) => { for (let k = 0; k < 4; k++) lionLegs.setColorAt(i * 4 + k, L.colour); });
+  for (const o of [...lionLegs, lionCuffs]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
 
   // ---------- Dragon dance: a long dragon on poles, its dancers following the pearl round the lawn ----------
   const route = {cx:-2.15, cz:-.9, rx:1.4, rz:.72};
@@ -456,9 +465,9 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
 
   // The lion's cloth hangs from the head dancer's shoulders to the tail dancer's back, swaying at the hem.
   function drapeLion(L, t, still, rearUp) {
-    const {clothPos: pos, ROWS, COLS, fringe} = L;
-    const frontTop = L.neck.position.y + .04, rearTop = .9 + (still ? 0 : Math.abs(Math.sin(t * 3.2 + 1.3)) * .04);
-    const zF = L.neck.position.z - .04, zB = -1.02;
+    const {clothPos: pos, fringe} = L;
+    const frontTop = L.neck.position.y + .04, rearTop = 1.0 + (still ? 0 : Math.abs(Math.sin(t * 3.2 + 1.3)) * .04);
+    const zF = L.neck.position.z - .04, zB = -.95;
     for (let i = 0; i < ROWS; i++) {
       const f = i / (ROWS - 1), z = zF + (zB - zF) * f, end = Math.max(0, (f - .8) / .2);
       const top = frontTop + (rearTop - frontTop) * T.MathUtils.smoothstep(f, 0, .6) + .05 * Math.sin(Math.PI * f) - end * end * .3;
@@ -483,6 +492,14 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       root.set(tmp.x + (j - 3) * .03, tmp.y - .03, tmp.z);
       fringe.set(4, j, root, tip.set(root.x + (j - 3) * .03, root.y + .1 + (still ? 0 : Math.sin(t * 5 + j) * .04), root.z - .24));
     }
+    // Wavy rows of fur down each side: every other station up or down a little, the fur hanging outwards and down.
+    RUFFLES.forEach((k, n) => {
+      const sx = k < COLS >> 1 ? -1 : 1, near = Math.abs(k - (COLS >> 1)) < 2 ? .4 : 1;
+      for (let i = 0; i < ROWS; i++) {
+        at3(i, k, root); root.x += sx * .015 * near; root.y += (i % 2 ? .045 : -.045);
+        fringe.set(5 + n, i, root, tip.set(root.x + sx * .1 * near, root.y - .18, root.z - .03));
+      }
+    });
     fringe.done();
   }
 
@@ -496,9 +513,9 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       L.root.position.set(L.x + Math.cos(L.yaw) * shuffle, .03, L.z - Math.sin(L.yaw) * shuffle);
       L.root.rotation.y = L.yaw + turn;
       const bob = still ? 0 : Math.abs(Math.sin(t * 3.2)) * .05;
-      L.neck.position.y = 1.0 + bob + rearUp * .4;
+      L.neck.position.y = 1.08 + bob + rearUp * .4;
       L.neck.rotation.x = -rearUp * .35;
-      L.head.rotation.set(still ? 0 : -.2 * Math.sin(t * 2.2) - rearUp * .2, still ? 0 : .5 * Math.sin(t * 1.3), still ? 0 : .12 * Math.sin(t * 1.7));
+      L.head.rotation.set(-.28 + (still ? 0 : -.15 * Math.sin(t * 2.2) - rearUp * .2), still ? 0 : .5 * Math.sin(t * 1.3), still ? 0 : .12 * Math.sin(t * 1.7));
       L.jaw.rotation.x = still ? .2 : .38 * (.5 + .5 * Math.sin(t * 5.5));
       L.root.updateMatrixWorld(true);
       drapeLion(L, t, still, rearUp);
@@ -507,12 +524,12 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
         p.set(leg.lx, .78 + (leg.back ? 0 : rearUp * .12 + bob * .5), leg.lz);
         q.setFromEuler(e.set(swing - (leg.back ? 0 : rearUp * .5), 0, 0));
         m4.compose(p, q, sc).premultiply(L.root.matrixWorld);
-        lionLegs.setMatrixAt(li, m4); lionCuffs.setMatrixAt(li, m4); li++;
+        lionLegs[li >> 2].setMatrixAt(li & 3, m4); lionCuffs.setMatrixAt(li, m4); li++;
       }
       tmp.set(0, 0, -.3).applyMatrix4(L.root.matrixWorld);
       blob(tmp.x, tmp.z, .42, 2.1, L.root.rotation.y);
     }
-    lionLegs.instanceMatrix.needsUpdate = lionCuffs.instanceMatrix.needsUpdate = true;
+    for (const o of [...lionLegs, lionCuffs]) o.instanceMatrix.needsUpdate = true;
   }
 
   // The dragon: the body is one tube through points on the oval; it is held up at each pole and sags a little between them.
