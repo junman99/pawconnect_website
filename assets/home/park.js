@@ -93,6 +93,20 @@ if (language.tagName === 'A') language.addEventListener('click', () => { try { l
 else language.addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; labels(); });
 calloutLink.addEventListener('click', () => casePanel.scrollIntoView({block:'start', behavior:reduced.matches ? 'instant' : 'smooth'}));
 labels();
+// The tour cards fade as they near the top of the screen, so the last one leaves with the park instead of hanging over the
+// next section. This runs without 3D too, when the cards scroll over the still picture.
+const storyCards = [...document.querySelectorAll('.story-card')];
+function fadeStory() {
+  const top = innerHeight * .26, gone = innerHeight * .04;
+  for (const card of storyCards) {
+    const shown = Math.min(1, Math.max(0, (card.getBoundingClientRect().top - gone) / (top - gone)));
+    card.style.opacity = shown < 1 ? shown.toFixed(3) : '';
+    card.style.visibility = shown > 0 ? '' : 'hidden';
+  }
+}
+addEventListener('scroll', fadeStory, {passive:true});
+addEventListener('resize', fadeStory);
+fadeStory();
 
 try {
   const T = await import('three');
@@ -1488,18 +1502,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     storySpace.left = wide ? c.right - box.left + 24 : 0;
     storySpace.bottom = wide ? world.clientHeight : Math.max(world.clientHeight * .45, world.clientHeight - Math.max(...steps.map(s => s.querySelector('.story-card').offsetHeight)) - 98);
   }
-  // A card fades as it nears the top of the screen, so the last one leaves with the park instead of hanging over the next section.
-  function fadeStory() {
-    const top = innerHeight * .26, gone = innerHeight * .04;
-    for (const step of steps) {
-      const card = step.querySelector('.story-card'), y = card.getBoundingClientRect().top;
-      const shown = Math.min(1, Math.max(0, (y - gone) / (top - gone)));
-      card.style.opacity = shown < 1 ? shown.toFixed(3) : '';
-      card.style.visibility = shown > 0 ? '' : 'hidden';
-    }
-  }
   function readStory() {
-    fadeStory();
     let zone = null;
     for (const step of steps) if (step.querySelector('.story-card').getBoundingClientRect().top < innerHeight * .8) zone = step.dataset.zone;
     if (zone === story) return;
