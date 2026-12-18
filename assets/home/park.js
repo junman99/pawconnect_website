@@ -1367,11 +1367,12 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       callout.classList.toggle('off', !inside);
       placed.push([cx - w / 2, cy - h - 14, w, h + 14]);
     }
+    let treeBox = null;
     if (xmas && !focused) {
       // The Christmas tree counts as taken space, so a label goes beside or below it instead of over it.
       const [bx, by, inBase] = toScreen(xmas.landmark.base, width, height), [, ty] = toScreen(xmas.landmark.top, width, height);
       const tall = by - ty;
-      if (inBase) placed.push([bx - tall * .4, ty, tall * .8, tall]);
+      if (inBase) placed.push(treeBox = [bx - tall * .4, ty, tall * .8, tall]);
     }
     const free = (x, y, w, h) => !placed.some(([px, py, pw, ph]) => x < px + pw + 6 && x + w + 6 > px && y < py + ph + 6 && y + h + 6 > py);
     for (const [pin, zone] of [[aiPin, 'pawai'], ...pins.map(pin => [pin, pin.dataset.zone])]) {
@@ -1382,6 +1383,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       const w = pin.offsetWidth, h = pin.offsetHeight;
       // Above the place first; on a crowded phone screen, try below it or to either side before giving up.
       const spots = [[x - w / 2, y - h - 8], [x - w / 2, y + 10], [x + 10, y - h / 2], [x - w - 10, y - h / 2], [x - w / 2, y + 44], [x + 10, y + 24], [x - w - 10, y + 24]];
+      // In December the Christmas tree takes space near the PawAI pavilion: first try above but just right or left of the tree,
+      // then beside it, before going below (on a short screen, below can be off the bottom).
+      if (treeBox && zone === 'pawai') spots.splice(1, 0, [treeBox[0] + treeBox[2] + 8, y - h - 8], [treeBox[0] - w - 8, y - h - 8], [x + 10, y - h / 2], [x - w - 10, y - h / 2]);
       const spot = inside && spots.find(([px, py]) => px > 4 && px + w < width - 4 && py > 4 && py + h < height - 4 && free(px, py, w, h + 8));
       pin.hidden = !spot;
       if (spot) { const [px, py] = spot; pin.style.transform = `translate(${px}px, ${py}px)`; placed.push([px, py, w, h + 8]); }
