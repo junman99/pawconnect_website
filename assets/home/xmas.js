@@ -262,10 +262,10 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
   const wearers = [['walker', .2, .2, .15], ['walker2', .19, .19, .15], ['thrower', .2, .2, .15], ['jogger', .2, .2, .15], ['sitter', .2, .2, .1], ['sitter2', .19, .19, .1], ['barista', .2, .2, .1],
     ['dog', .11, .1, .5], ['dog2', .12, .11, .5], ['golden', .12, .11, .5], ['picnicDog', .1, .09, .5]];
   // Winter coats: each person's shirt and bare arms become a puffer jacket (colours in the merged mesh's vertices), and the
-  // jacket is pushed out a little so it looks padded. Hands, faces and trousers stay as they are.
+  // jacket is pushed out a little so it looks padded; bare legs get dark trousers. Hands and faces stay as they are.
   const coats = {walker:'#2b2a33', walker2:'#4f7d6f', thrower:'#2f4a66', jogger:'#e3a03a', sitter:'#7a2e2a', sitter2:'#d95a48', barista:'#ece3d4'};
   function wearCoat(who, colour) {
-    const jacket = new T.Color(colour);
+    const jacket = new T.Color(colour), legs = new T.Color('#3c3940');
     who.inner.traverse(o => {
       if (!o.isSkinnedMesh) return;
       if (!o.material.vertexColors) { if (o.material.name === 'Shirt') o.material.color.copy(jacket); return; }
@@ -283,7 +283,7 @@ export function addChristmas(T, {scene, garden, phone, reduced, bake, material, 
         if (k === shirt || (k === skin && /UpperArm|LowerArm|Shoulder/.test(bone))) {
           col.setXYZ(i, jacket.r, jacket.g, jacket.b);
           pos.setXYZ(i, pos.getX(i) + nor.getX(i) * puff, pos.getY(i) + nor.getY(i) * puff, pos.getZ(i) + nor.getZ(i) * puff);
-        }
+        } else if (k === skin && /UpperLeg|LowerLeg/.test(bone)) col.setXYZ(i, legs.r, legs.g, legs.b);   // no bare legs in the snow
       }
       col.needsUpdate = pos.needsUpdate = true;
     });
