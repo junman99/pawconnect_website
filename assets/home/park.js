@@ -315,7 +315,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const trees = [];
   // A see-through twin of each tree material, made the first time a tree has to step aside for the camera.
   const ghosts = new Map();
-  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, alphaTest:mat.alphaTest * .2, alphaToCoverage:false, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; ghosts.set(mat, g); } return ghosts.get(mat); };
+  const ghostOf = mat => { if (!ghosts.has(mat)) { const g = Object.assign(mat.clone(), {transparent:true, opacity:.2, alphaTest:mat.alphaTest * .2, alphaToCoverage:false, depthWrite:false}); g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; if (mat.defines) g.defines = {...mat.defines}; ghosts.set(mat, g); } return ghosts.get(mat); };
   function remember(g, x, z, height, radius, kind, size) { trees.push({group:g, center:new T.Vector3(x, height, z), radius, parts:[], ghost:false, kind, x, z, size, height:kind === 'palm' ? size : height}); }
   function tree(x, z, size) {
     const g = group(garden, x, .018, z); g.scale.setScalar(size);
@@ -599,7 +599,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     reshadow();
   }
   const hourParam = new URLSearchParams(location.search).get('hour');
-  lightFor(hourParam !== null ? Number(hourParam) : new Date().getHours());
+  const lightHour = hourParam !== null ? Number(hourParam) : new Date().getHours();
+  lightFor(lightHour);
   // ---------- Cats: three lounging models (CC BY 3.0, credited in the footer and /assets/home/park/LICENSE.txt) ----------
   const cats = [];
   const catFocus = new T.Vector3(-7.35, .4, -.45);
@@ -632,12 +633,14 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     for (const side of [-1, 1]) { const wing = ball(colors.wing, body, side * .05, .07, -.015, .025, .03, .075); wing.rotation.y = side * .12; }
     const head = group(body, 0, .1, .085);
     ball(colors.head, head, 0, .02, 0, .038, .04, .04);
-    ball(material('#e7a24c'), head, 0, .012, .045, .016, .008, .024).castShadow = false;
+    ball(feather('#e7a24c'), head, 0, .012, .045, .016, .008, .024).castShadow = false;
     return {root, body, head};
   }
-  const drakeColors = {body:material('#c9c1b5'), chest:material('#8a5a44'), wing:material('#a89f93'), head:material('#3f6b55')};
-  const henColors = {body:material('#9c7f62'), chest:material('#b49272'), wing:material('#7f6650'), head:material('#8c7056')};
-  const ducklingColors = {body:material('#ead9a0'), chest:material('#f1e3b4'), wing:material('#dcc98f'), head:material('#e4cf8e')};
+  // Roughness .79: ducks bake into their own materials, apart from the scenery (in December only the scenery gets snow on top).
+  const feather = color => material(color, {roughness:.79});
+  const drakeColors = {body:feather('#c9c1b5'), chest:feather('#8a5a44'), wing:feather('#a89f93'), head:feather('#3f6b55')};
+  const henColors = {body:feather('#9c7f62'), chest:feather('#b49272'), wing:feather('#7f6650'), head:feather('#8c7056')};
+  const ducklingColors = {body:feather('#ead9a0'), chest:feather('#f1e3b4'), wing:feather('#dcc98f'), head:feather('#e4cf8e')};
   const pondCenter = new T.Vector3(-2.9, .1, 2.37);
   const ducks = [
     {...duck(drakeColors, 1.75), loop:{cx:-.15, cz:.05, rx:.85, rz:.55, speed:.16, phase:0}},
@@ -715,12 +718,25 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
 
   // ---------- Characters ----------
   const people = {};
+  // December: a Lapland winter with snow, reindeer, a snowman, a Christmas tree, Santa hats and a sleigh (xmas.js, loaded only
+  // in season, before the plants so their pictures are drawn with snow; ?xmas=1 or 0 to check on any date).
+  let xmas = null;
+  const xmasParam = new URLSearchParams(location.search).get('xmas');
+  const xmasReady = !(xmasParam !== null ? xmasParam !== '0' : new Date().getMonth() === 11) ? Promise.resolve()
+    : import('./xmas.js?v=1').then(({addChristmas}) => {
+      const ground = new Set(), paths = new Set();
+      garden.traverse(o => { if (!o.isMesh) return; if (o.material.map === turf || o.material.map === wideTurf) ground.add(o.material); if (o.material.map === gravel) paths.add(o.material); });
+      xmas = addChristmas(T, {scene, garden, phone, reduced, bake, material, ground:[...ground], paths:[...paths], keep:new Set([m.water]), people, addBlob, reshadow,
+        looks, relight:() => lightFor(lightHour), loader, SkeletonUtils, tufts});
+      xmas.update(time); dirty = true; wake();
+      if (!playing) draw(true);
+    }).catch(error => console.warn('No Christmas this time', error));
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
   let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
-  const natureReady = import('./nature.js?v=18')
-    .then(({upgradeNature}) => upgradeNature(T, {loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
+  const natureReady = xmasReady.then(() => import('./nature.js?v=19'))
+    .then(({upgradeNature}) => upgradeNature(T, {dress:xmas && xmas.dress, loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
       done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
@@ -785,6 +801,27 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       action.setEffectiveWeight(next);
     }
   }
+  // Biscuit is a red and white corgi (as on the Pet ID pages): the Shiba model with short legs, big ears and a stub tail.
+  // The clips only turn and move bones, so scaled bones stay scaled; the body is lowered so the paws still reach the ground.
+  const CORGI_LEGS = .5;
+  function corgi(dog) {
+    const lowest = () => {
+      dog.inner.updateMatrixWorld(true);
+      let min = Infinity;
+      dog.inner.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); min = Math.min(min, new T.Box3().setFromObject(o, true).min.y); } });
+      return min;
+    };
+    const before = lowest();
+    for (const side of ['L', 'R']) {
+      // (The loader drops the dots from bone names: Ear1.L is Ear1L.)
+      for (const name of ['FrontShoulder', 'BackShoulder']) dog.bone(name + side)?.scale.set(1.2, CORGI_LEGS, 1.2);
+      dog.bone('Ear1' + side)?.scale.setScalar(1.45);
+    }
+    dog.bone('Torso')?.scale.set(1.08, 1, 1.12);
+    dog.bone('Tail1')?.scale.setScalar(.35);
+    const after = lowest();
+    if (Number.isFinite(before) && Number.isFinite(after)) dog.inner.position.y += before - after;
+  }
   // Speeds each clip covers at the sizes used here (measured from foot travel per cycle), so feet do not slide.
   const NATURAL = {personWalk:1.14, personRun:3.1, shibaWalk:.53, goldenWalk:.57, goldenRun:2.1};
   function yawToward(current, target, maxStep) {
@@ -825,7 +862,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       placeCat(catBlack, .46, -8.12, .875, -.05, .9);
       await frameBreak();
       people.walker = prepare(woman, 1.55, {Shirt:'#e9705c', Pants:'#3c3940', Shoes:'#f4efe8', Socks:'#f4efe8', Hair:'#3a2a24', HairBase:'#3a2a24', Skin:'#c99677'});
-      people.dog = prepare(shiba, .6, {Main:'#c97f45', Main_Light:'#f6e6cc', Black:'#3a2c27'});
+      people.dog = prepare(shiba, .6, {Main:'#cf8340', Main_Light:'#fbf0e1', Black:'#3a2c27'});
+      corgi(people.dog);
       await frameBreak();
       people.walker2 = prepare(woman, 1.5, {Shirt:'#5d8f8a', Pants:'#efe3cf', Shoes:'#3c3940', Socks:'#3c3940', Hair:'#c8a070', HairBase:'#c8a070', Skin:'#f0c8a8'}, true);
       people.dog2 = prepare(husky, .66, {}, true);
@@ -889,7 +927,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       dog.holder.rotation.y = walk.heading.dog;
       const walkWeight = Math.min(1, speed / .2);
       person.actions.walk.timeScale = Math.max(.35, speed / NATURAL.personWalk);
-      dog.actions.walk.timeScale = Math.max(.6, speed / (index ? NATURAL.goldenWalk : NATURAL.shibaWalk));
+      dog.actions.walk.timeScale = Math.max(.6, speed / (index ? NATURAL.goldenWalk : NATURAL.shibaWalk * CORGI_LEGS));   // short legs, quick steps
       blend(person, {walk:walkWeight, idle:1 - walkWeight}, delta, 8);
       blend(dog, {walk:walkWeight, sniff:stop > .5 ? 1 - walkWeight : 0, idle:stop > .5 ? 0 : 1 - walkWeight}, delta, 6);
       if (index === 0) {
@@ -1075,6 +1113,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const smooth = (a, b, x) => { const t = T.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   function pose(seconds, delta) {
     wind.time.value = seconds;
+    if (xmas) xmas.update(seconds, delta);
     pawaiBody.position.y = .6 + .04 * Math.sin(seconds * 1.6);
     pawaiBody.rotation.y = .45 * Math.sin(seconds * .5);
     sparkleSmall.scale.setScalar(.85 + .15 * Math.sin(seconds * 2.4));
@@ -1404,6 +1443,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
-  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
+  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, get xmas() { return xmas; }, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
 }

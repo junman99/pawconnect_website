@@ -13,6 +13,8 @@ export async function upgradeNature(T, park) {
   let seed = 9127;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const plants = await loadPlants(T, loader, {wind});
+  // In December the park dresses every plant in snow (xmas.js) before their pictures are drawn.
+  if (park.dress) { const base = plants.materialFor; plants.materialFor = (...args) => park.dress(base(...args)); }
   const {parts, materialFor} = plants;
 
   // ---------- Trees, palms and flowering bushes inside the park: one model each, so a tree can still fade when it hides a subject ----------
