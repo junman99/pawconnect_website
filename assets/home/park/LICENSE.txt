@@ -11,6 +11,11 @@ Downloaded 1 December 2026 from Poly Pizza, which lists each model as "CC0 1.0" 
 Changes: unused animation clips removed and clips renamed (walk, idle, sniff, run, clap, throw, sit), vertices welded and
 normals smoothed, compressed with EXT_meshopt_compression. Colours are set in park.js.
 
+  reindeer.glb    "Stag" from Quaternius' Ultimate Animated Animals (July 2021), CC0 1.0 (pack License.txt), shown in December
+                  only (xmas.js). Changes: only the Idle and Idle_Headlow clips kept (renamed idle, graze), welded,
+                  compressed with EXT_meshopt_compression; recoloured as a reindeer in xmas.js.
+Biscuit (park.js) is shiba.glb drawn as a corgi: leg, ear, body and tail bones scaled in the page.
+
 Cats (Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/; credited in the page footer):
   cat-black.glb   "Cat" by J-Toastie            https://poly.pizza/m/DJ9rpAhrh3
   cat-ginger.glb  "Cat" by elkiotbear           https://poly.pizza/m/ovFy5UldDq

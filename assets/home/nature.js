@@ -13,6 +13,8 @@ export async function upgradeNature(T, park) {
   let seed = 9127;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const plants = await loadPlants(T, loader, {wind});
+  // In December the park dresses every plant in snow (xmas.js) before their pictures are drawn.
+  if (park.dress) { const base = plants.materialFor; plants.materialFor = (...args) => park.dress(base(...args)); }
   const {parts, materialFor} = plants;
 
   // ---------- Trees, palms and flowering bushes inside the park: one model each, so a tree can still fade when it hides a subject ----------
@@ -20,7 +22,7 @@ export async function upgradeNature(T, park) {
   // the models come in when the camera moves in close. The models always cast the (static) shadows.
   const nearModels = [], nearSpots = {};
   for (const [i, item] of trees.entries()) {
-    if (!['tree', 'palm', 'frangipani'].includes(item.kind)) continue;
+    if (!['tree', 'palm', 'frangipani'].includes(item.kind)) continue;   // (in December palms are spruces: kind 'spruce')
     const name = item.kind === 'palm' ? 'PalmTree_3' : item.kind === 'frangipani' ? 'Bush_Flowers' : (i % 3 === 1 ? 'MapleTree_4' : 'NormalTree_5');
     const height = item.kind === 'palm' ? item.height * 1.05 : item.kind === 'frangipani' ? item.size * .62 : item.size * (name === 'MapleTree_4' ? 1.6 : 1.8);
     const holder = new T.Group();
