@@ -48,13 +48,16 @@ a{color:inherit;text-underline-offset:4px}
 .pc-footer nav a:hover{text-decoration:underline}
 .pc-footer .pc-fine{grid-column:1/-1;max-width:none;margin:0;border-top:1px solid var(--pc-line);padding-top:16px;font-size:.8rem;display:flex;flex-wrap:wrap;gap:6px 18px}
 .pc-footer .pc-fine a{color:var(--pc-quiet)}
-@media(max-width:760px){
+/* Up to 860px (phones and iPads held upright) the links move to a row of pills under the bar, so Get the app stays on screen. */
+@media(max-width:860px){
   .pc-nav{display:none}
   .pc-header .pc-wrap{gap:12px;min-height:62px}
   .pc-subnav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 clamp(20px,4vw,56px) 10px}
   .pc-subnav::-webkit-scrollbar{display:none}
   .pc-subnav a{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:100px;border:1px solid var(--pc-line);background:#fff;text-decoration:none;color:var(--pc-ink);font-size:.86rem;font-weight:600}
   .pc-subnav a[aria-current]{background:var(--pc-blush);border-color:#efb7a8;color:var(--pc-coral)}
+}
+@media(max-width:760px){
   .pc-footer .pc-wrap{grid-template-columns:1fr}
   .pc-footer nav{justify-content:flex-start}
 }
