@@ -1271,8 +1271,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     wake();
   }, {passive:true});
   world.addEventListener('pointerleave', () => { lean.tx = lean.ty = 0; wake(); });
-  const scrollLean = () => { if (!playing) return; const box = world.getBoundingClientRect(); lean.scroll = Math.max(0, Math.min(1, -box.top / Math.max(1, box.height))); wake(); };
-  addEventListener('scroll', scrollLean, {passive:true});
   walkButton.addEventListener('click', () => {
     if (myWalk.state === 'walking') myWalk.state = 'saved';
     else { myWalk.state = 'walking'; myWalk.startKm = walkedKm; myWalk.km = 0; myWalk.seconds = 0; }
@@ -1310,17 +1308,25 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     return subjectPosition(zone, out).add(tmpC.set(0, 1, 0));
   }
   const zoneAnchors = {fetch:new T.Vector3(6.04, 1.0, 1.68), cats:new T.Vector3(-7.25, 1.15, -.4), birds:new T.Vector3(-2.87, .7, 2.43)};
+  const hero = document.querySelector('.hero');
+  const svh = Object.assign(document.createElement('div'), {ariaHidden:'true'});
+  svh.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(svh);
+  const screenTall = () => svh.offsetHeight || innerHeight;
   function layout() {
     const width = world.clientWidth, height = world.clientHeight;
     const wideStage = width >= 900;
     const portrait = width / Math.max(1, height) < .95;
     // The park fills the screen below the headline, which sits in the open sky above the island.
-    const copyBox = document.querySelector('.hero-copy .shell').getBoundingClientRect();
+    // Everything here is measured as the page sits before any scrolling, so the wide view stays put while the page scrolls:
+    // a frame that refits on every scroll step is drawn a frame late on phones and reads as a stutter.
+    const copyBox = document.querySelector('.hero-copy .shell').getBoundingClientRect(), heroBox = hero.getBoundingClientRect();
     // The top of the park runs under the headline's fade; the loop itself starts just below the button.
-    const top = Math.max(0, copyBox.bottom - world.getBoundingClientRect().top - (wideStage ? 40 : 20));
+    const top = Math.max(0, copyBox.bottom - heroBox.top - (wideStage ? 40 : 20));
     const pad = wideStage ? 8 : -4;
-    // The park is pinned to the screen (park.css); before it reaches the top, part of it is still below the fold.
-    const shown = Math.min(height, innerHeight - Math.max(0, world.getBoundingClientRect().top));
+    // Part of the park starts below the fold (the page header sits above it); the fit uses the small viewport height,
+    // which doesn't change as a phone's address bar slides away.
+    const shown = Math.min(height, screenTall() - Math.max(0, heroBox.top + scrollY));
     return {width, height, portrait, rect:{left:pad, right:width - pad, top, bottom:shown - (wideStage ? 6 : 4)}};
   }
   function draw(immediate = false) {
@@ -1332,7 +1338,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     if (snap) { lean.x = lean.y = 0; } else { lean.x += (lean.tx - lean.x) * .06; lean.y += (lean.ty - lean.y) * .06; }
     const desiredAzimuth = (portrait ? Math.PI / 2 : 0) + (snap ? 0 : lean.x * .05);
     azimuth = snap ? desiredAzimuth : T.MathUtils.lerp(azimuth, desiredAzimuth, .1);
-    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5 + (lean.scroll || 0) * 5));
+    const elevation = T.MathUtils.degToRad(portrait ? 40 : 48) + viewBlend * T.MathUtils.degToRad(4) + (snap ? 0 : T.MathUtils.degToRad(lean.y * 1.5));
     const reach = 19;
     const offset = new T.Vector3(.17 * reach * Math.cos(elevation), reach * Math.sin(elevation), reach * Math.cos(elevation)).applyAxisAngle(up, azimuth);
     viewDir.copy(offset).setY(0).normalize();
