@@ -731,6 +731,24 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       xmas.update(time); dirty = true; wake();
       if (!playing) draw(true);
     }).catch(error => console.warn('No Christmas this time', error));
+  // Chinese New Year: a lion dance, a dragon dance, lanterns and oranges (cny.js), from a week before the holiday to
+  // Chap Goh Mei, the 15th day, by the visitor's own date; ?cny=1 or 0 to check on any date.
+  let cny = null;
+  const LUNAR_NEW_YEAR = {2027:[1, 6], 2028:[0, 26], 2029:[1, 13], 2030:[1, 3]};   // [month from 0, day]
+  const lunarSeason = () => {
+    const now = new Date(), day = LUNAR_NEW_YEAR[now.getFullYear()];
+    if (!day) return false;
+    const since = (now - new Date(now.getFullYear(), day[0], day[1])) / 864e5;
+    return since >= -7 && since < 15;
+  };
+  const cnyParam = new URLSearchParams(location.search).get('cny');
+  if (cnyParam !== null ? cnyParam !== '0' : lunarSeason()) {
+    import('./cny.js?v=1').then(({addLunarNewYear}) => {
+      cny = addLunarNewYear(T, {scene, garden, phone, reduced, bake, material, mergeGeometries, people, reshadow, lampSpots, words, relabel:() => labels()});
+      cny.update(time); dirty = true; wake();
+      if (!playing) draw(true);
+    }).catch(error => console.warn('No New Year this time', error));
+  }
   const characters = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
@@ -1114,6 +1132,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   function pose(seconds, delta) {
     wind.time.value = seconds;
     if (xmas) xmas.update(seconds, delta);
+    if (cny) cny.update(seconds);
     pawaiBody.position.y = .6 + .04 * Math.sin(seconds * 1.6);
     pawaiBody.rotation.y = .45 * Math.sin(seconds * .5);
     sparkleSmall.scale.setScalar(.85 + .15 * Math.sin(seconds * 2.4));
@@ -1368,11 +1387,15 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       placed.push([cx - w / 2, cy - h - 14, w, h + 14]);
     }
     let treeBox = null;
-    if (xmas && !focused) {
-      // The Christmas tree counts as taken space, so a label goes beside or below it instead of over it.
-      const [bx, by, inBase] = toScreen(xmas.landmark.base, width, height), [, ty] = toScreen(xmas.landmark.top, width, height);
-      const tall = by - ty;
-      if (inBase) placed.push(treeBox = [bx - tall * .4, ty, tall * .8, tall]);
+    const festive = xmas || cny;
+    if (festive && !focused) {
+      // The Christmas tree (or the lion dance) counts as taken space, so a label goes beside or below it instead of over it.
+      const [bx, by, inBase] = toScreen(festive.landmark.base, width, height), [, ty] = toScreen(festive.landmark.top, width, height);
+      const tall = by - ty, half = festive.landmark.half;
+      // A wide landmark (two lions side by side) gives its own half-width; the tree is a narrow upright box.
+      const [lx] = half ? toScreen(tmpA.copy(festive.landmark.base).add(tmpC.set(-half, 0, 0)), width, height) : [bx - tall * .4];
+      const [rx] = half ? toScreen(tmpA.copy(festive.landmark.base).add(tmpC.set(half, 0, 0)), width, height) : [bx + tall * .4];
+      if (inBase) placed.push(treeBox = [lx, ty, rx - lx, tall]);
     }
     const free = (x, y, w, h) => !placed.some(([px, py, pw, ph]) => x < px + pw + 6 && x + w + 6 > px && y < py + ph + 6 && y + h + 6 > py);
     for (const [pin, zone] of [[aiPin, 'pawai'], ...pins.map(pin => [pin, pin.dataset.zone])]) {
@@ -1453,6 +1476,6 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // On phones the way back floats over the screen (park.css), so it hides while the park is scrolled away.
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; backButton.classList.toggle('is-away', !visible); wake(); }, {threshold:.02}).observe(world);
   document.addEventListener('visibilitychange', wake);
-  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, get xmas() { return xmas; }, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
+  if (new URLSearchParams(location.search).has('debug')) window.__parkDebug = {people, cats, ducks, T, scene, get xmas() { return xmas; }, get cny() { return cny; }, renderer, camera, fetchState, look:(v, half = 1.6) => { focusZone = 'debug'; closeView = true; debugPoint.copy(v); labels(); dirty = true; wake(); }};
   pose(0, 0); resize(); draw(true);
 }
