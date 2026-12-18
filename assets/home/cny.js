@@ -64,8 +64,19 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       for (const y of [size * .17, size * .83]) x.fillRect(0, y - size / 120, size, size / 60);
     }
   }
-  const dragonSkin = canvasTexture(256, (x, s) => scales(x, s, {base:'#d33a2c', light:'#ff7a55', dark:'#7f1612', rim:'#f0c35a'}, true));
-  const lionCloth = (base, light, dark, rim) => canvasTexture(256, (x, s) => scales(x, s, {base, light, dark, rim}, false));
+  const dragonSkin = canvasTexture(256, (x, s) => scales(x, s, {base:'#de3f2e', light:'#ff8a62', dark:'#a8261c', rim:'#f3c75e'}, true));
+  // The lions' cloth: thick fur, strokes of lighter and darker shades combed down the sides, with a few gold sequins.
+  const lionCloth = (base, light, dark, rim) => canvasTexture(256, (x, s) => {
+    x.fillStyle = base; x.fillRect(0, 0, s, s);
+    const tones = [light, base, dark, light, base];
+    for (let i = 0; i < 2600; i++) {
+      const px = Math.random() * s, py = Math.random() * s, len = 8 + Math.random() * 18, bend = (Math.random() - .5) * 8;
+      x.strokeStyle = tones[i % tones.length]; x.globalAlpha = .35 + Math.random() * .5; x.lineWidth = 1.2 + Math.random() * 1.8;
+      for (const dx of [0, -s, s]) for (const dy of [0, -s, s]) { x.beginPath(); x.moveTo(px + dx, py + dy); x.quadraticCurveTo(px + dx + bend, py + dy + len / 2, px + dx + bend * .5, py + dy + len); x.stroke(); }
+    }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) { const px = Math.random() * s, py = Math.random() * s; x.fillStyle = rim; x.beginPath(); x.arc(px, py, 2.2, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(px - .6, py - .6, .8, 0, Math.PI * 2); x.fill(); }
+  });
   const trimSheet = canvasTexture(256, (x, s) => {
     // Top half: a row of fin spikes (gold, red tipped) standing on the line across the middle.
     for (let i = 0; i < 8; i++) {
@@ -143,7 +154,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     const {main, trim, light, dark} = colours;
     const root = group(scene, x, .03, z); root.rotation.y = yaw; root.scale.setScalar(LS);
     const neck = group(root, 0, 1.0, .4);
-    const head = group(neck, 0, .14, .2);
+    const head = group(neck, 0, .16, .26); head.scale.setScalar(1.3);
     // The head: a domed brow with a mirror and a horn, big lidded eyes, a round nose, cheeks and an open mouth.
     solid(build([
       [sphere, main, at(0, .08, -.03, .31, .27, .27)], [sphere, main, at(0, -.01, .12, .28, .22, .17)],
@@ -183,7 +194,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     const ROWS = 12, COLS = 13, cloth = new T.BufferGeometry();
     const clothPos = new Float32Array(ROWS * COLS * 3), clothUv = new Float32Array(ROWS * COLS * 2), clothIndex = [];
     for (let i = 0; i < ROWS; i++) for (let k = 0; k < COLS; k++) {
-      clothUv.set([i / (ROWS - 1) * 3, k / (COLS - 1) * 2.2], (i * COLS + k) * 2);
+      clothUv.set([i / (ROWS - 1) * 1.8, k / (COLS - 1) * 1.6], (i * COLS + k) * 2);
       if (i < ROWS - 1 && k < COLS - 1) { const a = i * COLS + k; clothIndex.push(a, a + COLS, a + 1, a + 1, a + COLS, a + COLS + 1); }
     }
     cloth.setAttribute('position', new T.BufferAttribute(clothPos, 3).setUsage(T.DynamicDrawUsage)); cloth.setAttribute('uv', new T.BufferAttribute(clothUv, 2));
@@ -217,7 +228,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   const body = new T.BufferGeometry();
   const bodyPos = new Float32Array(M * (RING + 1) * 3), bodyNormal = new Float32Array(M * (RING + 1) * 3), bodyUv = new Float32Array(M * (RING + 1) * 2), bodyIndex = [];
   for (let j = 0; j < M; j++) for (let k = 0; k <= RING; k++) {
-    bodyUv.set([j / (M - 1) * 16, k / RING], (j * (RING + 1) + k) * 2);
+    bodyUv.set([j / (M - 1) * 4.5, k / RING], (j * (RING + 1) + k) * 2);
     if (j < M - 1 && k < RING) { const a = j * (RING + 1) + k; bodyIndex.push(a, a + 1, a + RING + 1, a + 1, a + RING + 2, a + RING + 1); }
   }
   body.setAttribute('position', new T.BufferAttribute(bodyPos, 3).setUsage(T.DynamicDrawUsage));
@@ -267,7 +278,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     ...[0, 1, 2, 3].flatMap(i => [-1, 1].map(sx => [cone, '#fffdf8', at(sx * (.09 - i * .01), .02, .14 + i * .06, .011, .035, .011)]))
   ]), dragonJaw);
   solid(furCards([
-    ...furRing(V(0, .06, -.12), .2, .19, 34, .22, .12, .04, i => i % 4 ? FUR : GOLD),
+    ...furRing(V(0, .06, -.12), .2, .19, 34, .14, .1, .04, i => i % 4 ? FUR : GOLD),
     ...[-1, 1].flatMap(sx => [0, 1, 2, 3].map(k => { const r = V(sx * (.05 + k * .035), .23, .17 - k * .02); return [r, r.clone().add(V(sx * .05, .08, -.06)), V(.018, 0, 0), FUR]; })),
     ...Array.from({length:10}, (_, i) => { const tx = -.12 + i * .027, r = V(tx, -.1, .12 + Math.abs(tx) * -.3); return [r, r.clone().add(V(tx * .3, -.2, -.05)), V(.016, 0, 0), FUR]; })
   ]), dragonHead, furMat);
@@ -317,7 +328,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
 
   // ---------- Firecrackers: long red strings that go off from the bottom up, in sparks, smoke and a shower of red paper ----------
   // One tall string on a bamboo pole beside the lion dance, two shorter ones on the pavilion's front pillars.
-  const POLE = {x:3.3, z:-1.2};
+  const POLE = {x:3.8, z:-1.65};
   {
     const bamboo = material('#a5b25a', {roughness:.62}), node = material('#7f8c3f', {roughness:.62}), knot = material(GOLD, {roughness:.4, metalness:.3});
     const g = group(decor, POLE.x, .03, POLE.z);
@@ -328,15 +339,15 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     for (const [x, z] of [[.44, -2.5], [2.16, -2.5]]) mesh(sphere, knot, group(decor, x, 0, z), at(0, 1.24, 0, .045));
   }
   const strings = [
-    {top:V(POLE.x + .4, 2.35, POLE.z), n:44, period:15, offset:4, burn:4.4, floor:.035},
-    {top:V(.44, 1.2, -2.5), n:18, period:15, offset:11, burn:2.4, floor:.035},
-    {top:V(2.16, 1.2, -2.5), n:18, period:15, offset:11.3, burn:2.4, floor:.035}
+    {top:V(POLE.x + .4, 2.35, POLE.z), n:33, period:15, offset:4, burn:4.4, floor:.035},
+    {top:V(.44, 1.2, -2.5), n:13, period:15, offset:11, burn:2.4, floor:.035},
+    {top:V(2.16, 1.2, -2.5), n:13, period:15, offset:11.3, burn:2.4, floor:.035}
   ];
-  const CRACK = .046;   // spacing down the string
-  const crackerGeo = build([[cylinder, '#d42a22', at(0, 0, 0, .021, .085, .021)], [cylinder, GOLD, at(0, .045, 0, .022, .012, .022)], [cylinder, '#3a2a22', at(0, .056, 0, .004, .015, .004)]]);
+  const CRACK = .062;   // spacing down the string
+  const crackerGeo = build([[cylinder, '#d42a22', at(0, 0, 0, .03, .12, .03)], [cylinder, GOLD, at(0, .062, 0, .031, .016, .031)], [cylinder, GOLD, at(0, -.062, 0, .031, .016, .031)], [cylinder, '#3a2a22', at(0, .078, 0, .005, .02, .005)]]);
   const crackerCount = strings.reduce((a, s) => a + s.n, 0);
   const crackers = new T.InstancedMesh(crackerGeo, painted, crackerCount);
-  const cords = new T.InstancedMesh(build([[cylinder, '#8f1d18', at(0, -.5, 0, .006, 1, .006)]]), painted, strings.length);
+  const cords = new T.InstancedMesh(build([[cylinder, '#8f1d18', at(0, -.5, 0, .009, 1, .009)]]), painted, strings.length);
   for (const o of [crackers, cords]) { o.castShadow = false; o.frustumCulled = false; scene.add(o); }
   // Particles: sparks and flashes (added light), smoke (soft grey), sized in world units like the Christmas snow.
   const pointHalf = {value:400};
@@ -346,14 +357,14 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
     g.setAttribute('aSize', new T.BufferAttribute(new Float32Array(max), 1).setUsage(T.DynamicDrawUsage));
     g.setAttribute('aColor', new T.BufferAttribute(new Float32Array(max * 4), 4).setUsage(T.DynamicDrawUsage));
     const m = new T.ShaderMaterial({
-      uniforms:{uHalf:pointHalf}, transparent:true, depthWrite:false, blending:glow ? T.AdditiveBlending : T.NormalBlending,
+      uniforms:{uHalf:pointHalf}, transparent:true, depthWrite:false, blending:T.NormalBlending,
       vertexShader:`
         attribute float aSize; attribute vec4 aColor; uniform float uHalf; varying vec4 vColor;
         void main() { vColor = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = aSize <= 0.0 ? 0.0 : clamp(aSize * projectionMatrix[1][1] * uHalf, 1.5, 96.0); }`,
       fragmentShader:glow ? `
         varying vec4 vColor;
-        void main() { float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .0, d); gl_FragColor = vec4(vColor.rgb, vColor.a * a * a); }` : `
+        void main() { float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .2, d); if (a * vColor.a < .02) discard; gl_FragColor = vec4(mix(vColor.rgb, vec3(1.0, 1.0, .85), smoothstep(.3, .0, d)), vColor.a * a); }` : `
         varying vec4 vColor;
         void main() { float d = length(gl_PointCoord - .5); float a = vColor.a * smoothstep(.5, .15, d); if (a < .01) discard; gl_FragColor = vec4(vColor.rgb, a); }`
     });
@@ -456,7 +467,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       const sway = still ? 0 : Math.sin(t * 3.1 + f * 5) * .035, flutter = still ? 0 : Math.sin(t * 4.3 + f * 7) * .025;
       for (let k = 0; k < COLS; k++) {
         const phi = -Math.PI / 2 + Math.PI * k / (COLS - 1), c = Math.cos(phi), open = 1 - c;
-        pos.set([w * Math.sin(phi) * (1 + .12 * open) + sway * open, hem + (top - hem) * Math.pow(Math.max(c, 0), .6), z + flutter * open * .5], (i * COLS + k) * 3);
+        pos.set([w * Math.sin(phi) * (1 + .12 * open) + sway * open, hem + (top - hem) * Math.pow(Math.max(c, 0), .8), z + flutter * open * .5], (i * COLS + k) * 3);
       }
     }
     L.cloth.attributes.position.needsUpdate = true; L.cloth.computeVertexNormals();
@@ -591,7 +602,7 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
         if (!visible) { crackers.setMatrixAt(c++, hidden); continue; }
         lowest = i;
         const a = i * 2.4;
-        m4.compose(p.set(S.top.x + Math.cos(a) * .03, S.top.y - .05 - i * CRACK, S.top.z + Math.sin(a) * .03), q.setFromEuler(e.set(0, -a, -tilt)), sc);
+        m4.compose(p.set(S.top.x + Math.cos(a) * .045, S.top.y - .05 - i * CRACK, S.top.z + Math.sin(a) * .045), q.setFromEuler(e.set(0, -a, -tilt)), sc);
         crackers.setMatrixAt(c++, m4);
       }
       m4.compose(p.copy(S.top), q.identity(), sc.set(1, .06 + (lowest + 1) * CRACK, 1)); cords.setMatrixAt(si, m4); sc.set(1, 1, 1);
@@ -602,11 +613,11 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
       for (; S.sparks >= 1; S.sparks--) {
         const u = Math.random() * Math.PI * 2, v = Math.random() * 2 - 1, speed = 1 + Math.random() * 2.2, h = Math.sqrt(1 - v * v);
         sparks.emit({x:bx, y:by, z:bz, vx:Math.cos(u) * h * speed, vy:v * speed + .6, vz:Math.sin(u) * h * speed, life:.15 + Math.random() * .3,
-          size0:.035 + Math.random() * .025, size1:.008, r:1, g:.96, b:.72, r1:1, g1:.42, b1:.08, a:1});
+          size0:.055 + Math.random() * .035, size1:.015, r:1, g:.82, b:.25, r1:.95, g1:.25, b1:.05, a:1});
       }
-      for (let k = 0; k < 2; k++) sparks.emit({x:bx + (Math.random() - .5) * .06, y:by, z:bz + (Math.random() - .5) * .06, vx:0, vy:0, vz:0, life:.06, size0:.28 + Math.random() * .3, size1:.15, r:1, g:.85, b:.45, r1:1, g1:.5, b1:.15, a:.9});
-      S.smoke = (S.smoke || 0) + dt * (big ? 12 : 8);
-      for (; S.smoke >= 1; S.smoke--) smoke.emit({x:bx, y:by, z:bz, vx:(Math.random() - .5) * .25, vy:.2 + Math.random() * .15, vz:(Math.random() - .5) * .25, life:2 + Math.random(), size0:.12, size1:.5 + Math.random() * .3, r:.95, g:.93, b:.9, r1:.82, g1:.82, b1:.84, a:.42});
+      for (let k = 0; k < 2; k++) sparks.emit({x:bx + (Math.random() - .5) * .06, y:by, z:bz + (Math.random() - .5) * .06, vx:0, vy:0, vz:0, life:.07, size0:.4 + Math.random() * .4, size1:.2, r:1, g:.9, b:.4, r1:1, g1:.55, b1:.1, a:.85});
+      S.smoke = (S.smoke || 0) + dt * (big ? 16 : 10);
+      for (; S.smoke >= 1; S.smoke--) smoke.emit({x:bx, y:by, z:bz, vx:(Math.random() - .5) * .25, vy:.2 + Math.random() * .15, vz:(Math.random() - .5) * .25, life:2 + Math.random(), size0:.15, size1:.6 + Math.random() * .35, r:.86, g:.84, b:.82, r1:.72, g1:.72, b1:.74, a:.5});
       S.paper = (S.paper || 0) + dt * (big ? 46 : 30);
       for (; S.paper >= 1; S.paper--) {
         const b = paperBits[nextPaper], u = Math.random() * Math.PI * 2, speed = .4 + Math.random() * 1.3;
@@ -643,12 +654,14 @@ export function addLunarNewYear(T, {scene, garden, phone, reduced, bake, materia
   }
   pose(0);
 
-  return {
+  const api = {
+    offset:0, seconds:0,   // for checking: shifts the dance and the firecrackers' timing (?debug)
     update(seconds) {
       if (!dressed) dress();
-      pose(seconds);
+      api.seconds = seconds; pose(seconds + api.offset);
     },
     // Labels on the map keep clear of the lion dance.
     landmark:{base:V(1.45, .03, -.3), top:V(1.45, 1.35, -.3), half:1.35}
   };
+  return api;
 }
