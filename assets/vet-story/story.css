@@ -313,3 +313,5 @@ details.method > :not(summary) { margin-left: 16px; margin-right: 16px; }
 .page .app-guides > h2 { margin-bottom: 2px; }
 .app-group h3 { margin: 22px 0 6px; font-size: 15px; color: var(--muted); text-transform: none; letter-spacing: .01em; }
 @media (max-width: 720px) { .care-cards { grid-template-columns: 1fr; } }
+/* Press pictures: the logo and the app icon show whole, not cropped to the photo frame. */
+.pics img[src$=".svg"], .pics img[src$="app-icon.png"] { object-fit: contain; object-position: center; padding: 28px; }
