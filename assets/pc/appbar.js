@@ -2,7 +2,8 @@
 // Pages that already carry their own bar (#app-bar, the PawAI story) keep it. The link is the page's own App Store link,
 // so each page's campaign tag is kept.
 (function () {
-  if (document.getElementById('app-bar') || !('IntersectionObserver' in window)) return;
+  if (!('IntersectionObserver' in window)) return;
+  if (document.getElementById('app-bar')) { yieldToCards(document.getElementById('app-bar')); return; }
   var store = document.querySelector('a[href*="apps.apple.com"]');
   if (!store) return;
   var zh = document.documentElement.lang.indexOf('zh') === 0;
@@ -28,4 +29,24 @@
   window.addEventListener('scroll', onScroll, {passive: true}); onScroll();
   var foot = document.querySelector('.pc-footer, footer');
   if (foot) new IntersectionObserver(function (e) { footVisible = e[0].isIntersecting; update(); }).observe(foot);
+  yieldToCards(bar);
+
+  // A story card taller than the space above the bar would scroll under it. While such a card crosses the bar's line,
+  // the bar steps aside, so nothing the visitor is reading sits under it (design review, Dec 2026). Shorter cards rest above it.
+  function yieldToCards(appBar) {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.aiw-card, .story-card'));
+    if (!cards.length) return;
+    var tall = [], frame = 0;
+    function measure() { tall = cards.filter(function (card) { return card.offsetHeight > window.innerHeight - 112; }); check(); }
+    function check() {
+      frame = 0;
+      var line = window.innerHeight - 96, cover = false;
+      for (var i = 0; i < tall.length && !cover; i++) { var r = tall[i].getBoundingClientRect(); cover = r.bottom > line && r.top < window.innerHeight; }
+      appBar.classList.toggle('yield', cover);
+    }
+    window.addEventListener('scroll', function () { if (!frame) frame = requestAnimationFrame(check); }, {passive: true});
+    window.addEventListener('resize', measure);
+    window.addEventListener('load', measure);
+    measure();
+  }
 })();
