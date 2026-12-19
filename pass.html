@@ -45,6 +45,8 @@
   @media (prefers-reduced-motion: no-preference) { .dot { animation: pulse 1.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; transform: scale(.8); } } }
   .fine { color: var(--quiet); font-size: 13px; line-height: 1.45; text-align: center; }
   .wait { text-align: center; color: var(--quiet); padding: 40px 0; font-size: 15px; }
+  .retry { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 16px; padding: 0 22px; border: 0; border-radius: 999px; background: #be493a; color: #fff; font: 650 15px/1.2 system-ui, -apple-system, "PingFang SC", sans-serif; cursor: pointer; }
+  .retry:active { background: #a63f31; }
   .wait h1 { font-size: 22px; color: var(--ink); margin: 0 0 8px; letter-spacing: -.02em; }
   [hidden] { display: none !important; }
 </style>
@@ -68,12 +70,12 @@
     lang: "zh-Hans", title: "会员卡验证 | PawConnect", checking: "正在验证会员卡…", pass: "会员卡", valid: "有效会员", invalid: "不是有效的会员卡",
     dogs: function (d) { return "狗狗：" + d.join("、"); }, since: function (s) { return "成为会员：" + s; }, checked: function (t) { return "验证时间 " + t; },
     fineOk: "这是 PawConnect 的实时验证。如有疑问，可以请对方打开 PawConnect 应用里的会员卡。",
-    fineNo: "这张卡不属于现任会员。可以请对方在 PawConnect 里打开俱乐部，或者重新出示会员卡。", failed: "暂时无法验证，请稍后再试。", incompleteTitle: "链接不完整", incomplete: "请让会员在 PawConnect 里打开俱乐部，再出示一次会员卡。", locale: "zh-CN"
+    fineNo: "这张卡不属于现任会员。可以请对方在 PawConnect 里打开俱乐部，或者重新出示会员卡。", failed: "暂时无法验证，请检查网络后重试。", retry: "重试", incompleteTitle: "链接不完整", incomplete: "请让会员在 PawConnect 里打开俱乐部，再出示一次会员卡。", locale: "zh-CN"
   } : {
     lang: "en", title: "Member pass check | PawConnect", checking: "Checking the pass…", pass: "Member pass", valid: "Valid member", invalid: "Not a valid pass",
     dogs: function (d) { return "Dogs: " + d.join(", "); }, since: function (s) { return "Member since " + s; }, checked: function (t) { return "Checked live · " + t; },
     fineOk: "This is a live check by PawConnect. If in doubt, ask them to open the pass in the PawConnect app.",
-    fineNo: "This pass isn't for a current member. Ask them to open the club in PawConnect and show the pass again.", failed: "Couldn't check the pass right now. Please try again.", incompleteTitle: "This link is incomplete", incomplete: "Ask the member to open the club in PawConnect and show the pass again.", locale: "en-GB"
+    fineNo: "This pass isn't for a current member. Ask them to open the club in PawConnect and show the pass again.", failed: "Couldn't check the pass right now. Check the connection and try again.", retry: "Try again", incompleteTitle: "This link is incomplete", incomplete: "Ask the member to open the club in PawConnect and show the pass again.", locale: "en-GB"
   };
   document.documentElement.lang = T.lang; document.title = T.title;
   var $ = function (id) { return document.getElementById(id); };
@@ -108,10 +110,20 @@
     box.textContent = ""; box.appendChild(h); box.appendChild(p);
     return;
   }
-  fetch(api + params, { headers: { Accept: "application/json" }, cache: "no-store" })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { if (j && typeof j.valid === "boolean") show(j); else throw new Error("bad"); })
-    .catch(function () { $("wait").textContent = T.failed; });
+  // No signal or a slow server at the door: say so, with a button to check again.
+  function check() {
+    $("wait").textContent = T.checking;
+    fetch(api + params, { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && typeof j.valid === "boolean") show(j); else throw new Error("bad"); })
+      .catch(function () {
+        var box = $("wait"), p = document.createElement("p"), b = document.createElement("button");
+        p.textContent = T.failed; p.style.margin = "0";
+        b.type = "button"; b.className = "retry"; b.textContent = T.retry; b.addEventListener("click", check);
+        box.textContent = ""; box.appendChild(p); box.appendChild(b);
+      });
+  }
+  check();
 })();
 </script>
 </body>
