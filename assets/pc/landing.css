@@ -172,7 +172,7 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-recovery .content{gap:14px;margin-top:18px}
 .pc-recovery .actions{margin:0}
 .pc-recovery .actions:not(:has(> :not(.hidden))){display:none}
-.pc-recovery #primaryCall{flex-direction:column;gap:2px;min-height:60px;font-size:1.08rem}
+.pc-recovery #primaryCall{flex-direction:column;gap:2px;min-height:60px;height:auto;padding:10px 22px;font-size:1.08rem}
 .pc-recovery #primaryCall small{font-size:.86rem;font-weight:600;opacity:.9;letter-spacing:.01em}
 .pc-recovery .alert.medical{padding:11px 14px 12px;border-radius:16px;background:#fff3d6;line-height:1.4}
 .pc-recovery .alert.medical strong{color:#8a5a00}
@@ -180,7 +180,7 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-recovery .actions.more:has(#primaryText:not(.hidden)) #foundButton,.pc-recovery .actions.more:has(#backupCall:not(.hidden)) #foundButton{margin-bottom:2px}
 .pc-recovery .alert.note{font-size:1rem}
 /* No owner phone, only a backup contact: that call becomes the big button, first in the row. */
-.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){order:-1;flex:1 1 100%;width:100%;min-height:60px;background:var(--coral);color:#fff;box-shadow:none;font-size:1.08rem}
+.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){order:-1;flex:1 1 100%;width:100%;min-height:60px;height:auto;padding:10px 22px;background:var(--coral);color:#fff;box-shadow:none;font-size:1.08rem}
 .pc-recovery #backupCall small{display:block;font-size:.86rem;font-weight:600;opacity:.9}
 .pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){flex-direction:column;gap:2px}
 /* Invite (19 Dec): the two buttons sit right under the card; the pitch and the steps follow. A shorter picture. */
