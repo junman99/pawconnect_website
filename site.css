@@ -232,7 +232,20 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .doc__side .meta { margin: 18px 0 0; font: 700 14px/1.5 var(--text); color: var(--muted); }
 .doc__side .zh-note { margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); font-size: 15px; line-height: 1.6; }
 .doc__side .zh-note p { margin: 0; color: var(--ink); }
-.toc { display: none; }
+/* Contents of a long page (Privacy, Terms). On phones and upright iPads: a closed box under the intro, tap to open. Wider: the
+   open list beside the text, as before. */
+.toc { margin: 20px 0 0; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-2); }
+.toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 18px; font: 800 15px/1.2 var(--display); color: var(--ink); cursor: pointer; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary::after { content: "+"; font-size: 22px; font-weight: 600; color: var(--muted); }
+.toc details[open] summary::after { content: "−"; }
+.toc ol { list-style: none; margin: 0; padding: 0 18px 10px; }
+.toc a { display: block; min-height: 44px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.plain { margin: 0 0 34px; padding: 18px 20px 16px; border-radius: 18px; background: #fff3d6; }
+.plain .plain__t { margin: 0 0 8px; font: 800 13px/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: #8a5a00; }
+.doc__body .plain ul { margin: 0; padding-left: 1.1em; }
+.doc__body .plain li { margin: 6px 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.doc__body .plain .plain__note { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .doc__body { min-width: 0; max-width: 46em; }
 .doc__body > *:first-child { margin-top: 0; }
 .doc__body h2 { margin: 2.1em 0 .6em; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.08; scroll-margin-top: 92px; }
@@ -258,7 +271,11 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 @media (min-width: 900px) {
   .doc__grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; }
   .doc__side { position: sticky; top: 96px; }
-  .toc { display: block; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .toc { display: block; margin-top: 28px; padding-top: 18px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+  .toc summary { display: block; min-height: 0; padding: 0; margin: 0 0 8px; font: 800 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--coral-text); pointer-events: none; }
+  .toc summary::after, .toc details[open] summary::after { content: none; }
+  .toc ol { padding: 0; }
+  .toc a { min-height: 0; border-top: 0; color: var(--muted); }
   .toc p { margin: 0 0 8px; font: 800 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--coral-text); }
   .toc ol { list-style: none; margin: 0; padding: 0; max-height: 52svh; overflow: auto; }
   .toc a { display: block; padding: 5px 0; font: 700 14px/1.35 var(--display); color: var(--muted); text-decoration: none; }
