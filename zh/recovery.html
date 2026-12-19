@@ -138,7 +138,7 @@
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=5">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=1">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=2">
 </head>
 <body class="pc-landing pc-recovery">
   <main class="shell">
@@ -160,7 +160,7 @@
       <div id="lost" class="banner"></div>
 
       <div class="hero">
-        <div class="photo"><div class="fallback-photo" id="fallbackPhoto">P</div><img id="photo" class="hidden" alt=""></div>
+        <button type="button" class="photo" id="photoBox" aria-expanded="false" disabled><span class="fallback-photo" id="fallbackPhoto">P</span><img id="photo" class="hidden" alt=""></button>
         <div>
           <h1 id="petName">宠物</h1>
           <p id="subtitle" class="subtitle"></p>
@@ -168,14 +168,14 @@
       </div>
 
       <div class="content">
-        <div id="medical" class="alert medical"><strong>健康提醒</strong><span id="medicalText"></span></div>
-        <div id="message" class="alert note"><strong>主人的留言</strong><span id="messageText"></span></div>
-
-        <div class="actions">
+        <div class="actions call">
           <a id="primaryCall" class="button hidden" href="#"></a>
+        </div>
+        <div id="medical" class="alert medical"><strong>健康提醒</strong><span id="medicalText"></span></div>
+        <div class="actions more">
+          <button id="foundButton" class="button secondary" type="button">我找到了这只宠物</button>
           <a id="primaryText" class="button secondary hidden" href="#">发短信</a>
           <a id="backupCall" class="button secondary hidden" href="#"></a>
-          <button id="foundButton" class="button secondary" type="button">我找到了这只宠物</button>
         </div>
 
         <form id="foundPanel" class="panel hidden" novalidate>
@@ -191,6 +191,7 @@
           <button id="sendFound" class="button" type="submit" style="margin-top:14px">发送给主人</button>
           <div id="foundStatus" class="status"></div>
         </form>
+        <div id="message" class="alert note"><strong>主人的留言</strong><span id="messageText"></span></div>
 
         <div class="rows" id="details"></div>
 
@@ -232,7 +233,7 @@
         missingFor: (n, unit) => "已走失 " + n + (unit === "min" ? " 分钟" : unit === "hour" ? " 小时" : " 天"),
         lost: name => name + " 走失了。请帮忙送它回家。",
         lastSeen: "最后出现：", photoAlt: name => name + " 的照片", call: who => "致电" + who, callContact: (who, type) => "致电" + who + (type ? "（" + type + "）" : ""),
-        smsBody: name => "你好，我找到了" + name + "。", foundButton: name => "我找到了" + name,
+        smsBody: name => "你好，我找到了" + name + "。", foundButton: name => "我找到了" + name, biggerPhoto: "查看大图", smallerPhoto: "缩小图片",
         owner: "主人", microchip: "微芯片",
         needSomething: "请填写留言、你的电话号码，或分享你的位置。", gettingLocation: "正在获取你的位置…", sending: "发送中…", sent: "已发送", sendToOwner: "发送给主人",
         sendFailed: "发送失败。请直接联系主人。",
@@ -398,6 +399,7 @@
       const name = clean(payload.petName) || S.defaultPet;
       document.title = name + S.titleSuffix;
       $("petName").textContent = name;
+      $("petName").classList.toggle("long", name.length > 12);
       $("subtitle").textContent = [payload.species, payload.breed].map(clean).filter(Boolean).join(" · ");
 
       if (payload.lostModeEnabled) {
@@ -422,7 +424,17 @@
       if (photoURL) {
         const photo = $("photo");
         photo.alt = S.photoAlt(name);
-        photo.onload = () => { hide($("fallbackPhoto")); show(photo); };
+        photo.onload = () => {
+          hide($("fallbackPhoto")); show(photo);
+          const box = $("photoBox");
+          box.disabled = false;
+          box.setAttribute("aria-label", S.biggerPhoto);
+          box.addEventListener("click", () => {
+            const big = box.closest(".hero").classList.toggle("big");
+            box.setAttribute("aria-expanded", big ? "true" : "false");
+            box.setAttribute("aria-label", big ? S.smallerPhoto : S.biggerPhoto);
+          });
+        };
         photo.src = photoURL;
       } else {
         $("fallbackPhoto").textContent = name.charAt(0).toUpperCase();
@@ -433,6 +445,9 @@
         const call = $("primaryCall");
         call.href = telHref(phone);
         call.textContent = S.call(clean(payload.ownerName) || S.theOwner);
+        const number = document.createElement("small");
+        number.textContent = phone;
+        call.appendChild(number);
         show(call);
         const text = $("primaryText");
         text.href = "sms:" + phone.replace(/[^\d+]/g, "") + "?&body=" + encodeURIComponent(S.smsBody(name));
@@ -444,6 +459,11 @@
         call.href = telHref(backup);
         const who = clean(payload.backupContactName);
         call.textContent = phone ? S.call(who || S.backupContact) : S.callContact(who || S.aContact, clean(payload.backupContactType));
+        if (!phone) {
+          const number = document.createElement("small");
+          number.textContent = backup;
+          call.appendChild(number);
+        }
         show(call);
       }
 

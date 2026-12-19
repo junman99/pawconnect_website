@@ -150,3 +150,36 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-invite .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pc-invite .actions .fine{flex-basis:100%}
 .pc-invite .btn{height:auto}
+/* ---------- Recovery, first screen (19 Dec): the order of the Pet ID example page. A red banner when the pet is lost, a small photo
+   beside the name, then Call with the number on it, then the health alert, then "I found ...". All of it fits the first screen of an
+   iPhone SE. The photo opens bigger when tapped, so a finder can still compare it with the pet in front of them. ---------- */
+.pc-recovery .brand{margin:2px 0 12px}
+.pc-recovery #card{overflow:visible}
+.pc-recovery #lost{order:0;margin:0 -22px 18px;padding:13px 22px 14px;background:#b3261e;color:#fff;font:750 1.12rem/1.3 system-ui,-apple-system,"PingFang SC",sans-serif}
+.pc-recovery #lost::before{display:none}
+.pc-recovery #lost small{color:#ffffffe0;font-size:.92rem;margin-top:3px}
+@media (min-width:564px){.pc-recovery #lost{margin:0 0 18px;border-radius:18px}}
+.pc-recovery .hero{order:1;display:flex;align-items:center;gap:14px}
+.pc-recovery .hero > div{min-width:0}
+.pc-recovery .photo{flex:none;width:84px;height:84px;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:22px;font:inherit;color:inherit;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.pc-recovery .photo:disabled{cursor:default}
+.pc-recovery .fallback-photo{font-size:2.2rem}
+.pc-recovery .hero.big{flex-wrap:wrap}
+.pc-recovery .hero.big .photo{width:100%;height:auto;aspect-ratio:4/3;border-radius:24px;cursor:zoom-out}
+.pc-recovery h1{font-size:clamp(2.1rem,10vw,2.8rem);overflow-wrap:break-word}
+.pc-recovery h1.long{font-size:clamp(1.55rem,7vw,2.1rem);line-height:1.05}
+.pc-recovery .subtitle{margin:4px 0 0;font-size:.98rem;line-height:1.35}
+.pc-recovery .content{gap:14px;margin-top:18px}
+.pc-recovery .actions{margin:0}
+.pc-recovery .actions:not(:has(> :not(.hidden))){display:none}
+.pc-recovery #primaryCall{flex-direction:column;gap:2px;min-height:60px;font-size:1.08rem}
+.pc-recovery #primaryCall small{font-size:.86rem;font-weight:600;opacity:.9;letter-spacing:.01em}
+.pc-recovery .alert.medical{padding:11px 14px 12px;border-radius:16px;background:#fff3d6;line-height:1.4}
+.pc-recovery .alert.medical strong{color:#8a5a00}
+.pc-recovery #foundButton{flex:1 1 100%;width:100%}
+.pc-recovery .actions.more:has(#primaryText:not(.hidden)) #foundButton,.pc-recovery .actions.more:has(#backupCall:not(.hidden)) #foundButton{margin-bottom:2px}
+.pc-recovery .alert.note{font-size:1rem}
+/* No owner phone, only a backup contact: that call becomes the big button, first in the row. */
+.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){order:-1;flex:1 1 100%;width:100%;min-height:60px;background:var(--coral);color:#fff;box-shadow:none;font-size:1.08rem}
+.pc-recovery #backupCall small{display:block;font-size:.86rem;font-weight:600;opacity:.9}
+.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){flex-direction:column;gap:2px}
