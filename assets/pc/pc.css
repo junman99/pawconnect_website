@@ -106,7 +106,7 @@ a{color:inherit;text-underline-offset:4px}
 @media(min-width:900px){.press-demo .demo-grid{grid-template-columns:minmax(0,290px) minmax(0,1fr)}}
 .press-demo h3{margin-top:0}
 /* Phones: the shared "Get the app" bar (assets/pc/appbar.js). Same look as the PawAI story's bar. */
-.app-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:10px;padding:9px 9px 9px 10px;border-radius:20px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);border:1px solid rgba(41,38,45,.09);box-shadow:0 14px 40px -16px rgba(59,42,37,.45);opacity:0;pointer-events:none;transition:opacity .2s ease;font-family:Nunito,system-ui,sans-serif;color:#29262d}
+.app-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:10px;padding:9px 9px 9px 10px;border-radius:20px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);border:1px solid rgba(41,38,45,.09);box-shadow:0 14px 40px -16px rgba(59,42,37,.45);opacity:0;pointer-events:none;transition:opacity .2s ease;font-family:var(--pc-text);color:#29262d}
 .app-bar.on{opacity:1;pointer-events:auto}
 .app-bar.on.yield{opacity:0;pointer-events:none}
 .app-bar img{width:40px;height:40px;border-radius:10px}

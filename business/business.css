@@ -4,7 +4,7 @@
   --coral: #ff7f6e; --coral-text: #b9402f; --button: #29262d; --on-button: #fff8f4; --good: #2f8a5b; --good-bg: #e3f4ea; --bad: #c2412f; --bad-bg: #fde7e3;
   --shadow: 0 1px 2px rgba(41, 20, 12, .05), 0 12px 32px -18px rgba(41, 20, 12, .28);
   --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --text: "Nunito", ui-rounded, "Avenir Next", system-ui, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", sans-serif;
   --ease: cubic-bezier(.2, .7, .1, 1);
   --r-card: 20px; --r-tile: 12px;
   color-scheme: light;
@@ -13,7 +13,7 @@
   --coral-text: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --good: #6fd39b; --good-bg: #1f3a2b; --bad: #ff9a8b; --bad-bg: #432525;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -22px rgba(0, 0, 0, .7); }
 
-:lang(zh-Hans) { --display: "Bricolage Grotesque", "Noto Sans SC PC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; --text: "Nunito", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+:lang(zh-Hans) { --display: "Bricolage Grotesque", "Noto Sans SC PC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; --text: system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--text); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
