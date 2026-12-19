@@ -101,85 +101,33 @@ h1 span{display:block;color:var(--coral)}
 .media-toggle span{width:12px;height:13px;border-inline:4px solid currentColor}
 .media-toggle.is-paused span{width:0;height:0;border:0;border-block:7px solid transparent;border-left:12px solid currentColor;margin-left:3px}
 
-/* Community: tap a feature, the phone shows its real screen; a printed photo sits beside it. */
-.community{background:var(--paper)}
-.community-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,80px);align-items:center}
-.community-copy>p:not(.kicker):not(.fine){color:var(--quiet);max-width:46ch;margin-top:14px;font-size:1.05rem}
-.feature-tabs{display:grid;gap:10px;margin:28px 0 14px;max-width:440px}
-.feature-tabs button{display:grid;gap:2px;text-align:left;padding:14px 18px;border:1px solid var(--line);border-radius:18px;background:#fff;transition:border-color .2s,box-shadow .2s,background .2s}
-.feature-tabs button b{font:650 1.08rem var(--display)}
-.feature-tabs button span{font-size:.88rem;color:var(--quiet)}
-.feature-tabs button[aria-pressed=true]{border-color:var(--cta);box-shadow:0 0 0 3px var(--blush);background:#fff}
-.community-stage{position:relative;display:grid;place-items:center;min-height:clamp(520px,52vw,680px)}
-.community-stage::before{content:"";position:absolute;inset:6% 4%;border-radius:40px;background:radial-gradient(ellipse at 60% 40%,var(--blush),var(--peach) 70%)}
-.community-phone{width:min(290px,52%);aspect-ratio:496/1058;z-index:2}
-.community-phone img,.community-phone video{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:cover;object-position:top;border-radius:32px;opacity:0;transition:opacity .45s var(--ease)}
-.community-phone img.is-on,.community-phone video.is-on{opacity:1}
-.polaroid{position:absolute;left:4%;bottom:12%;width:min(220px,36%);padding:10px 10px 12px;background:#fff;border-radius:6px;box-shadow:0 20px 40px #5a2a1f2e;transform:rotate(-6deg);z-index:3}
-.polaroid img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:3px}
-.polaroid figcaption{font:600 .9rem var(--display);margin-top:8px;text-align:center}
-.muted-media{margin-top:6px}
+/* What brings you here? Four reasons people arrive, each opening the page that answers it (design review, Dec 2026). */
+.reasons{background:var(--paper)}
+.reasons .section-head{margin-bottom:clamp(22px,3vw,40px)}
+.tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tile{display:flex;flex-direction:column;height:100%;background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 1px 0 #29262d0a;transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s}
+.tile-words{display:grid;gap:6px;padding:18px 18px 14px}
+.tile b{font:650 clamp(1.1rem,1.5vw,1.3rem)/1.15 var(--display);letter-spacing:-.02em}
+.tile b::after{content:"\00a0→";color:var(--coral)}
+.tile-words span{color:var(--quiet);font-size:.92rem;line-height:1.4}
+.tile-shot{margin-top:auto;height:clamp(118px,15vw,210px);overflow:hidden;padding:0 16%}
+.tile-shot img{width:100%;border:6px solid #1f1a19;border-bottom:0;border-radius:22px 22px 0 0;background:#fff}
+@media(hover:hover){.tile:hover{transform:translateY(-3px);border-color:#efc4b7;box-shadow:0 16px 34px #5a2a1f1f}}
+.tile:active{transform:scale(.98)}
+.reasons .more-reason{margin-top:16px}
 
-/* Pet ID: the tag, a scan, the recovery page a finder sees and the alert the owner gets. */
-.pet-id{background:var(--peach)}
-.pet-id-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,80px);align-items:center}
-.pet-id-copy>p:not(.kicker){color:var(--quiet);max-width:46ch;margin-top:14px;font-size:1.05rem}
-.id-steps{list-style:none;padding:0;margin:26px 0;display:grid;gap:12px;max-width:440px}
-.id-steps li{display:flex;gap:12px;align-items:center;font-size:.98rem}
-.id-steps b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--coral);font-size:.85rem}
-.scan-stage{position:relative;min-height:clamp(520px,50vw,640px);display:grid;grid-template-columns:1.1fr .9fr;align-items:center;justify-items:center;border-radius:40px;background:radial-gradient(ellipse at 30% 50%,#fce7da,#f1c3b2 80%);overflow:hidden}
-.tag-mount{position:absolute;inset:0;display:grid;place-items:center;grid-template-columns:1.1fr .9fr}
-.tag-mount .tag-object{grid-column:1}
-.recovery{grid-column:2;position:relative;z-index:1}
-.scene-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.has-3d .tag-object{display:none}
-.map-mount{position:absolute;inset:0}
-.map-stage.has-3d .map-art{display:none}
-.map-stage .pins{position:absolute;inset:0;z-index:2;pointer-events:none}
-.map-phone{z-index:3}
-.tag-object{position:relative;width:clamp(130px,14vw,200px);aspect-ratio:1;border-radius:32%;background:linear-gradient(143deg,#fff4e9,#e99075 54%,#ba4d3c);border:1px solid #ffdfc9;box-shadow:8px 12px 0 #a74f3e,12px 27px 35px #73362770,inset 2px 2px 5px #fff9f0;display:grid;place-items:center;transform:rotate(-12deg)}
-.tag-ring{position:absolute;top:-24%;left:33%;width:32%;aspect-ratio:1;border-radius:50%;border:clamp(5px,.7vw,10px) solid #deb89e;box-shadow:3px 5px 5px #72433568,inset 2px 2px 2px #fff6e6}
-.tag-center{position:relative;display:grid;place-items:center;width:64%;aspect-ratio:1;border-radius:21%;background:#f8e2d1;box-shadow:inset 0 2px 4px #a9685788;color:#894336;overflow:hidden}
-.tag-center svg{width:58%}
-.scan-line{position:absolute;left:0;right:0;top:0;height:3px;background:var(--cta);box-shadow:0 0 14px 3px #d95a4899;opacity:0}
-.is-scanning .scan-line{opacity:1;animation:sweep 1.2s var(--ease) 1}
-@keyframes sweep{from{top:0}to{top:100%}}
-.recovery{width:min(250px,78%);aspect-ratio:496/1058}
-/* Before the scan the page waits behind frosted glass, so it reads as "not opened yet" rather than "failed to load". */
-.recovery-page>*{transition:filter .5s var(--ease),opacity .5s var(--ease)}
-.scan-stage:not(.is-scanned) .recovery-page>*{filter:blur(6px);opacity:.55}
-.scan-stage:not(.is-scanned) #demo-contact{pointer-events:none}
-.recovery-page{position:absolute;inset:8px;border-radius:32px;background:#fff;overflow:hidden auto;padding:0 14px 16px;display:flex;flex-direction:column;gap:6px;font-size:.82rem}
-.recovery-bar{margin:0 -14px 6px;padding:22px 14px 8px;background:var(--peach);font-size:.7rem;color:var(--quiet);text-align:center;font-weight:600}
-.recovery-photo{width:100%;aspect-ratio:1.2;object-fit:cover;object-position:50% 28%;border-radius:14px}
-.finder-missing{margin:6px 0 0;font:700 1.05rem var(--display);color:var(--coral)}
-.recovery-meta{margin:0;color:var(--quiet);font-size:.76rem}
-.recovery-text{margin:4px 0}
-#demo-contact{margin-top:auto;min-height:44px;border:0;border-radius:99px;background:var(--coral);color:#fff;font-weight:700;font-size:.85rem}
-#finder-result{font-size:.74rem;color:var(--quiet);margin:4px 0 0}
-.scan-alert{position:absolute;z-index:4;top:8%;right:6%;opacity:0;transform:scale(.94);transition:opacity .4s var(--ease) .2s,transform .4s var(--ease) .2s}
-.is-scanned .scan-alert{opacity:1;transform:none}
+/* Proof under the main button: facts that are true today. Add the App Store rating as another <li> once there are real reviews. */
+.proof{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none;margin:2px 0 0;padding:0}
+.proof li{padding:3px 10px;border-radius:99px;background:#ffffffd9;border:1px solid var(--line);font-size:.78rem;font-weight:650;color:var(--ink);white-space:nowrap}
+@media(max-width:360px){.proof{gap:4px}.proof li{padding:2px 7px;font-size:.72rem}}
 
-/* Explore: a map of real kinds of places, and the app showing them. */
-.explore{background:var(--paper)}
-.explore-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,5vw,80px);align-items:center}
-.explore-copy>p:not(.kicker):not(.fine){color:var(--quiet);max-width:46ch;margin-top:14px;font-size:1.05rem}
-.place-tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
-.place-tabs button{padding:8px 16px;min-height:44px;background:#fff;border:1px solid var(--line);border-radius:99px;font-size:.9rem;font-weight:600}
-.place-tabs button[aria-pressed=true]{background:var(--blush);border-color:#efb7a8;color:var(--coral)}
-#place-description{min-height:24px;margin-top:10px}
-.more-links{border-top:1px solid var(--line);margin-top:18px}
-.more-links a{display:grid;gap:1px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:680}
-.more-links a:hover span{text-decoration:underline}
-.more-links small{color:var(--quiet);font-weight:400;font-size:.84rem}
-.map-stage{position:relative;min-height:clamp(520px,50vw,640px);border-radius:40px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
-.map-art{position:absolute;inset:0;width:100%;height:100%}
-.pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-100%) scale(.9);display:flex;align-items:center;gap:6px;padding:6px 11px 6px 7px;border-radius:99px;background:#fff;font-size:.78rem;font-weight:650;white-space:nowrap;box-shadow:0 8px 20px #5a2a1f26;opacity:0;transition:opacity .35s var(--ease),transform .35s var(--ease)}
-.pin::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--cta);box-shadow:inset 0 0 0 5px #fff6}
-.pin[data-kind=parks]::before{background:#6f9a5e}
-.pin.is-on{opacity:1;transform:translate(-50%,-100%)}
-.map-phone{position:absolute;right:7%;top:50%;transform:translateY(-50%);width:min(250px,40%);aspect-ratio:413/888}
-.map-phone img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:cover;object-position:top;border-radius:32px}
+/* Mochi's weight: the number and its change first, then the chart. Labels stay at 11 px or more on an iPhone SE. */
+.weight-now{display:grid;gap:2px;padding:12px 14px 0}
+.weight-now span{font-size:.8rem;font-weight:650;color:#5d5049}
+.weight-now b{font:700 2.1rem/1.05 var(--display);letter-spacing:-.03em}
+.weight-now small{font-size:.95rem;font-weight:600;color:#5d5049;letter-spacing:0}
+.weight-now em{justify-self:start;margin-top:6px;padding:3px 10px;border-radius:99px;background:#fde4dc;color:#a2382b;font-style:normal;font-size:.8rem;font-weight:700}
+.file-chart svg{padding:6px 8px 0}
 
 /* About. */
 .founder{background:linear-gradient(180deg,var(--paper),var(--peach))}
@@ -225,10 +173,11 @@ h1 span{display:block;color:var(--coral)}
 @media(max-width:1000px){
  .ai-stage{grid-template-columns:minmax(0,1fr) minmax(220px,.8fr)}
  .questions{grid-column:1/-1}
+ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
  .main-nav{display:none}
- .day-grid,.community-grid,.pet-id-grid,.explore-grid,.founder-grid,.faq,.ai-stage{grid-template-columns:1fr}
+ .day-grid,.faq,.ai-stage{grid-template-columns:1fr}
  .day-stage{display:none}
  /* Phones: the day is a sideways story. A time rail on top, one card per step, arrows and a counter below. */
  .day .shell{width:100%}
@@ -251,30 +200,33 @@ h1 span{display:block;color:var(--coral)}
  .day-arrows span{font:650 .9rem var(--display);color:var(--quiet);min-width:48px;text-align:center}
  .center-note{padding-inline:var(--gutter)}
  .ai-records{grid-template-columns:1fr 1fr}
- .records-label,#example-report{grid-column:1/-1}
+ .records-label,#example-weight{grid-column:1/-1}
+ .records-label{order:-2}
+ #example-weight{order:-1}   /* phones: the weight gets the full width so its labels stay readable; report and reminder sit side by side */
+ #example-report img{aspect-ratio:1.6}
+ .tiles{gap:10px}
+ .tile{border-radius:20px}
+ .tile-words{padding:14px 14px 12px;gap:4px}
+ .tile b{font-size:1.04rem}
+ .tile-words span{font-size:.84rem}
+ .tile-shot{height:112px;padding:0 14%}
+ .tile-shot img{border-width:5px;border-radius:18px 18px 0 0}
+ /* Phones: the founder is a small portrait beside the quote; the introduction plays full width once asked for. */
+ .founder-grid{grid-template-columns:96px minmax(0,1fr);gap:14px 16px;align-items:center}
+ .founder-copy,.founder-card{display:contents}
+ .founder .kicker,.founder h2{grid-column:1/-1}
+ .founder .kicker{grid-row:1;margin-bottom:-8px}
+ .founder h2{grid-row:2}
+ #founder-photo{grid-column:1;grid-row:3;width:96px;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border-radius:18px;box-shadow:0 12px 26px #5a2a1f29}
+ .founder blockquote{grid-column:2;grid-row:3;margin:0;font-size:1.12rem;line-height:1.3}
+ .founder-name{grid-column:1/-1;grid-row:4}
+ .play-intro{position:static;grid-column:1/-1;grid-row:5;justify-self:start;border:1px solid var(--line);background:#fff;min-height:52px}
+ #intro-video{grid-column:1/-1;grid-row:5;width:100%;height:auto;aspect-ratio:360/504;max-height:80svh;border-radius:20px}
+ .made-badge{display:none}
  .ai-phone .phone{max-width:240px}
- .community-stage{min-height:520px}
- .scan-stage{grid-template-columns:1fr;gap:12px;padding:12px 0 36px}
- .scan-stage{padding-top:300px}
- .tag-mount{inset:0 0 auto;height:310px;grid-template-columns:1fr}
- .tag-mount .tag-object{grid-column:1}
- .recovery{grid-column:1}
- .scan-alert{top:262px;right:50%;transform:translateX(50%) scale(.94)}
- .is-scanned .scan-alert{transform:translateX(50%)}
- .map-stage{min-height:620px}
- .map-phone{right:50%;top:auto;bottom:18px;transform:translateX(50%);width:min(52%,210px)}   /* phones: the phone sits low, the map is clear above it */
- .pin{font-size:.72rem}
- .founder-card{max-width:none}
  .download-inner{flex-direction:column;align-items:flex-start}
  .qr{display:none}
  .site-footer .shell>div{justify-content:flex-start}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 html[lang="zh-Hans"] h1,html[lang="zh-Hans"] h2,html[lang="zh-Hans"] h3{letter-spacing:-.02em}
-/* Between phones and wide screens the map needs its width: the phone mock-up is smaller and sits low. */
-@media(min-width:761px) and (max-width:1100px){.map-phone{top:auto;bottom:22px;transform:none;width:min(30%,210px)}.map-stage{min-height:600px}}
-
-/* Pet ID: on a computer the 3D tag carries a real QR (an example recovery page); the hint shows only where a phone could scan the screen. */
-.scan-hint{margin-top:12px;max-width:40ch;color:var(--quiet);font-size:.88rem}
-@media (max-width:899px),(pointer:coarse){.scan-hint{display:none}}
-.pet-id-grid:not(:has(.scan-stage.has-3d)) .scan-hint{display:none}

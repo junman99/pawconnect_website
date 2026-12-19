@@ -34,10 +34,6 @@ const zh = {
   lastTitle:'iPhone 免费下载，今天就添加你的毛孩子。',qrCaption:'扫码下载',heroQr:'或用 iPhone 相机扫码',footerSupport:'支持',privacy:'隐私政策',terms:'使用条款',made:'在新加坡开发。',credits:'3D 模型：Quaternius（CC0）；猫咪模型：J-Toastie、elkiotbear、Hiroyuki Kajiwara（CC BY 3.0，来自 Poly Pizza）。'
 };
 const en = {heroTitle:'Life with your pet,',heroAccent:'in one place.',vetVideoLabel:'PawAI in the iPhone app'};
-const places = {
-  en:{parks:'Find dog parks and view their locations.',vets:'Look up veterinary clinics and open directions.',groomers:'Find nearby groomers and view their details.'},
-  zh:{parks:'查找狗公园并查看位置。',vets:'查找兽医诊所并打开路线指引。',groomers:'查找附近的宠物美容店并查看详情。'}
-};
 const original = new Map([...document.querySelectorAll('[data-home]')].map(element=>[element,element.textContent]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let language = 'en';
@@ -136,56 +132,6 @@ if('IntersectionObserver' in window){
 }
 narrow.addEventListener('change',()=>setDay(dayIndex));
 
-// ---------- Community: three real screens, one at a time ----------
-// On phones the picture a button changes sits below the buttons: bring it into view, or the tap looks like it did nothing.
-function reveal(stage){
-  if(!narrow.matches||!stage)return;
-  const r=stage.getBoundingClientRect(),seen=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
-  if(seen<Math.min(r.height,innerHeight)*.6)stage.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
-}
-const communityTabs=[...document.querySelectorAll('#community-tabs button')];
-for(const tab of communityTabs)tab.addEventListener('click',()=>{
-  for(const other of communityTabs)other.setAttribute('aria-pressed',String(other===tab));
-  for(const shot of document.querySelectorAll('.community-phone [data-shot]')){
-    const on=shot.dataset.shot===tab.dataset.shot;
-    shot.classList.toggle('is-on',on);
-    if(shot.tagName==='VIDEO'){
-      if(on){if(!shot.src)shot.src=shot.dataset.src;if(!reduced.matches)shot.play().catch(()=>{});}
-      else shot.pause();
-    }
-  }
-  reveal(document.querySelector('.community-stage'));
-});
-
-// ---------- Pet ID: scanning the tag opens the sample recovery page and the owner's alert ----------
-const scanStage=document.querySelector('#scan-stage');
-function scan(){
-  scanStage.classList.remove('is-scanned');
-  scanStage.classList.add('is-scanning');
-  window.dispatchEvent(new Event('pawconnect:scan'));
-  setTimeout(()=>{scanStage.classList.remove('is-scanning');scanStage.classList.add('is-scanned');},reduced.matches?0:1300);
-}
-document.querySelector('#scan-tag').addEventListener('click',()=>{scan();reveal(scanStage);});
-document.querySelector('#demo-contact').addEventListener('click',()=>{document.querySelector('#finder-result').hidden=false;});
-if('IntersectionObserver' in window){
-  const once=new IntersectionObserver(([entry])=>{if(entry.isIntersecting){scan();once.disconnect();}},{threshold:.3});
-  once.observe(scanStage);
-}
-
-// ---------- Explore ----------
-const preview = document.querySelector('#place-preview');
-const placeButtons = [...document.querySelectorAll('[data-place]')];
-let place = 'parks';
-function showPlace() {
-  const image='/assets/home/screens/explore-'+place+'.webp';
-  if (preview.getAttribute('src')!==image) preview.src=image;
-  document.querySelector('#place-description').textContent=places[language][place];
-  for(const button of placeButtons) button.setAttribute('aria-pressed',String(button.dataset.place===place));
-  for(const pin of document.querySelectorAll('.pin'))pin.classList.toggle('is-on',pin.dataset.kind===place);
-  window.dispatchEvent(new CustomEvent('pawconnect:place',{detail:place}));
-}
-for(const button of placeButtons)button.addEventListener('click',()=>{place=button.dataset.place;showPlace();reveal(document.querySelector('.map-stage'));});
-
 // ---------- Founder introduction: plays in place of the portrait ----------
 const intro=document.querySelector('#intro-video');
 document.querySelector('#play-intro').addEventListener('click',()=>{
@@ -261,8 +207,6 @@ function applyLanguage() {
   for(const [index,button] of [...questionList.children].entries())button.textContent=answers[language][index].question;
   const prefix=''+(language==='zh'?'/zh':'');
   document.querySelector('#pawai-story').href=prefix+'/pawai/';
-  document.querySelector('#messages-link').href=prefix+'/guides/messages/';
-  document.querySelector('#shop-link').href=prefix+'/guides/pawshop/';
   document.querySelector('#support-link').href=prefix+'/support.html';
   for(const element of document.querySelectorAll('.site-footer [data-home]')){
     const key=element.dataset.home;
@@ -271,11 +215,8 @@ function applyLanguage() {
   }
   document.querySelector('#main-nav')?.setAttribute('aria-label',language==='zh'?'主导航':'Main');
   questionList.setAttribute('aria-label',language==='zh'?'选择示例问题':'Choose an example question');
-  document.querySelector('#place-tabs').setAttribute('aria-label',language==='zh'?'地点类别':'Place categories');
-  document.querySelector('#community-tabs').setAttribute('aria-label',language==='zh'?'社区功能':'Community features');
   document.querySelector('#weight-capture').setAttribute('aria-label',language==='zh'?'Mochi 的体重：4.20、4.05 和 3.90 公斤。':'Mochi’s recorded weights: 4.20, 4.05 and 3.90 kg.');
   showAnswer(false);
-  showPlace();
   setVideos();
   for(const video of loops)toggleLabel(video);
 }
