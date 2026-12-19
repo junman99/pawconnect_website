@@ -140,7 +140,9 @@ document.querySelector('#play-intro').addEventListener('click',()=>{
   document.querySelector('#founder-photo').hidden=true;
   document.querySelector('#play-intro').hidden=true;
   intro.play().catch(()=>{});
-  intro.focus();
+  intro.focus({preventScroll:true});
+  // Phones: bring the whole video, controls included, clear of the Get the app bar.
+  if(narrow.matches)intro.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
 });
 
 // ---------- App recordings ----------

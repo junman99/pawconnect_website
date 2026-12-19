@@ -221,7 +221,7 @@ h1 span{display:block;color:var(--coral)}
  .founder blockquote{grid-column:2;grid-row:3;margin:0;font-size:1.12rem;line-height:1.3}
  .founder-name{grid-column:1/-1;grid-row:4}
  .play-intro{position:static;grid-column:1/-1;grid-row:5;justify-self:start;border:1px solid var(--line);background:#fff;min-height:52px}
- #intro-video{grid-column:1/-1;grid-row:5;width:100%;height:auto;aspect-ratio:360/504;max-height:80svh;border-radius:20px}
+ #intro-video{grid-column:1/-1;grid-row:5;width:100%;height:auto;aspect-ratio:360/504;max-height:calc(100svh - 200px);border-radius:20px}
  .made-badge{display:none}
  .ai-phone .phone{max-width:240px}
  .download-inner{flex-direction:column;align-items:flex-start}
