@@ -23,20 +23,20 @@
 .aiw-hero-copy .actions{justify-content:center}
 /* Story steps: one card per chapter, over the world. */
 .aiw-step{min-height:100svh;display:flex;align-items:center;padding:0 var(--gut)}
-.aiw-card{overflow:hidden;width:min(420px,100%);background:#fffdfb;border-radius:24px;padding:24px 24px 22px;box-shadow:0 24px 60px #3b2a2533,0 1px 0 #3b2a2514}
+.aiw-card{overflow:hidden;width:min(420px,100%);background:#ffffff;border-radius:20px;padding:24px 24px 22px;box-shadow:0 24px 60px #3b2a2533,0 1px 0 #3b2a2514}
 .aiw-card .aiw-date{margin:0 0 6px;font-weight:750;font-size:.86rem;color:#be493a}
 .aiw-card h3{font-size:1.5rem;line-height:1.12;margin:0 0 8px}
 .aiw-card p{margin:0;color:#4d4549;font-size:1rem;line-height:1.5}
-.aiw-card .aiw-thumb{display:block;margin:14px 0 0;border-radius:14px;overflow:hidden;border:1px solid #eadbd2}
+.aiw-card .aiw-thumb{display:block;margin:14px 0 0;border-radius:12px;overflow:hidden;border:1px solid #eadbd2}
 .aiw-card .aiw-thumb img{display:block;width:100%;height:auto}
 .aiw-card .aiw-link{display:inline-block;margin-top:10px;font-weight:700;color:#be493a}
-.aiw-card .aiw-asked{margin:12px 0 0;padding:12px 14px;border-radius:16px;background:#fff0eb;color:#29262d;font-weight:650}
+.aiw-card .aiw-asked{margin:12px 0 0;padding:12px 14px;border-radius:20px;background:#fff0eb;color:#29262d;font-weight:650}
 .aiw-card .phone-figure{margin:16px 0 0}
 .aiw-card .phone{max-width:200px;margin:0 auto;border-radius:34px;padding:7px;box-shadow:0 14px 28px -16px #3b2a2580,inset 0 0 0 1px #ffffff14}   /* the story page's big phone shadow spills out of the card */
 .aiw-card .phone video,.aiw-card .phone img{border-radius:27px}
 /* Try it: switches and the real reply in one panel; the world keeps showing what PawAI holds. */
 .aiw-try{min-height:100svh;padding:12vh var(--gut) 14vh;align-items:flex-start}
-.aiw-try-panel{width:min(600px,100%);background:#fffdfbf5;border-radius:28px;padding:28px;box-shadow:0 24px 60px #3b2a2533}
+.aiw-try-panel{width:min(600px,100%);background:#fffdfbf5;border-radius:20px;padding:28px;box-shadow:0 24px 60px #3b2a2533}
 .aiw-try-panel h2{font-size:clamp(1.8rem,2.6vw,2.4rem);margin:0 0 10px}
 .aiw-try-panel .intro{margin:0 0 14px}
 .aiw-try-panel .switches{margin:16px 0 10px}
@@ -58,7 +58,7 @@
   .aiw-card .chapter{min-height:44px;text-align:left}
   .aiw-card .phone-figure figcaption{margin:0;text-align:left}
   .aiw-try{padding-top:40svh;padding-bottom:96px}
-  .aiw-try-panel{padding:22px 18px;border-radius:24px}
+  .aiw-try-panel{padding:22px 18px;border-radius:20px}
 }
 @media(max-width:899px) and (max-height:700px){.aiw-stage::before{height:76%}}
 @media(max-width:360px){.aiw-card .phone-figure{grid-template-columns:104px 1fr;gap:12px}.aiw-card .phone-figure .phone{width:104px;max-width:104px}.aiw-card .chapter{font-size:12.5px;padding:0 10px}}   /* iPhone SE: chapter names on one line */
@@ -69,6 +69,6 @@
 .aiw-weight{display:grid;gap:4px;margin:2px 0 10px}
 .aiw-weight b{font:700 2.2rem/1 var(--display,'Bricolage Grotesque',system-ui,sans-serif);letter-spacing:-.03em;color:#29262d}
 .aiw-weight small{font-size:1rem;font-weight:600;color:#665f64;letter-spacing:0}
-.aiw-weight em{justify-self:start;padding:3px 10px;border-radius:99px;background:#fde4dc;color:#a2382b;font-style:normal;font-size:.85rem;font-weight:700}
+.aiw-weight em{justify-self:start;padding:3px 10px;border-radius:99px;background:#ffe1d9;color:#a63f31;font-style:normal;font-size:.85rem;font-weight:700}
 /* Short phones (SE): the groomer list shows two places, so the card fits above the Get the app bar. */
 @media(max-width:899px) and (max-height:700px){.aiw-card .fp-list li:nth-child(n+3){display:none}.aiw-card .fp-phone:not(:has(>.fp-screen)){width:min(140px,60%)}}
