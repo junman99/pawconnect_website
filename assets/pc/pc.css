@@ -108,6 +108,7 @@ a{color:inherit;text-underline-offset:4px}
 /* Phones: the shared "Get the app" bar (assets/pc/appbar.js). Same look as the PawAI story's bar. */
 .app-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:10px;padding:9px 9px 9px 10px;border-radius:20px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px);border:1px solid rgba(41,38,45,.09);box-shadow:0 14px 40px -16px rgba(59,42,37,.45);opacity:0;pointer-events:none;transition:opacity .2s ease;font-family:Nunito,system-ui,sans-serif;color:#29262d}
 .app-bar.on{opacity:1;pointer-events:auto}
+.app-bar.on.yield{opacity:0;pointer-events:none}
 .app-bar img{width:40px;height:40px;border-radius:10px}
 .app-bar div{flex:1;min-width:0;line-height:1.2}
 .app-bar strong{display:block;font:800 15.5px/1.2 'Bricolage Grotesque','Noto Sans SC PC',system-ui,sans-serif}
@@ -119,3 +120,26 @@ a{color:inherit;text-underline-offset:4px}
 .fp-next{display:block;width:max-content;margin:20px auto 0;padding:12px 2px 6px;min-height:44px;box-sizing:border-box;font-weight:700;color:var(--pc-coral);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .fp-next:hover{opacity:.8}
 .fp-next-wrap{text-align:center;margin:0;padding:8px 0 clamp(48px,7vw,80px)}
+/* ---------- Phones: one menu button instead of the pill row (assets/pc/menu.js, Dec 2026). Without JavaScript the pills stay. ---------- */
+.pc-menu-btn,.pc-menu{display:none}
+@media(max-width:760px){
+  .pc-has-menu .pc-subnav,.pc-has-menu .pc-actions>.pc-lang{display:none}
+  .pc-menu-btn{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--pc-line);border-radius:50%;background:#fff;color:var(--pc-ink);cursor:pointer}
+  .pc-menu-btn span,.pc-menu-btn span::before,.pc-menu-btn span::after{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}
+  .pc-menu-btn span{position:relative}
+  .pc-menu-btn span::before,.pc-menu-btn span::after{content:"";position:absolute;left:0}
+  .pc-menu-btn span::before{top:-6px}
+  .pc-menu-btn span::after{top:6px}
+  .pc-menu-btn[aria-expanded=true]{background:var(--pc-peach)}
+  .pc-menu-btn[aria-expanded=true] span{background:transparent}
+  .pc-menu-btn[aria-expanded=true] span::before{transform:translateY(6px) rotate(45deg)}
+  .pc-menu-btn[aria-expanded=true] span::after{transform:translateY(-6px) rotate(-45deg)}
+  .pc-menu:not([hidden]){display:block;position:absolute;left:0;right:0;top:100%;max-height:calc(100svh - 70px);overflow-y:auto;background:var(--pc-paper);border-bottom:1px solid var(--pc-line);box-shadow:0 24px 40px -18px #5a2a1f47;padding:4px clamp(20px,4vw,56px) 14px}
+  .pc-menu nav{display:grid}
+  .pc-menu a{display:flex;align-items:center;min-height:52px;border-bottom:1px solid var(--pc-line);color:var(--pc-ink);font-weight:650;font-size:1.06rem;text-decoration:none}
+  .pc-menu a:last-child{border-bottom:0}
+  .pc-menu a[aria-current]{color:var(--pc-coral)}
+  .pc-menu a.pc-menu-quiet{color:var(--pc-quiet);font-size:.98rem}
+  .pc-menu a.pc-menu-lang{font-size:.98rem}
+}
+@media(max-width:760px) and (prefers-reduced-motion:reduce){.pc-menu-btn span,.pc-menu-btn span::before,.pc-menu-btn span::after{transition:none}}

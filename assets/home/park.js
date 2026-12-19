@@ -1395,7 +1395,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     const copy = !closeView;
     const worldBox = world.getBoundingClientRect();
     if (copy) {
-      for (const el of document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-copy .button, .hero-copy .hero-qr')) {
+      for (const el of document.querySelectorAll('.hero-copy h1, .hero-copy p, .hero-copy .button, .hero-copy .hero-qr, .hero-copy .proof li')) {
         const r = el.getBoundingClientRect(); placed.push([r.left - worldBox.left, r.top - worldBox.top, r.width, r.height]);
       }
     }
@@ -1414,7 +1414,9 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       const cy = Math.max(h + 22, calloutScreen.y);
       callout.style.transform = `translate(${cx - w / 2}px, ${cy - h - 14}px)`;
       callout.style.setProperty('--stem', (calloutScreen.x - (cx - w / 2)) + 'px');
-      callout.classList.toggle('off', !inside);
+      // While the headline is up, a callout that would sit over the words or the proof chips waits until the walker moves clear.
+      const copyBottom = copy ? Math.max(0, ...placed.map(([, py, , ph]) => py + ph)) : 0;
+      callout.classList.toggle('off', !inside || (copy && cy - h - 14 < copyBottom + 6));
       placed.push([cx - w / 2, cy - h - 14, w, h + 14]);
     }
     let treeBox = null;
