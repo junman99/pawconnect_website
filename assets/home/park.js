@@ -177,10 +177,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     scene.environment = pmrem.fromScene(env, .02).texture; pmrem.dispose();
     // That render used up the pending shadow draw: ask for it again. (A shadow radius blanks PCF shadows here: leave it.)
     renderer.shadowMap.needsUpdate = true;
+    // Added on top of the sun, sky and fill that lightFor() sets for the visitor's time of day.
     scene.environmentIntensity = .35;
-    sky.intensity *= .35;
-    sun.intensity *= 1.15;
-    fill.intensity *= .6;
     // Colour grade on every pixel, inside the existing tone-mapping step (no extra pass): a touch more colour and contrast.
     T.ShaderChunk.tonemapping_fragment += `
 #if defined( TONE_MAPPING )
