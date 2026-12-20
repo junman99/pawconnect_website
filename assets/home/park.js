@@ -159,6 +159,38 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const fill = new T.DirectionalLight('#e6eefc', .42);
   fill.position.set(8, 7, -7); scene.add(fill);
 
+  // ---------- PREVIEW: richer light (look=old shows the current park) ----------
+  const lookQ = new URLSearchParams(location.search);
+  const rich = lookQ.get('look') !== 'old';
+  const knob = (k, d) => lookQ.has(k) ? Number(lookQ.get(k)) : d;
+  const richSat = rich ? knob('sat', 1.18) : 1;
+  if (rich) {
+    // A sky to light the park from all sides (drawn here, nothing to download): blue overhead, warm haze at the horizon,
+    // grass-green bounce from below and a bright sun. Rough surfaces pick up its colours softly.
+    const pmrem = new T.PMREMGenerator(renderer);
+    const env = new T.Scene();
+    env.add(new T.Mesh(new T.SphereGeometry(10, 32, 16), new T.ShaderMaterial({side:T.BackSide, depthWrite:false,
+      uniforms:{top:{value:new T.Color('#8fbbe8')}, horizon:{value:new T.Color('#fff0dc')}, below:{value:new T.Color('#7f9a5c')}},
+      vertexShader:'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader:'uniform vec3 top, horizon, below; varying vec3 vDir; void main(){ float h = vDir.y; gl_FragColor = vec4(h > 0.0 ? mix(horizon, top, pow(h, .55)) : mix(horizon, below, pow(-h, .35)), 1.0); }'})));
+    const disc = new T.Mesh(new T.SphereGeometry(.7, 16, 8), new T.MeshBasicMaterial({color:new T.Color('#fff1d6').multiplyScalar(knob('discI', 40))}));
+    disc.position.copy(sun.position).normalize().multiplyScalar(8); env.add(disc);
+    scene.environment = pmrem.fromScene(env, .02).texture; pmrem.dispose(); renderer.shadowMap.needsUpdate = true;
+    scene.environmentIntensity = knob('env', .35);
+    sky.intensity *= knob('hemi', .35);
+    sun.intensity *= knob('sunx', 1.15);
+    fill.intensity *= .6;
+    renderer.toneMapping = [T.ACESFilmicToneMapping, T.AgXToneMapping, T.NeutralToneMapping][knob('tm', 0)];
+    // Colour grade on every pixel, inside the existing tone-mapping step (no extra pass): a touch more colour and contrast.
+    T.ShaderChunk.tonemapping_fragment += `
+#if defined( TONE_MAPPING )
+{ float lum = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = max(mix(vec3(lum), gl_FragColor.rgb, ${knob('grade', 1.12).toFixed(3)}), 0.0);
+  gl_FragColor.rgb = gl_FragColor.rgb * gl_FragColor.rgb * (3.0 - 2.0 * gl_FragColor.rgb) * ${knob('con', .35).toFixed(3)} + gl_FragColor.rgb * ${(1 - knob('con', .35)).toFixed(3)}; }
+#endif`;
+    if (knob('fog', 0)) scene.fog = new T.Fog('#f4efe2', knob('fogN', 21), knob('fogF', 55));
+    if (lookQ.has('srad')) sun.shadow.radius = knob('srad', 1);
+  }
+
   // Detail matched to the camera: at this distance more segments only cost the phone (Dec 2026: 24x16 spheres were 80% of the triangles).
   const unitSphere = new T.SphereGeometry(1, 12, 9);
   const unitCylinder = new T.CylinderGeometry(1, 1, 1, 28);
@@ -170,7 +202,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     if (!roundedBoxes.has(radius)) roundedBoxes.set(radius, new RoundedBoxGeometry(1, 1, 1, 3, radius));
     return roundedBoxes.get(radius);
   };
-  const material = (color, extras = {}) => new T.MeshStandardMaterial({color, roughness:.8, ...extras});
+  const richen = c => { if (richSat === 1) return c; const col = new T.Color(c), hsl = {}; col.getHSL(hsl); col.setHSL(hsl.h, Math.min(1, hsl.s * richSat), hsl.l * (hsl.s > .12 ? .96 : 1)); return col; };
+  const material = (color, extras = {}) => new T.MeshStandardMaterial({color:richen(color), roughness:.8, ...extras});
   let textureSeed = 7622;
   const noise = () => ((textureSeed = (Math.imul(textureSeed, 1664525) + 1013904223) >>> 0) / 4294967296);
   function grain(base, flecks, count) {
@@ -196,7 +229,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     result.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return result;
   }
-  const turf = grain('#a3ab80', ['#929c71', '#b7b98a', '#9aa274', '#8a9870'], 7600);
+  const turf = rich && knob('grass', 1) ? grain('#93ab68', ['#7f9a57', '#adbd74', '#88a35e', '#71904f', '#9fb46a'], 9000) : grain('#a3ab80', ['#929c71', '#b7b98a', '#9aa274', '#8a9870'], 7600);
   turf.repeat.set(7, 5);
   const gravel = grain('#ead9bf', ['#f4e7d2', '#d9c3a3', '#e2cfb2', '#cdb797'], 6200);
   const m = {
@@ -386,6 +419,18 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       for (const [px, pz] of pathSamples) if ((px - x) ** 2 + (pz - z) ** 2 < 1.2) { near = true; break; }
       if (near || spots.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 2.2)) continue;
       spots.push([x, z, .85 + random() * .55]);
+    }
+    // PREVIEW: a fuller wood (its own random numbers, so nothing else in the park moves).
+    if (rich && knob('woods', 1)) {
+      let s2 = 5531; const r2 = () => ((s2 = (Math.imul(s2, 1664525) + 1013904223) >>> 0) / 4294967296);
+      for (let tries = 0, added = 0; tries < 6000 && added < knob('woodsN', 170); tries++) {
+        const x = (r2() - .5) * 60, z = (r2() - .5) * 46;
+        if ((x / 12.2) ** 2 + (z / 8.1) ** 2 < 1) continue;
+        let near = false;
+        for (const [px, pz] of pathSamples) if ((px - x) ** 2 + (pz - z) ** 2 < 1.0) { near = true; break; }
+        if (near || spots.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 1.3)) continue;
+        spots.push([x, z, .75 + r2() * .6]); added++;
+      }
     }
     const trunks = new T.InstancedMesh(unitCapsule, m.bark, spots.length);
     const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), wind.apply(new T.MeshStandardMaterial({roughness:.8}), {instanced:true, strength:.05}), spots.length * 5);
@@ -769,7 +814,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
   let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
   const natureReady = xmasReady.then(() => import('./nature.js?v=19'))
-    .then(({upgradeNature}) => upgradeNature(T, {dress:xmas && xmas.dress, loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
+    .then(({upgradeNature}) => upgradeNature(T, {rich:rich && knob('meadow', 1), clearOf, pathSamples, dress:xmas && xmas.dress, loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
       done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
   function prepare(gltf, height, colors, clone = false) {
