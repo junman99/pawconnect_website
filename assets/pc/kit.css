@@ -51,18 +51,23 @@
 /* Small headings */
 .doc__body h3,.page article h3,.page section:not(.group) h3,.aiw-card h3,.questions h3,.demo-grid h3{font-size:var(--kit-sub);line-height:1.2}
 /* Reading text: one size, one grey */
-.doc__body p,.doc__body li,.page article p,.page article li,.page .wrap>p,.page .deck,.deck,.intro,.aiw-hero-copy .lead,.fp-main .pc-wrap p:not(.kicker),
-.lp-pillar p:not(.eyebrow),.section-head p,.hero-copy p{font-size:var(--kit-body-size);color:var(--kit-body)}
-.doc__body p,.doc__body li,.page article p,.page article li{line-height:1.65}
+/* Only plain paragraphs and list items: a classed one (a kicker, a note, a label) keeps its own look (QA, PR 19). */
+.doc__body p:not([class]),.doc__body li:not([class]),.page article p:not([class]),.page article li:not([class]),.page .wrap>p:not([class]),
+.page .deck,.deck,.intro,.aiw-hero-copy .lead,.fp-main .pc-wrap p:not([class]),.lp-pillar p:not([class]),.section-head p:not([class]),
+.hero-copy p:not([class]){font-size:var(--kit-body-size);color:var(--kit-body)}
+.doc__body p:not([class]),.doc__body li:not([class]),.page article p:not([class]),.page article li:not([class]){line-height:1.65}
+.ai-section .section-head p:not([class]){color:var(--on-cocoa-muted,#d8c8c0)}   /* the homepage's dark PawAI band */
 
 /* ---------- 5. One small label, one text link ---------- */
 .kicker,.eyebrow,.doc__side .eyebrow,.pc-invite .eyebrow{font:var(--kit-label);letter-spacing:.08em;text-transform:uppercase;color:var(--kit-coral)}
 :lang(zh-Hans) .kicker,:lang(zh-Hans) .eyebrow{font-size:.8125rem;letter-spacing:.04em}
 .limits .kicker{color:#ffb4a6}   /* on the dark band */
 /* Links inside sentences: the text colour, a coral underline. */
-main p a:not([class]),.doc__body li>a:not([class]),.page article li>a:not([class]),.pc-fine a{color:inherit;font-weight:inherit;
+main p a:not([class]),.doc__body li:not([class])>a:not([class]),.page article li:not([class])>a:not([class]),.pc-fine a{color:inherit;
   text-decoration:underline;text-decoration-color:var(--kit-coral);text-decoration-thickness:1.5px;text-underline-offset:3px}
-main p a:not([class]):hover,.doc__body li>a:not([class]):hover,.page article li>a:not([class]):hover{color:var(--kit-coral)}
+main p:not([class]) a:not([class]){font-weight:inherit}
+main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.page article li:not([class])>a:not([class]):hover{color:var(--kit-coral)}
+.doc__body .nf-links li>a:not([class]){text-decoration:none}   /* the 404 page's link cards are cards, not inline links */
 .limits a:not([class]){text-decoration-color:currentColor}
 
 /* ---------- 6. One logo size ---------- */
