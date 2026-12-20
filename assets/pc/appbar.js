@@ -34,12 +34,14 @@
   // A story card taller than the space above the bar would scroll under it. While such a card crosses the bar's line,
   // the bar steps aside, so nothing the visitor is reading sits under it (design review, Dec 2026). Shorter cards rest above it.
   function yieldToCards(appBar) {
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.aiw-card, .story-card'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.aiw-card, .story-card, .aiw-try-panel'));
     if (!cards.length) return;
-    var tall = [], frame = 0;
-    function measure() { tall = cards.filter(function (card) { return card.offsetHeight > window.innerHeight - 112; }); check(); }
+    var frame = 0;
+    function measure() { check(); }
     function check() {
       frame = 0;
+      // Measured on every check: the PawAI try panel only gets its height once Try it opens it.
+      var tall = cards.filter(function (card) { return card.offsetHeight > window.innerHeight - 112; });
       var line = window.innerHeight - 96, cover = false;
       for (var i = 0; i < tall.length && !cover; i++) { var r = tall[i].getBoundingClientRect(); cover = r.bottom > line && r.top < window.innerHeight; }
       appBar.classList.toggle('yield', cover);

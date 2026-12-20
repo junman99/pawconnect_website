@@ -63,3 +63,12 @@
 @media(max-width:899px) and (max-height:700px){.aiw-stage::before{height:76%}}
 @media(max-width:360px){.aiw-card .phone-figure{grid-template-columns:104px 1fr;gap:12px}.aiw-card .phone-figure .phone{width:104px;max-width:104px}.aiw-card .chapter{font-size:12.5px;padding:0 10px}}   /* iPhone SE: chapter names on one line */
 @media(prefers-reduced-motion:reduce){.aiw-stage::before,.aiw-pin{transition:none}}
+/* Design review (Dec 2026): three stops per story; the last one leads straight into Try it. */
+.aiw-try-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:14px;padding:0 18px;border-radius:999px;background:#be493a;color:#fff;font-weight:750;font-size:.95rem;text-decoration:none}
+.aiw-try-link:hover{background:#a63f31}
+.aiw-weight{display:grid;gap:4px;margin:2px 0 10px}
+.aiw-weight b{font:700 2.2rem/1 var(--display,'Bricolage Grotesque',system-ui,sans-serif);letter-spacing:-.03em;color:#29262d}
+.aiw-weight small{font-size:1rem;font-weight:600;color:#665f64;letter-spacing:0}
+.aiw-weight em{justify-self:start;padding:3px 10px;border-radius:99px;background:#fde4dc;color:#a2382b;font-style:normal;font-size:.85rem;font-weight:700}
+/* Short phones (SE): the groomer list shows two places, so the card fits above the Get the app bar. */
+@media(max-width:899px) and (max-height:700px){.aiw-card .fp-list li:nth-child(n+3){display:none}.aiw-card .fp-phone:not(:has(>.fp-screen)){width:min(140px,60%)}}

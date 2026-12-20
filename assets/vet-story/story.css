@@ -194,9 +194,9 @@ details > summary::-webkit-details-marker { display: none; }
 .guide-media { margin: 0; }
 .press-grid { display: grid; gap: 28px; margin-top: 10px; }
 .story-para { font-size: 18px; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; }
 .facts dt { font-weight: 800; }
-.facts dd { margin: 0; color: var(--muted); }
+.facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .portrait { margin: 0; }
 .portrait img { width: 100%; max-width: 320px; border-radius: 16px; box-shadow: var(--shadow-card); }
 .portrait figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
@@ -265,3 +265,53 @@ details > summary::-webkit-details-marker { display: none; }
 .sw-status { font-weight: 800; font-size: 15px; color: var(--coral-text); margin: 0 0 12px; }
 .sw-status::before { content: '● '; font-size: 11px; vertical-align: 1px; }
 .no-anim .sw-track, .no-anim .sw-track::after { transition: none !important; }
+
+/* ---------- At a glance (design review, Dec 2026): the answer first on the Singapore guides, the detail below ---------- */
+.glance { margin: 0 0 30px; padding: 22px 22px 20px; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.page .glance h2 { margin: 0 0 4px; font-size: clamp(22px, 3.4vw, 28px); }
+.glance-sub, .glance-note { margin: 0; color: var(--muted); font-size: 15px; }
+.glance-kicker { margin: 0 0 4px; color: var(--coral-text); font-weight: 800; font-size: 14px; }
+.glance .timeline { list-style: none; margin: 18px 0 16px; padding: 0; display: grid; }
+.timeline li { display: grid; grid-template-columns: 112px 1fr; gap: 14px; position: relative; padding-bottom: 16px; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline b { font-family: var(--display); font-size: 16px; text-align: right; line-height: 1.3; }
+.timeline span { position: relative; padding-left: 22px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.timeline span::before { content: ""; position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--cta); box-shadow: 0 0 0 4px var(--coral-tint); }
+.timeline li:not(:last-child) span::after { content: ""; position: absolute; left: 5px; top: 20px; bottom: -12px; width: 1.5px; background: var(--line); }
+.timeline strong { display: block; color: var(--ink); font-size: 16px; }
+.glance .glance-note { padding-top: 14px; border-top: 1px solid var(--line); }
+.glance-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-weight: 800; color: var(--coral-text); text-decoration: none; }
+.glance-link:hover { text-decoration: underline; }
+.glance-urgent { border-color: #f3c3b8; background: linear-gradient(180deg, #fff6f3, var(--paper) 70%); }
+.glance-steps { margin: 14px 0 14px; padding-left: 1.4em; }
+.glance-steps li { margin-bottom: 10px; font-size: 16px; line-height: 1.45; }
+.glance-steps li::marker { font-weight: 800; color: var(--coral-text); }
+.glance-steps a[href^="tel:"] { font-weight: 800; white-space: nowrap; }
+.fees { width: 100%; max-width: 460px; border-collapse: collapse; margin: 6px 0 10px; font-size: 16px; }
+.fees th, .fees td { padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 600; }
+.fees td { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 16px; }
+details.method { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+details.method summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; padding: 10px 16px; font-weight: 800; }
+details.method[open] summary { border-bottom: 1px solid var(--line); }
+details.method > :not(summary) { margin-left: 16px; margin-right: 16px; }
+@media (max-width: 420px) {
+  .glance { padding: 18px 16px 16px; border-radius: 20px; }
+  .timeline li { grid-template-columns: 84px 1fr; gap: 10px; }
+  .timeline b { font-size: 14.5px; }
+}
+
+/* ---------- Guides index: Singapore care guides first, then the app how-tos ---------- */
+.care-group { margin-top: 18px; }
+.group-note { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+.care-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.care-card { display: grid; gap: 4px; height: 100%; padding: 16px 16px 18px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-card); text-decoration: none; color: var(--ink); }
+.care-card strong { font-family: var(--display); font-size: 18px; line-height: 1.2; }
+.care-card strong::after { content: "\00a0→"; color: var(--coral-text); }
+.care-card span { color: var(--muted); font-size: 15px; }
+@media (hover: hover) { .care-card:hover { border-color: #efc4b7; } .care-card:hover strong { color: var(--coral-text); } }
+.app-guides { margin-top: 40px; }
+.page .app-guides > h2 { margin-bottom: 2px; }
+.app-group h3 { margin: 22px 0 6px; font-size: 15px; color: var(--muted); text-transform: none; letter-spacing: .01em; }
+@media (max-width: 720px) { .care-cards { grid-template-columns: 1fr; } }
+/* Press pictures: the logo and the app icon show whole, not cropped to the photo frame. */
+.pics img[src$=".svg"], .pics img[src$="app-icon.png"] { object-fit: contain; object-position: center; padding: 28px; }
