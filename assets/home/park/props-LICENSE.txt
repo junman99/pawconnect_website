@@ -1,0 +1,11 @@
+Park furniture in props.glb (December 2026). All CC0 1.0 (public domain, free for commercial use, no attribution required).
+
+  lamp      "Streetlight_Single", Modular Streets Pack by Quaternius   https://quaternius.com/packs/modularstreets.html
+  lily      "Lilypad", Ultimate Nature Pack by Quaternius               https://quaternius.com/packs/ultimatenature.html
+  fountain  "fountain-round-detail", Fantasy Town Kit by Kenney         https://kenney.nl/assets/fantasy-town-kit
+  hedge     "hedge-large", Fantasy Town Kit by Kenney                   https://kenney.nl/assets/fantasy-town-kit
+  parasol   "detail-parasol-a", City Kit (Commercial) by Kenney         https://kenney.nl/assets/city-kit-commercial
+  sign      "signpost", Survival Kit by Kenney                          https://kenney.nl/assets/survival-kit
+
+Changes: each model joined into one mesh, texture colours sampled into vertex colours, stone recoloured warm cream,
+hedges and parasols recoloured to the park palette, welded and compressed with EXT_meshopt_compression.
