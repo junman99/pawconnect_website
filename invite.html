@@ -60,8 +60,8 @@
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: no-preference) { .card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both .05s; } @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.985); } } }
 </style>
-<link rel="stylesheet" href="/assets/pc/pc.css?v=9">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=3">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=10">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=6">
 </head>
 <body class="pc-landing pc-invite">
@@ -90,7 +90,7 @@
     <li id="s2">Then tap Open in PawConnect, or type the code in the app.</li>
   </ol>
   <div class="actions">
-    <a class="btn primary" id="get" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721">Get PawConnect</a>
+    <a class="btn primary" id="get" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_invite&amp;mt=8">Get PawConnect</a>
     <a class="btn secondary" id="open" href="pawconnect://invite">Open in PawConnect</a>
     <p class="fine" id="fine">Only for the owner of this place. It works once.</p>
   </div>
@@ -124,6 +124,7 @@
     document.documentElement.lang = "zh-Hans";
     ["eyebrow", "title", "seal", "kcode", "kuntil", "s1", "s2", "get", "open"].forEach(function (k) { $(k).textContent = T[k]; });
     document.title = T.eyebrow + " | PawConnect";
+    $("fine").textContent = "仅限这个地方的店主，只能使用一次。";
   }
   // The server's letters: no 0/O, 1/I/L (functions/lib/explore/owner.js).
   var raw = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");

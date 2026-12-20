@@ -51,7 +51,7 @@ p { margin: 0 0 14px; }
 .brand.small { font-size: 16px; }
 .top nav { display: flex; gap: 20px; font-weight: 700; font-size: 15px; }
 .top nav a { color: var(--ink); text-decoration: none; padding: 10px 0; white-space: nowrap; }
-.top nav a:hover { color: var(--coral-text); }
+@media (hover:hover){.top nav a:hover{ color: var(--coral-text); }}
 @media (max-width: 420px) { .top nav { gap: 12px; font-size: 14px; } .brand { font-size: 17px; } }
 .foot { border-top: 1px solid var(--hair); padding: 32px 0 48px; margin-top: 0; }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
@@ -90,7 +90,7 @@ section.reads, section.ask, section.more, section.try, section.maker { padding: 
 /* Ask PawAI */
 .ask-chips { display: grid; gap: 10px; margin: 6px 0 18px; }
 .ask-chip { text-align: left; font: 700 16px/1.4 var(--text); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 13px 16px; min-height: 48px; cursor: pointer; transition: border-color .15s, background-color .15s; }
-.ask-chip:hover { border-color: var(--coral); }
+@media (hover:hover){.ask-chip:hover{ border-color: var(--coral); }}
 .ask-chip[aria-pressed="true"] { background: var(--coral-tint); border-color: var(--coral); box-shadow: inset 0 0 0 1px var(--coral); }
 .reply { background: var(--paper); border: 1px solid var(--hair); border-radius: 20px; padding: 22px 22px 8px; box-shadow: var(--shadow-card); }
 .reply .flag { display: inline-block; background: var(--coral-tint); color: var(--coral-text); font-weight: 800; font-size: 13.5px; padding: 4px 12px; border-radius: 999px; }
@@ -138,7 +138,7 @@ details > summary::-webkit-details-marker { display: none; }
 .more-tile img { width: 100%; aspect-ratio: 600 / 900; object-fit: cover; object-position: top; border-radius: 20px; border: 1px solid var(--hair); box-shadow: var(--shadow-card); }
 .more-tile strong { display: block; font: 800 17px/1.25 var(--display); letter-spacing: -.01em; margin: 12px 0 4px; }
 .more-tile span { display: block; color: var(--muted); font-size: 15px; line-height: 1.45; }
-.more-tile:hover strong { color: var(--coral-text); }
+@media (hover:hover){.more-tile:hover strong{ color: var(--coral-text); }}
 .more .callout { margin-top: 26px; }
 
 /* Your turn */
@@ -185,7 +185,7 @@ details > summary::-webkit-details-marker { display: none; }
 .guide-list a { display: block; padding: 15px 0; text-decoration: none; color: var(--ink); }
 .guide-list strong { display: block; font-size: 18px; }
 .guide-list span { display: block; color: var(--muted); font-size: 15px; }
-.guide-list a:hover strong { color: var(--coral-text); }
+@media (hover:hover){.guide-list a:hover strong{ color: var(--coral-text); }}
 .crumb { font-size: 15px; color: var(--muted); margin-bottom: 10px; }
 .steps li, .related li { margin-bottom: 8px; }
 .guide-grid { display: grid; gap: 32px; }
@@ -260,7 +260,7 @@ details > summary::-webkit-details-marker { display: none; }
 .chapters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px auto 0; max-width: 360px; }
 .chapter { font: 700 14px/1 var(--text); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 40px; cursor: pointer; }
 .chapter[aria-current="true"] { background: var(--coral-tint); border-color: var(--coral); color: var(--coral-text); }
-.chapter:hover { border-color: var(--coral); }
+@media (hover:hover){.chapter:hover{ border-color: var(--coral); }}
 .sw-status { font-weight: 800; font-size: 15px; color: var(--coral-text); margin: 0 0 12px; }
 .sw-status::before { content: '● '; font-size: 11px; vertical-align: 1px; }
 .no-anim .sw-track, .no-anim .sw-track::after { transition: none !important; }
@@ -280,7 +280,7 @@ details > summary::-webkit-details-marker { display: none; }
 .timeline strong { display: block; color: var(--ink); font-size: 16px; }
 .glance .glance-note { padding-top: 14px; border-top: 1px solid var(--line); }
 .glance-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-weight: 800; color: var(--coral-text); text-decoration: none; }
-.glance-link:hover { text-decoration: underline; }
+@media (hover:hover){.glance-link:hover{ text-decoration: underline; }}
 .glance-urgent { border-color: #f3c3b8; background: linear-gradient(180deg, #fff8f4, var(--paper) 70%); }
 .glance-steps { margin: 14px 0 14px; padding-left: 1.4em; }
 .glance-steps li { margin-bottom: 10px; font-size: 16px; line-height: 1.45; }

@@ -18,7 +18,7 @@
 .gw-copy .deck{margin:0;color:#4d4549;font-size:clamp(1rem,1.3vw,1.18rem)}
 .gt-pins{position:absolute;inset:0;z-index:2;pointer-events:none}
 .gt-pin,.gw-pin{position:absolute;left:0;top:0;z-index:2;pointer-events:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:100px;border:0;background:#fff;color:#29262d;text-decoration:none;font:650 .86rem/1 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 6px 18px #3b2a2522,0 1px 0 #3b2a2510;cursor:pointer;white-space:nowrap;transition:opacity .3s,background .2s,color .2s}
-.gt-pin::after,.gw-pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.gt-pin::after,.gw-pin::after{content:"";position:absolute;left:calc(50% + var(--tail,0px));bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
 .gt-pin i,.gw-pin i{width:8px;height:8px;border-radius:50%;background:#d95a48}
 .gt-pin b{font-weight:650;color:#8a7f84;margin-left:2px}
 .gt-pin[aria-pressed="true"],.gw-pin{background:#be493a;color:#fff}
@@ -33,7 +33,7 @@
 .gt-card a{display:block;padding:12px 0;text-decoration:none;color:#29262d}
 .gt-card a strong{display:block;font-size:1rem;line-height:1.3}
 .gt-card a span{display:block;font-size:.88rem;color:#665f64;margin-top:2px}
-.gt-card a:hover strong{color:#be493a}
+@media (hover:hover){.gt-card a:hover strong{color:#be493a}}
 .gt-back{position:absolute;z-index:4;top:16px;left:var(--gut);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:100px;border:0;background:#fff;color:#29262d;font:700 .9rem/1 system-ui,-apple-system,"PingFang SC",sans-serif;box-shadow:0 8px 24px #3b2a2526;cursor:pointer}
 .gt-back[hidden],.gt-card[hidden]{display:none}
 .no-gl .gt-world,.no-gl .gt-pins,.no-gl .gw-pin{display:none}

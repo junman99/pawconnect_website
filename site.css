@@ -56,19 +56,19 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .fine a, .step a, .faq a { color: var(--coral-text); text-underline-offset: 3px; }
 .step a.btn { color: var(--on-button); }
 .fn { color: var(--coral-text); text-decoration: none; margin-left: .08em; font-weight: 800; }
-.fn:hover { text-decoration: underline; }
+@media (hover:hover){.fn:hover{ text-decoration: underline; }}
 .closing a:not(.badge) { text-underline-offset: 3px; }
 
 /* ---- buttons and links ---- */
 .badge { display: inline-block; line-height: 0; border-radius: 12px; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
 .badge img { height: 52px; width: auto; }
-.badge:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(41, 38, 45, .22); }
+@media (hover:hover){.badge:hover{ transform: translateY(-2px); box-shadow: 0 12px 26px rgba(41, 38, 45, .22); }}
 .badge:active { transform: translateY(0) scale(.98); }
 .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--button); color: var(--on-button); font: 800 15px/1 var(--display); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .2s; }
-.btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(41, 38, 45, .2); }
+@media (hover:hover){.btn:hover{ transform: translateY(-2px); box-shadow: 0 10px 22px rgba(41, 38, 45, .2); }}
 .btn:active { transform: scale(.98); }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font: 800 16px/1 var(--display); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 calc(50% + 11px) / 0 2px no-repeat; transition: background-size .3s var(--ease); }
-.text-link:hover { background-size: 100% 2px; }
+@media (hover:hover){.text-link:hover{ background-size: 100% 2px; }}
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: 32px; }
 
 /* ---- header ---- */
@@ -79,15 +79,15 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .brand img { width: 34px; height: 34px; }
 .nav { display: none; gap: 2px; }
 .nav a, .menu__panel a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font: 700 15px/1 var(--display); text-decoration: none; color: var(--muted); border-radius: 999px; transition: color .2s, background .2s; }
-.nav a:hover, .menu__panel a:hover { color: var(--ink); background: var(--bg-2); }
+@media (hover:hover){.nav a:hover,.menu__panel a:hover{ color: var(--ink); background: var(--bg-2); }}
 .nav a[aria-current], .menu__panel a[aria-current] { color: var(--ink); background: var(--bg-2); }
 .lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--bg-2); font: 800 13px/1 var(--display); }
 .lang a, .lang span { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 999px; text-decoration: none; }
 .lang span { background: var(--ink); color: var(--bg); }
 .lang a { color: var(--muted); }
-.lang a:hover { color: var(--ink); }
+@media (hover:hover){.lang a:hover{ color: var(--ink); }}
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--bg-2); color: var(--ink); cursor: pointer; transition: transform .25s var(--ease), background .2s; }
-.theme-toggle:hover { transform: rotate(14deg); }
+@media (hover:hover){.theme-toggle:hover{ transform: rotate(14deg); }}
 .theme-toggle .ico-sun { display: none; }
 :root[data-theme="never"] .theme-toggle .ico-sun { display: block; }
 :root[data-theme="never"] .theme-toggle .ico-moon { display: none; }
@@ -120,7 +120,7 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .pause-btn { position: absolute; right: -10px; bottom: 6%; z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; pointer-events: auto; }
 .pause-btn::before { content: ""; position: absolute; inset: 6px; border-radius: 99px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line), 0 6px 14px -6px rgba(41, 20, 12, .35); transition: transform .2s var(--ease); }
 .pause-btn svg { position: relative; }
-.pause-btn:hover::before { transform: scale(1.08); }
+@media (hover:hover){.pause-btn:hover::before{ transform: scale(1.08); }}
 .pause-btn .ico-play, .pause-btn[aria-pressed="true"] .ico-pause { display: none; }
 .pause-btn[aria-pressed="true"] .ico-play { display: block; }
 @media (prefers-reduced-motion: reduce) { .pause-btn { display: none; } }
@@ -135,8 +135,8 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .carousel__dots button { display: grid; place-items: center; width: 30px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .carousel__dots button::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .35s var(--ease), background .35s; }
 .carousel__dots button[aria-current="true"]::before { width: 24px; background: var(--coral-text); }
-.carousel__dots button:hover::before { background: var(--muted); }
-.carousel__dots button[aria-current="true"]:hover::before { background: var(--coral-text); }
+@media (hover:hover){.carousel__dots button:hover::before{ background: var(--muted); }}
+@media (hover:hover){.carousel__dots button[aria-current="true"]:hover::before{ background: var(--coral-text); }}
 
 /* ---- hero ---- */
 .hero { position: relative; padding: clamp(28px, 6vw, 72px) 0 clamp(56px, 8vw, 110px); overflow: clip; }
@@ -264,7 +264,7 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
 .doc__body .card p { margin: 0 0 10px; }
 .doc__body .label { margin: 0 0 10px; font: 800 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--coral-text); }
 .doc__body .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--button); color: var(--on-button); font: 800 15px/1 var(--display); text-decoration: none; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-.doc__body .cta:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(41, 38, 45, .2); }
+@media (hover:hover){.doc__body .cta:hover{ transform: translateY(-2px); box-shadow: 0 10px 22px rgba(41, 38, 45, .2); }}
 .doc__body em { font-style: normal; color: var(--muted); font-size: 15px; }
 @media (min-width: 760px) { .doc__body .grid { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 900px) {
@@ -278,14 +278,14 @@ h3 { font-size: clamp(30px, 5.2vw, 54px); line-height: 1.02; }
   .toc p { margin: 0 0 8px; font: 800 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--coral-text); }
   .toc ol { list-style: none; margin: 0; padding: 0; max-height: 52svh; overflow: auto; }
   .toc a { display: block; padding: 5px 0; font: 700 14px/1.35 var(--display); color: var(--muted); text-decoration: none; }
-  .toc a:hover { color: var(--ink); }
+  @media (hover:hover){.toc a:hover{ color: var(--ink); }}
 }
 
 /* ---- the Back pill of the secondary pages (batch WEB2): small, sticky under the header, 44 px tall ---- */
 .backbar { position: sticky; top: 66px; z-index: 20; height: 0; }
 .backbar .wrap { padding-top: 10px; }
 .back-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px 0 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 800 15px/1 var(--display); text-decoration: none; box-shadow: 0 6px 18px -8px rgba(41, 20, 12, .5); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-.back-pill:hover { transform: translateX(-2px); }
+@media (hover:hover){.back-pill:hover{ transform: translateX(-2px); }}
 .back-pill:focus-visible { outline: 3px solid var(--lav); outline-offset: 3px; }
 :root[data-theme="never"] .back-pill { background: var(--button); color: var(--on-button); }
 
@@ -316,7 +316,7 @@ main > .backbar ~ .doc__grid { padding-top: 58px; }
 .acc details:last-child { border-bottom: 1px solid var(--line); }
 .acc summary { display: flex; justify-content: space-between; gap: 18px; align-items: center; min-height: 64px; padding: 14px 0; cursor: pointer; list-style: none; font: 800 clamp(18px, 2.6vw, 22px)/1.25 var(--display); letter-spacing: -.015em; color: var(--ink); }
 .acc summary::-webkit-details-marker { display: none; }
-.acc summary:hover { color: var(--coral-text); }
+@media (hover:hover){.acc summary:hover{ color: var(--coral-text); }}
 .acc summary::after { content: ""; flex: none; width: 16px; height: 16px; color: var(--coral-text); background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; transition: background-size .3s var(--ease), transform .35s var(--ease); }
 .acc details[open]:not(.is-closing) summary::after { background-size: 100% 2px, 2px 0; transform: rotate(180deg); }
 .acc__body { overflow: hidden; }
@@ -330,7 +330,7 @@ main > .backbar ~ .doc__grid { padding-top: 58px; }
 .site-footer .wrap { display: grid; gap: 18px; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; font: 700 15px/1 var(--display); text-decoration: none; color: var(--ink); }
-.site-footer nav a:hover { text-decoration: underline; }
+@media (hover:hover){.site-footer nav a:hover{ text-decoration: underline; }}
 .site-footer p { margin: 0; }
 .site-footer .footnote { max-width: 62em; font-size: 14px; line-height: 1.55; scroll-margin-top: 96px; }
 .site-footer .credit { max-width: 62em; font-size: 13px; line-height: 1.55; }
@@ -393,5 +393,5 @@ html[data-paused] *, html[data-paused] *::before, html[data-paused] *::after { a
 .top-q div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px; }
 .top-q a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); font-weight: 800; text-decoration: none; }
 .top-q a::after { content: "↓"; color: var(--coral-text); }
-.top-q a:hover { border-color: var(--coral-text); }
+@media (hover:hover){.top-q a:hover{ border-color: var(--coral-text); }}
 .doc__body h3#s3 { margin-top: 26px; }
