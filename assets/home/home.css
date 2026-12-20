@@ -227,3 +227,49 @@ h1 span{display:block;color:var(--coral)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 html[lang="zh-Hans"] h1,html[lang="zh-Hans"] h2,html[lang="zh-Hans"] h3{letter-spacing:-.02em}
+
+/* ---------- The homepage on a computer (Dec 20 redesign, "calm editorial") ----------
+   Phones keep their look: these rules wait for a 1024px screen. The page sits on the site's 1200px grid (kit.css section 7),
+   with a bigger, quieter headline, more air between sections, wider tour cards and open (unboxed) questions. */
+@media (min-width:1024px){
+  :root{--section:clamp(112px,10vw,160px)}
+  :root .hero-copy{padding-top:clamp(40px,7vh,84px)}
+  :root .hero-copy .shell{gap:18px}
+  :root .hero-copy h1{font-size:clamp(4rem,2rem + 3.6vw,5.5rem);line-height:.98;letter-spacing:-.05em}
+  :root .hero-copy p:not([class]){font-size:var(--kit-lead,1.3125rem);line-height:1.45;max-width:38ch}
+  :root .hero-actions{margin-top:8px}
+  :root .stage::before{--fade:54%}
+  /* The park tour's cards start where the header's logo does. */
+  :root .story-step{padding:0 max(56px,calc((100% - 1200px) / 2))}
+  :root .story-card{width:420px;padding:32px 34px 30px}
+  :root .story-card h2{font-size:2.25rem;margin-bottom:12px}
+  :root .story-card p:not(.kicker){font-size:1.0625rem;line-height:1.55;margin-bottom:18px}
+  /* Section heads: a 21px lead under the title. */
+  :root .section-head{max-width:820px}
+  :root .section-head p:not([class]){font-size:var(--kit-lead,1.3125rem);line-height:1.45;max-width:46ch}
+  /* What brings you here: bigger tiles, a taller look at the app. */
+  :root .tiles{gap:20px}
+  :root .tile-words{padding:24px 24px 18px;gap:8px}
+  :root .tile b{font-size:1.375rem}
+  :root .tile-words span{font-size:1rem;line-height:1.45}
+  :root .tile-shot{height:250px;padding:0 15%}
+  :root .reasons .more-reason{margin-top:24px}
+  /* A day with Biscuit: larger words beside the phone. */
+  :root .day-steps li{max-width:460px}
+  :root .day-steps p{font-size:1.125rem;line-height:1.5}
+  /* Founder: the quote at a reading width. */
+  :root .founder blockquote{font-size:clamp(1.9rem,1rem + 1.4vw,2.4rem);max-width:24ch}
+  /* Questions: open lines instead of boxes (structure from space, not borders). */
+  :root .faq{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:64px}
+  :root .faq-list{gap:0;border-top:1px solid var(--line)}
+  :root .faq-list details,:root .faq-list details[open]{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+  :root .faq-list summary{padding:24px 0;min-height:72px;font:620 1.25rem/1.25 var(--display);letter-spacing:-.015em}
+  :root .faq-list p{padding:0 0 24px;font-size:1.0625rem;line-height:1.6}
+  /* Closing band: a bigger line beside the QR. */
+  :root .download-band{padding:clamp(88px,9vw,128px) 0}
+  :root .download-band h2{font-size:clamp(2.75rem,1.4rem + 2.6vw,4rem);max-width:16ch}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  :root .faq-list summary:hover{color:var(--coral)}
+}
+@media (min-width:1024px){:root .pc-footer{margin-top:0}}   /* the dark closing band already closes the page */
