@@ -1,4 +1,4 @@
-// PREVIEW: artist-made park furniture (CC0: Quaternius and Kenney, see /assets/home/park/props-LICENSE.txt) in place of
+// Artist-made park furniture (CC0: Quaternius and Kenney, see /assets/home/park/props-LICENSE.txt) in place of
 // some hand-made shapes. Every prop arrives as one vertex-coloured mesh (props.glb, palette textures sampled per vertex
 // when it was built), so all of them merge into a single draw call. The hand-made pieces stay until this has loaded.
 export async function upgradeProps(T, park) {

@@ -86,7 +86,8 @@ export async function upgradeNature(T, park) {
       if (random() < .45) { const [gx, gz] = onBank(deg + 3, .16 + random() * .1); if (pond.offPath(gx, gz, .12)) put(random() < .6 ? 'Grass_Large' : 'Flower_4_Clump', gx, gz, random() < .6 ? .22 + random() * .1 : .2, random() * 6.3, .015); }
     }
   }
-  // PREVIEW: wildflower patches on the open lawns and flowering shrubs in short runs along the paths.
+  // Richer look (park.js, not in December or at New Year): wildflower patches on the open lawns and flowering shrubs
+  // in short runs along the paths.
   if (park.rich) {
     let s3 = 7717; const r3 = () => ((s3 = (Math.imul(s3, 1664525) + 1013904223) >>> 0) / 4294967296);
     const {clearOf, pathSamples} = park;
