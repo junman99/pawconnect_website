@@ -73,3 +73,61 @@ main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.pag
 /* ---------- 6. One logo size ---------- */
 .pc-brand img,.pc-landing .brand img,.pc-landing .mark img,.brand img{width:28px;height:28px}
 .pc-invite .actions .btn{padding:0 18px}   /* the invitation's two large buttons stay side by side on a phone */
+
+/* ---------- 7. The website on a computer (Dec 20 redesign, "calm editorial") ----------
+   Phones keep their own look: everything here waits for a 1024px-wide screen. One 1200px grid that the header, the footer,
+   the 3D scenes' cards and the page text all line up on; bigger, quieter headings; a reading width near 66 characters
+   (Baymard: 50 to 75); hover effects only for a mouse (Smashing: hover and pointer media queries). */
+@media (min-width:1024px){
+  :root,:root[data-theme],:lang(zh-Hans){
+    --kit-grid:1200px;
+    --kit-title:clamp(2.5rem,1.2rem + 3vw,4rem);          /* page titles: 62px on a 1440px screen */
+    --kit-lead:1.3125rem;                                 /* the sentence under a page title: 21px */
+    --max:1200px}                                        /* the homepage's shell */
+  .pc-wrap{max-width:var(--kit-grid)}
+  /* The 3D scenes put their words and cards at var(--gut) from the edge: on a computer that edge is the grid's. */
+  .gtown,.gw,.aiw,.bztown,.fp{--gut:max(clamp(20px,4vw,56px),calc((100% - var(--kit-grid)) / 2))}
+  .wrap{width:min(var(--kit-grid),calc(100% - 2 * clamp(20px,4vw,56px)));padding-left:0;padding-right:0;margin-left:auto;margin-right:auto}
+  /* Header: a little taller, quieter links, a coral line that grows under the link a mouse points at. */
+  .pc-header .pc-wrap{min-height:72px}
+  .pc-nav{gap:36px}
+  .pc-nav a{position:relative;font-size:.9375rem;font-weight:550;text-decoration:none}
+  .pc-nav a::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;border-radius:2px;background:var(--kit-coral);transform:scaleX(0);transition:transform .2s ease}
+  .pc-nav a:hover,.pc-nav a[aria-current]{text-decoration:none}
+  .pc-nav a[aria-current]::after{transform:scaleX(1)}
+  .pc-biz,.pc-lang{font-size:.9375rem}
+  /* Reading pages: text no wider than a comfortable line. */
+  .doc__body{max-width:680px}
+  .gw-copy .deck,.aiw-hero-copy .lead{font-size:var(--kit-lead);line-height:1.45}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .pc-nav a:hover::after{transform:scaleX(1)}
+  .pc-biz:hover,.pc-lang:hover{color:var(--kit-coral)}
+}
+/* Help Centre and other one-column documents: on the grid's left edge, under their title, at a reading width. */
+@media (min-width:1024px){
+  .doc--solo .doc__grid{max-width:none}
+  .doc--solo .doc__body{max-width:760px}
+  /* Guides index: the three Singapore guides as wide cards; each app topic as a labelled row with its guides in two columns. */
+  .page .wrap.narrow:has(.app-guides)>*{max-width:none}
+  .page .wrap.narrow:has(.app-guides) .group-note{margin-bottom:20px}
+  .care-cards{gap:20px}
+  .care-card{padding:24px 24px 26px;gap:8px}
+  .care-card strong{font-size:1.3125rem}
+  .care-card span{font-size:1rem;line-height:1.5}
+  .app-guides{margin-top:clamp(72px,7vw,112px)}
+  .page .app-guides>h2{margin-bottom:8px}
+  .app-group{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0 48px;padding:28px 0;border-top:1px solid var(--kit-line)}
+  .app-group h3{margin:14px 0 0;font:var(--kit-label);font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase;color:var(--kit-quiet)}
+  .app-group .guide-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;border-top:0}
+  .app-group .guide-list li{border-bottom:0}
+  .app-group .guide-list a{padding:14px 0;border-radius:var(--kit-r-s)}
+  .app-group .guide-list strong{font-family:var(--kit-display);font-weight:650;font-size:1.1875rem;letter-spacing:-.01em}
+  .app-group .guide-list span{margin-top:4px;font-size:.9375rem;line-height:1.5}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .care-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+  .care-card:hover{transform:translateY(-2px);box-shadow:0 2px 0 #29262d08,0 22px 44px #5a2a1f1f}
+  .app-group .guide-list a:hover strong{color:var(--kit-coral)}
+}
+@media (prefers-reduced-motion:reduce){.pc-nav a::after,.care-card{transition:none}}
