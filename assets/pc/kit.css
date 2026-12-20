@@ -169,3 +169,4 @@ main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.pag
 .club .seal{color:#2563eb}   /* member-pass tick, 5.2:1 */
 /* Tap height: small text links get 24px+ of tap area; the negative margin cancels the padding, so no line moves. */
 .pc-fine a,ul.related a,.crumb a,.callout a,.codecard .trust a{padding-block:5px;margin-block:-5px}
+.pc-footer .pc-fine{row-gap:10px}   /* fine-print rows sit 10px apart, so their 5px tap areas never overlap */
