@@ -160,3 +160,12 @@ main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.pag
   .fp-get .badge{grid-area:badge;justify-self:start}
   .fp-get .fp-next{grid-area:next;margin:24px 0 0;padding:12px 0 0;color:#ffb4a6}
 }
+
+/* 9. Audit fixes (full-site audit, Dec 20 2026) */
+/* Contrast: text on blush, sand and coral backgrounds reaches 4.5:1. */
+.question-list button[aria-pressed=true]{background:var(--kit-coral);border-color:var(--kit-coral)}   /* white on coral, 5.0:1 */
+.pc-subnav a[aria-current]{color:var(--kit-coral-dark)}   /* on blush, 5.0:1 */
+.more .kicker,.maker .kicker{color:var(--kit-coral-dark)}   /* on sand, 5.3:1 */
+.club .seal{color:#2563eb}   /* member-pass tick, 5.2:1 */
+/* Tap height: small text links get 24px+ of tap area; the negative margin cancels the padding, so no line moves. */
+.pc-fine a,ul.related a,.crumb a,.callout a,.codecard .trust a{padding-block:5px;margin-block:-5px}
