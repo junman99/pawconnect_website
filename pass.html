@@ -19,7 +19,7 @@
   :root { --paper: #fff8f4; --ink: #29262d; --quiet: #665f64; --line: #eadbd2; --coral: #be493a; --cta: #d95a48; --peach: #fff0eb;
     --ok: #1f7a4d; --ok-bg: #e6f4ec; --warn: #9a5b00; --warn-bg: #fff3dc; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { background: var(--paper); color: var(--ink); font-family: 'Nunito', ui-rounded, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "PingFang SC", sans-serif; -webkit-font-smoothing: antialiased; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; }
   main { width: 100%; max-width: 440px; padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 17px; }
@@ -50,6 +50,7 @@
   .wait h1 { font-size: 22px; color: var(--ink); margin: 0 0 8px; letter-spacing: -.02em; }
   [hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="/assets/pc/kit.css?v=2">
 </head>
 <body>
 <main>

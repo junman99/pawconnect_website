@@ -1,0 +1,75 @@
+/* PawConnect design kit (19 Dec 2026). Loaded last on every page, so pages share one button, one type scale, one label,
+   one link, three roundings and the named colours. Pages keep their own layout; this file only settles the shared parts.
+   Change a value here and every page follows. */
+:root,:root[data-theme],:lang(zh-Hans){
+  /* Named colours (the app's Theme.swift): paper, ink, body text, quiet text, line, coral for words and fills, a lighter coral
+     for accents, a deeper coral for hover, red for "lost" and errors, peach and blush surfaces, amber for health alerts. */
+  --kit-paper:#fff8f4;--kit-ink:#29262d;--kit-body:#4d4549;--kit-quiet:#665f64;--kit-line:#eadbd2;
+  --kit-coral:#be493a;--kit-cta:#d95a48;--kit-coral-dark:#a63f31;--kit-red:#b3261e;--kit-peach:#fff0eb;--kit-blush:#ffe1d9;
+  --kit-amber-bg:#fff3d6;--kit-amber:#8a5a00;
+  /* Three roundings: small things, cards, pills. */
+  --kit-r-s:12px;--kit-r:20px;--kit-r-pill:999px;
+  /* Two fonts: Bricolage (Noto Sans SC for Chinese) for headings, the phone's own font for everything else. */
+  --kit-display:'Bricolage Grotesque','Noto Sans SC PC',system-ui,sans-serif;
+  --kit-text:system-ui,-apple-system,'PingFang SC','Hiragino Sans GB',sans-serif;
+  --text:var(--kit-text);--rounded-sans:var(--kit-text);--native-sans:var(--kit-text);
+  /* Type scale: the homepage headline keeps its own size; everything else uses these four steps and one body size. */
+  --kit-title:clamp(2.125rem,1.6rem + 2.2vw,3.5rem);      /* page titles and big section titles: 34px on phones */
+  --kit-heading:clamp(1.5rem,1.3rem + .6vw,1.875rem);     /* headings inside a page and on cards: 24px */
+  --kit-sub:clamp(1.1875rem,1.12rem + .2vw,1.3125rem);    /* small headings: 19px */
+  --kit-body-size:1rem;                                   /* reading text: 16px, 17px on wide screens */
+  --kit-label:700 .75rem/1.3 var(--kit-text);             /* small labels above headings */
+}
+@media (min-width:980px){:root,:root[data-theme],:lang(zh-Hans){--kit-body-size:1.0625rem}}
+
+/* ---------- 1. One main button (44px, or 50px for the one job of a page), one secondary button ---------- */
+.app-bar-cta,.pc-cta,.cta,.doc__body .cta,.lp-cta .btn,.hero-copy .button,.download .button,.button:not(.secondary):not(.light),
+.vx-btn.vx-show,.aiw-try-link,.retry,.pc-landing a.button:not(.secondary),.pc-landing button.button:not(.secondary),.pc-landing .btn:not(.secondary):not(.ghost){
+  min-height:44px;padding:0 20px;border-radius:var(--kit-r-pill);border:0;background:var(--kit-coral);color:#fff;
+  font:650 .9375rem/1.2 var(--kit-text);letter-spacing:0;text-decoration:none;box-shadow:none}
+.app-bar-cta:hover,.pc-cta:hover,.cta:hover,.doc__body .cta:hover,.lp-cta .btn:hover,.hero-copy .button:hover,.vx-btn.vx-show:hover,.retry:hover,
+.pc-landing a.button:not(.secondary):hover,.pc-landing button.button:not(.secondary):hover{background:var(--kit-coral-dark)}
+.pc-cta{font-size:.9rem}   /* the header's button: same look, a touch smaller so it fits beside the menu on an iPhone SE */
+.see-more,.button.secondary,.button.light,.btn.ghost,.lp-cta .btn.ghost,.pc-landing .button.secondary,.pc-landing .btn.secondary{
+  min-height:44px;padding:0 20px;border-radius:var(--kit-r-pill);border:0;background:#fff;color:var(--kit-ink);
+  font:650 .9375rem/1.2 var(--kit-text);letter-spacing:0;text-decoration:none;box-shadow:0 0 0 1px #29262d1f,0 6px 18px #3b2a250d}
+.see-more:hover,.button.secondary:hover,.button.light:hover,.btn.ghost:hover,.pc-landing .button.secondary:hover{background:var(--kit-peach)}
+/* Large: the one thing a page is for (download on the homepage, call the owner, claim or open an invitation). */
+.hero-copy .button,.lp-cta .btn,.pc-invite #get,.pc-invite #open,.pc-join .codecard .btn,.pc-recovery #primaryCall,
+.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){min-height:50px;padding:0 24px;font-size:1rem}
+.pc-recovery #primaryCall,.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){height:auto;padding:10px 24px}   /* grows with a long owner name (QA, PR 18) */
+.pc-recovery #primaryCall small,.pc-recovery #backupCall small{font-size:.8125rem}
+
+/* ---------- 4. Type scale ---------- */
+/* Page titles */
+.aiw-hero-copy h1,.bz-copy h1,.gw-copy h1,.gt-copy h1,.vx-intro h1,.doc__side h1,.doc__body>h1,.pc-share h1,.pc-invite h1,
+.pc-join .codecard h1,.pc-recovery .state h1,.pc-recovery .hero h1:not(.long){font-size:var(--kit-title);line-height:1.04}
+/* Big section titles: the heading under a small label, the homepage's sections, the feature pages' closing sections */
+.kicker+h2,.eyebrow+h2,main h2[id$="-title"],.fp-guides h2,.fp-get h2,.lp-pillar h2,.lp-how h2,.lp-faq h2,.lp-h2{font-size:var(--kit-title);line-height:1.05}
+/* Headings inside a page and on cards */
+.doc__body h2,.page article h2,.page section h2:not(.kicker+h2),.gt-card h2,.story-card h2,.codecard h2,.pc-recovery .panel h2,.get h2,.doc__body .top-q h2{font-size:var(--kit-heading);line-height:1.12}
+/* Small headings */
+.doc__body h3,.page article h3,.page section:not(.group) h3,.aiw-card h3,.questions h3,.demo-grid h3{font-size:var(--kit-sub);line-height:1.2}
+/* Reading text: one size, one grey */
+/* Only plain paragraphs and list items: a classed one (a kicker, a note, a label) keeps its own look (QA, PR 19). */
+.doc__body p:not([class]),.doc__body li:not([class]),.page article p:not([class]),.page article li:not([class]),.page .wrap>p:not([class]),
+.page .deck,.deck,.intro,.aiw-hero-copy .lead,.fp-main .pc-wrap p:not([class]),.lp-pillar p:not([class]),.section-head p:not([class]),
+.hero-copy p:not([class]){font-size:var(--kit-body-size);color:var(--kit-body)}
+.doc__body p:not([class]),.doc__body li:not([class]),.page article p:not([class]),.page article li:not([class]){line-height:1.65}
+.ai-section .section-head p:not([class]){color:var(--on-cocoa-muted,#d8c8c0)}   /* the homepage's dark PawAI band */
+
+/* ---------- 5. One small label, one text link ---------- */
+.kicker,.eyebrow,.doc__side .eyebrow,.pc-invite .eyebrow{font:var(--kit-label);letter-spacing:.08em;text-transform:uppercase;color:var(--kit-coral)}
+:lang(zh-Hans) .kicker,:lang(zh-Hans) .eyebrow{font-size:.8125rem;letter-spacing:.04em}
+.limits .kicker{color:#ffb4a6}   /* on the dark band */
+/* Links inside sentences: the text colour, a coral underline. */
+main p a:not([class]),.doc__body li:not([class])>a:not([class]),.page article li:not([class])>a:not([class]),.pc-fine a{color:inherit;
+  text-decoration:underline;text-decoration-color:var(--kit-coral);text-decoration-thickness:1.5px;text-underline-offset:3px}
+main p:not([class]) a:not([class]){font-weight:inherit}
+main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.page article li:not([class])>a:not([class]):hover{color:var(--kit-coral)}
+.doc__body .nf-links li>a:not([class]){text-decoration:none}   /* the 404 page's link cards are cards, not inline links */
+.limits a:not([class]){text-decoration-color:currentColor}
+
+/* ---------- 6. One logo size ---------- */
+.pc-brand img,.pc-landing .brand img,.pc-landing .mark img,.brand img{width:28px;height:28px}
+.pc-invite .actions .btn{padding:0 18px}   /* the invitation's two large buttons stay side by side on a phone */

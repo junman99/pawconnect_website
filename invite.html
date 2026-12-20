@@ -16,7 +16,7 @@
 <style>
   :root { --gold: #e3bf8c; --base: #120a0d; --card: #1a1316; --coral: #e96553; --plum: #73244f; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { background: var(--base); color: #fff; font-family: 'Nunito', ui-rounded, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { background: var(--base); color: #fff; font-family: system-ui, -apple-system, "PingFang SC", sans-serif; -webkit-font-smoothing: antialiased; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; overflow-x: hidden; }
   .glow { position: fixed; inset: 0; pointer-events: none; z-index: 0;
     background: radial-gradient(60% 34% at 58% 6%, rgba(233,101,83,.62), transparent 70%),
@@ -60,8 +60,9 @@
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: no-preference) { .card { animation: rise .6s cubic-bezier(.2,.8,.2,1) both .05s; } @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.985); } } }
 </style>
-<link rel="stylesheet" href="/assets/pc/pc.css?v=5">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=2">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=7">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=3">
+<link rel="stylesheet" href="/assets/pc/kit.css?v=2">
 </head>
 <body class="pc-landing pc-invite">
 <div class="glow" aria-hidden="true"></div>

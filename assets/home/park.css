@@ -29,7 +29,7 @@ h1,p{margin:0}
 .park-story{position:relative;z-index:4;pointer-events:none}
 .story-step{min-height:clamp(560px,100svh,1000px);display:flex;align-items:center;padding:0 max(24px,calc((100vw - 1180px) / 2))}
 .story-step:last-child{min-height:clamp(560px,90svh,900px)}
-.story-card{pointer-events:auto;width:min(400px,100%);padding:26px 28px 24px;border-radius:22px;background:#fffffff5;box-shadow:0 1px 0 #29262d0d,0 18px 44px #5a2a1f24}
+.story-card{pointer-events:auto;width:min(400px,100%);padding:26px 28px 24px;border-radius:20px;background:#fffffff5;box-shadow:0 1px 0 #29262d0d,0 18px 44px #5a2a1f24}
 .story-card .kicker{margin:0 0 8px}
 .story-card h2{margin:0 0 10px;font-size:clamp(1.6rem,2.4vw,2.2rem);line-height:1.08}
 .story-card p:not(.kicker){margin:0 0 14px;color:var(--quiet)}
@@ -49,7 +49,7 @@ h1,p{margin:0}
 
 /* One callout follows the subject in focus. */
 .callout{position:absolute;left:0;top:0;z-index:4;max-width:min(300px,78vw);display:flex;gap:9px;align-items:flex-start;padding:10px 13px 11px 11px;
- background:var(--card);border-radius:16px;box-shadow:0 1px 0 #29262d0d,0 10px 30px #5a2a1f24;color:var(--ink);will-change:transform;transition:opacity .25s}
+ background:var(--card);border-radius:20px;box-shadow:0 1px 0 #29262d0d,0 10px 30px #5a2a1f24;color:var(--ink);will-change:transform;transition:opacity .25s}
 .callout::after{content:"";position:absolute;top:100%;left:var(--stem,50%);width:1.5px;height:14px;margin-left:-.75px;background:#be493a66}
 .callout.off{opacity:0;pointer-events:none}
 .callout i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--cta);box-shadow:0 0 0 4px var(--blush)}
@@ -74,12 +74,12 @@ h1,p{margin:0}
 .park-back:hover{background:#29262d}
 .park-back span:first-child{font-size:1.05rem}
 /* The whole card is the button: stretch it over the card (the link style above would otherwise shrink it to 0 px wide). */
-.callout .callout-hit{position:absolute;inset:0;z-index:1;justify-self:stretch;align-self:stretch;margin:0;padding:0;min-height:0;border:0;background:none;border-radius:16px;cursor:pointer;text-decoration:none}
+.callout .callout-hit{position:absolute;inset:0;z-index:1;justify-self:stretch;align-self:stretch;margin:0;padding:0;min-height:0;border:0;background:none;border-radius:20px;cursor:pointer;text-decoration:none}
 .callout .callout-hit:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
 @media(max-width:899px){
  .stage{height:clamp(560px,100svh,1400px)}   /* fills tablets held upright too */
  .story-step{align-items:flex-end;padding:0 12px calc(86px + env(safe-area-inset-bottom))}   /* above the phone's Get the app bar */
- .story-card{width:100%;padding:18px 18px 16px;border-radius:18px}
+ .story-card{width:100%;padding:18px 18px 16px;border-radius:20px}
  .story-card h2{font-size:1.45rem}
  .story-card p:not(.kicker){font-size:.95rem;margin-bottom:10px}
  .hero-copy{padding-top:22px}
@@ -93,14 +93,14 @@ h1,p{margin:0}
  .zone-pin::before,.ai-pin::before{content:"";position:absolute;inset:-10px -6px}
  .zone-pin::after,.ai-pin::after{height:6px}
  .ai-pin i{width:5px;height:5px}
- .callout{max-width:min(210px,60vw);gap:6px;padding:5px 9px 6px 8px;border-radius:11px}
+ .callout{max-width:min(210px,60vw);gap:6px;padding:5px 9px 6px 8px;border-radius:12px}
  .callout.is-ai{max-width:min(260px,72vw)}
  .callout i{width:5px;height:5px;margin-top:4px;box-shadow:0 0 0 3px var(--blush)}
  .callout strong{font-size:.74rem}
  .callout span,.callout.is-ai span{font-size:.69rem}
  .callout button{min-height:24px;font-size:.72rem;margin-top:2px}
  .callout #walk-go::before{content:"";position:absolute;inset:-8px -8px}
- .callout .callout-hit{border-radius:11px}
+ .callout .callout-hit{border-radius:12px}
 }
 /* Short phones (SE): a smaller tour card, so its link clears the Get the app bar sooner. */
 @media (max-width:899px) and (max-height:700px){
@@ -112,14 +112,14 @@ h1,p{margin:0}
 
 /* Desktop: the App Store opens on a computer, where nobody installs an iPhone app. A small QR beside the button gets it onto the phone. */
 .hero-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
-.hero-qr{display:none;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:#fffffff2;box-shadow:0 1px 0 #29262d0d,0 8px 22px #5a2a1f14;font:600 .86rem/1.25 var(--display, inherit);color:var(--ink, #29262d);max-width:15em;text-align:left}
+.hero-qr{display:none;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:20px;background:#fffffff2;box-shadow:0 1px 0 #29262d0d,0 8px 22px #5a2a1f14;font:600 .86rem/1.25 var(--display, inherit);color:var(--ink, #29262d);max-width:15em;text-align:left}
 .hero-qr img{width:56px;height:56px;border-radius:6px}
 @media (min-width:900px) and (pointer:fine){.hero-qr{display:inline-flex}}
 /* Things to try (Dec 2026): the walk button sits above the callout's tap area; animals answer a tap with a word that floats up. */
 .callout #walk-go{position:relative;z-index:2}
 .callout.is-walking i{animation:walk-pulse 1.6s ease-in-out infinite}
 @keyframes walk-pulse{50%{box-shadow:0 0 0 7px var(--blush)}}
-.pet-say{position:absolute;left:0;top:0;z-index:4;padding:5px 10px;border-radius:999px;background:#fffdfb;color:var(--ink);font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px #5a2a1f24;pointer-events:none;
+.pet-say{position:absolute;left:0;top:0;z-index:4;padding:5px 10px;border-radius:999px;background:#ffffff;color:var(--ink);font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px #5a2a1f24;pointer-events:none;
   transform:translate(-50%,-100%);animation:pet-say 1.5s ease-out forwards}
 @keyframes pet-say{0%{opacity:0;transform:translate(-50%,-60%) scale(.8)}15%{opacity:1;transform:translate(-50%,-100%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%)}}
 @media (prefers-reduced-motion:reduce){.pet-say{animation:none}.callout.is-walking i{animation:none}}
