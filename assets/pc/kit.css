@@ -98,6 +98,7 @@ main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.pag
   .pc-biz,.pc-lang{font-size:.9375rem}
   /* Reading pages: text no wider than a comfortable line. */
   .doc__body{max-width:680px}
+  .lp-h2,.kicker+h2.lp-h2,.eyebrow+h2.lp-h2{font-size:min(var(--kit-title),3.5rem)}   /* For business: "Run your page from your computer" stays on three lines */
   .bztown.no-gl .bz-copy{max-width:calc(640px + var(--gut))}
   .aiw-hero-copy{padding-left:0;padding-right:0}   /* centred headline: the grid gutter is not needed inside it */   /* the wider gutter must not squeeze the words */
   .gw-copy .deck,:root .aiw-hero-copy .lead,:root .aiw-hero-copy>p:not(.kicker):not(.actions){font-size:var(--kit-lead);line-height:1.45}

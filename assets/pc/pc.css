@@ -46,18 +46,21 @@ a{color:inherit;text-underline-offset:4px}
 .pc-footer .pc-foot-brand>p:not(.pc-foot-qr){margin:12px 0 0;color:var(--pc-quiet);font-size:.9375rem;line-height:1.5;max-width:30ch}
 .pc-foot-qr{display:none}
 .pc-foot-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px;align-content:start}
-.pc-foot-nav>div{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.pc-foot-nav>div{display:flex;flex-direction:column;align-items:flex-start;row-gap:4px;min-width:0}
 .pc-footer .pc-foot-h{margin:0 0 4px;font:700 .75rem/1.3 var(--pc-text);letter-spacing:.08em;text-transform:uppercase;color:var(--pc-quiet)}
 :lang(zh-Hans) .pc-footer .pc-foot-h{font-size:.8125rem;letter-spacing:.04em}
-.pc-foot-nav a{display:inline-flex;align-items:center;min-height:40px;color:var(--pc-ink);text-decoration:none;font-weight:500;font-size:.9375rem;line-height:1.3}
+.pc-foot-nav a{display:inline-flex;align-items:center;min-height:40px;padding:4px 0;box-sizing:border-box;color:var(--pc-ink);text-decoration:none;font-weight:500;font-size:.9375rem;line-height:1.3}
 .pc-footer .pc-fine{grid-column:1/-1;max-width:none;margin:0;border-top:1px solid var(--pc-line);padding-top:16px;font-size:.8rem;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--pc-quiet)}
 .pc-footer .pc-fine a{color:var(--pc-quiet)}
 @media (hover:hover) and (pointer:fine){.pc-foot-nav a:hover{color:var(--pc-coral)}}
+@media(max-width:360px){.pc-foot-nav a{font-size:.875rem}}   /* iPhone SE: each link on one line */
 @media(min-width:700px){.pc-foot-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:1024px){
   .pc-footer .pc-wrap{grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:48px 64px}
-  .pc-foot-nav a{min-height:34px}
+  .pc-foot-nav a{min-height:32px}
+  .pc-foot-nav>div{row-gap:2px}
   .pc-foot-qr{display:flex;align-items:center;gap:14px;margin:28px 0 0}
+  body:has(.fp-get,.download-band) .pc-foot-qr{display:none}   /* the page's own closing band already shows the QR */
   .pc-foot-qr img{width:84px;height:84px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--pc-line)}
   .pc-foot-qr span{font-size:.8125rem;line-height:1.4;color:var(--pc-quiet);max-width:16ch}
   .pc-footer .pc-fine{margin-top:16px}
