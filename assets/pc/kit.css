@@ -131,3 +131,28 @@ main p a:not([class]):hover,.doc__body li:not([class])>a:not([class]):hover,.pag
   .app-group .guide-list a:hover strong{color:var(--kit-coral)}
 }
 @media (prefers-reduced-motion:reduce){.pc-nav a::after,.care-card{transition:none}}
+
+/* ---------- 8. Feature pages on a computer (PawAI, Pet ID, Explore, Community) ---------- */
+@media (min-width:1024px){
+  .aiw-card{width:440px;padding:28px 30px 26px}
+  .aiw-card h3{font-size:1.75rem}
+  .aiw-card p{font-size:1.0625rem;line-height:1.55}
+  /* Without 3D (old graphics, some browsers): the three story cards sit side by side on the grid instead of in a thin left column. */
+  .aiw.no-gl .aiw-flow{display:flex;flex-wrap:wrap;align-items:stretch;column-gap:24px}
+  .aiw.no-gl .aiw-flow>*{flex:0 0 100%;min-width:0}
+  .aiw.no-gl .aiw-flow>.aiw-step:not(.aiw-try){flex:1 1 0;padding:0 0 24px;align-items:stretch}
+  .aiw.no-gl .aiw-flow>.aiw-hero+.aiw-step{margin-left:var(--gut)}
+  .aiw.no-gl .aiw-flow>.aiw-step:has(+.aiw-try){margin-right:var(--gut)}
+  .aiw.no-gl .aiw-step:not(.aiw-try) .aiw-card{width:100%;box-shadow:0 1px 0 #3b2a2510,0 0 0 1px var(--kit-line)}
+  .aiw.no-gl .aiw-hero{padding-block:clamp(48px,6vw,88px) 40px}
+  .aiw.no-gl .aiw-try{padding:48px var(--gut) 24px}
+  .aiw.no-gl .aiw-try-panel{width:min(720px,100%);box-shadow:0 0 0 1px var(--kit-line)}
+  /* "Free on iPhone" at the end: a closing band with the App Store QR, like the homepage's. */
+  .fp-get{padding-top:clamp(96px,9vw,140px);text-align:left}
+  .fp-get .pc-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title qr" "badge qr" "next qr";column-gap:48px;align-items:center;
+    padding:clamp(48px,5vw,72px) clamp(48px,5vw,80px);border-radius:28px;background:#2b211e;color:#fff8f4}
+  .fp-get .pc-wrap::after{content:"";grid-area:qr;width:148px;height:148px;border-radius:20px;background:#fff url(/assets/home/appstore-qr.svg?v=growth1) center/120px no-repeat}
+  .fp-get h2{grid-area:title;margin:0 0 20px;color:#fff8f4;font-size:clamp(2.5rem,1.2rem + 2.4vw,3.5rem)}
+  .fp-get .badge{grid-area:badge;justify-self:start}
+  .fp-get .fp-next{grid-area:next;margin:24px 0 0;padding:12px 0 0;color:#ffb4a6}
+}
