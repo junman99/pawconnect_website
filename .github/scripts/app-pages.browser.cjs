@@ -215,6 +215,21 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       await page.evaluate(() => answered()); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.at(-1).latitude, HERE.latitude); assert.equal(sent.length, message ? 2 : 1);
     });
   });
+  both('FL-1 the look: amber when the location is missing, a coral box, room under the answer, single lines', async (zh, at) => {
+    for (const dark of [false, true]) await open('finder-look', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), { zh, dark }, async page => {
+      const look = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector('#foundStatus')); return [s.backgroundColor, s.color]; });
+      await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').textContent);
+      assert.deepEqual(await look(), dark ? ['rgb(61, 48, 20)', 'rgb(255, 211, 122)'] : ['rgb(255, 243, 214)', 'rgb(138, 90, 0)']);
+      const seen = await page.evaluate(() => {
+        const box = q => document.querySelector(q).getBoundingClientRect(), rows = [...document.querySelectorAll('.row')];
+        const base = e => { const mark = document.createElement('span'); mark.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(mark); const y = mark.getBoundingClientRect().bottom; mark.remove(); return y; };
+        return { accent: getComputedStyle(document.querySelector('#shareLocation')).accentColor, room: box('#message').top - box('#foundStatus').bottom, tops: rows.map(r => getComputedStyle(r).borderTopWidth), bottoms: rows.map(r => getComputedStyle(r).borderBottomWidth), off: rows.map(r => Math.abs(base(r.children[0]) - base(r.children[1]))) };
+      });
+      assert.equal(seen.accent, dark ? 'rgb(255, 127, 110)' : 'rgb(190, 73, 58)'); assert.ok(seen.room >= 46, 'room ' + seen.room);
+      assert.deepEqual(seen.tops, ['0px', '0px']); assert.deepEqual(seen.bottoms, ['1px', '1px']); assert.ok(Math.max(...seen.off) < 0.6, 'baseline ' + seen.off);
+      await page.fill('#foundMessage', 'Safe, at the pond'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').classList.contains('ok'));
+    });
+  });
   both('FL-1 the owner does not allow it: no box, and no location is sent', async (zh, at) => {
     const w = words(zh);
     await finder(zh, at, { location: 10, owner: { allowFinderLocation: false } }, async ({ page, sent, button, reads }) => {
