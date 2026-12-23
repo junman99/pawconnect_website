@@ -13,6 +13,10 @@
 .doc,.pc-footer{overflow-wrap:anywhere}
 /* "Try again" keeps clear of the words above it. */
 .pc-recovery #retryButton{margin-top:18px}
+.pc-recovery .status.warn{background:var(--kit-amber-bg);color:var(--kit-amber)}   /* green: finished. Amber: sent, one thing left to do. Red: nothing was sent. */
+.pc-recovery .check input{accent-color:var(--kit-coral)}   /* the button's own colour */
+.pc-recovery #foundPanel{margin-bottom:32px}   /* so the answer and "Message from the owner" don't read as one block */
+.pc-recovery .row{border-top:0;align-items:baseline}   /* one line between rows, label and value on one baseline */
 /* A button that ends a block keeps clear of the line under it. */
 .doc__body .card p:last-child:has(> .cta){margin-bottom:24px}
 @media (prefers-color-scheme:dark){
@@ -48,7 +52,7 @@
 
   /* Reading */
   .doc__body p,.doc__body li{color:var(--kit-body)}
-  .plain{background:var(--dk-card)}   /* amber is kept for the health alert on the finder's page */
+  .plain{background:var(--dk-card)}   /* amber is kept for the finder's page */
   .plain .plain__t{color:var(--kit-ink)}
 
   /* The finder's page. Lost stays the same emergency red with white words; Call is the brightest thing under it. */
@@ -58,6 +62,7 @@
   .pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){background:var(--dk-btn);color:var(--dk-on-btn)}
   .pc-recovery input[type=text],.pc-recovery input[type=tel],.pc-recovery textarea{background:var(--dk-card);box-shadow:0 0 0 1px #ffffff24}
   .pc-recovery ::placeholder{color:var(--quiet);opacity:1}
+  .pc-recovery .check input{accent-color:var(--dk-btn)}
   .pc-recovery .status.ok{background:#1f3a2b;color:#8ee0a9}
   .pc-recovery .status.err{background:#43211f;color:#ffb4a6}
 }

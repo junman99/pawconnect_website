@@ -145,7 +145,7 @@
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
 <link rel="stylesheet" href="/assets/pc/landing.css?v=4">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
-<link rel="stylesheet" href="/assets/pc/app-pages.css?v=2">
+<link rel="stylesheet" href="/assets/pc/app-pages.css?v=3">
 </head>
 <body class="pc-landing pc-recovery">
   <main class="shell">
@@ -224,7 +224,8 @@
         sendFailed: "Couldn't send. Please call the owner instead.",
         sendFailedNoPhone: "Couldn't send. Check your connection and try again.", sendBusyNoPhone: "Couldn't send right now. Try again in a few minutes.",
         alerted: name => "The owner has been alerted. Please keep " + name + " safe and wait for their call.",
-        alertedNoLocation: "The owner has been alerted, but we couldn't get your location. Please tell them where you are.",
+        alertedNoLocation: "The owner has been alerted, but we couldn't get your location. Write where you are and send it again.",
+        noLocation: "We couldn't get your location. Write where you are.", sendAgain: "Send again",
         finderAdvice: " If you found a pet, please take it to a nearby vet or shelter and ask them to scan its microchip.",
         problems: {
           missing: ["This link is incomplete", "The address is missing part of the tag's code. Try scanning the QR code again.", false, true],
@@ -246,7 +247,8 @@
         sendFailed: "发送失败。请直接联系主人。",
         sendFailedNoPhone: "发送失败。请检查网络后重试。", sendBusyNoPhone: "暂时无法发送，请过几分钟再试。",
         alerted: name => "已通知主人。请照看好" + name + "，等待主人来电。",
-        alertedNoLocation: "已通知主人，但我们无法获取你的位置。请告诉主人你在哪里。",
+        alertedNoLocation: "已通知主人，但我们无法获取你的位置。请写下你在哪里，然后再发送一次。",
+        noLocation: "我们无法获取你的位置。请写下你在哪里。", sendAgain: "再次发送",
         finderAdvice: "如果你捡到了宠物，请把它带到附近的兽医诊所或收容所，请他们扫描它的微芯片。",
         problems: {
           missing: ["链接不完整", "地址缺少标签代码的一部分。请再扫描一次二维码。", false, true],
@@ -296,14 +298,33 @@
       el.scrollIntoView({ block: "nearest" });   // the button is often at the bottom edge, and the answer comes under it
     }
 
+    // Only a position good to 200 metres is any use to an owner on foot. A phone often answers roughly first and exactly a few seconds later, so after a rough answer we wait 8 more seconds for a good one.
+    const GOOD_METRES = 200, WAIT_AFTER_ROUGH = 8000, LONGEST_WAIT = 20000;   // the longest wait counts from the tap, so a question nobody answers can't hold the message back
     function getPosition() {
       return new Promise(resolve => {
         if (!navigator.geolocation) return resolve(null);
-        navigator.geolocation.getCurrentPosition(
-          p => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
-          () => resolve(null),
-          { enableHighAccuracy: true, timeout: 12000 }
+        const box = $("shareLocation"), unticked = () => finish(null);   // unticking the box ends the wait
+        let watch = null, timer = null, done = false;
+        const finish = position => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          clearTimeout(longest);
+          box.removeEventListener("change", unticked);
+          if (watch !== null) navigator.geolocation.clearWatch(watch);
+          resolve(position);
+        };
+        const longest = setTimeout(() => finish(null), LONGEST_WAIT);
+        box.addEventListener("change", unticked);
+        watch = navigator.geolocation.watchPosition(
+          p => {
+            if (p.coords.accuracy <= GOOD_METRES) finish({ latitude: p.coords.latitude, longitude: p.coords.longitude });
+            else if (!timer) timer = setTimeout(() => finish(null), WAIT_AFTER_ROUGH);
+          },
+          () => { if (!timer) finish(null); },   // after a rough answer, the timer decides
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
         );
+        if (done) navigator.geolocation.clearWatch(watch);   // answered before the watch had its number
       });
     }
 
@@ -317,19 +338,35 @@
       });
       if (payload.allowFinderLocation) show($("locationRow"));
 
+      const readForm = () => ({
+        message: clean($("foundMessage").value),
+        finderPhone: clean($("foundPhone").value),
+        finderName: clean($("foundName").value),
+        wantsLocation: Boolean(payload.allowFinderLocation && $("shareLocation").checked)
+      });
+      let sentWithoutLocation = null;   // the words that already went to the owner without the location the finder wanted to share
+
       $("foundPanel").addEventListener("submit", async event => {
         event.preventDefault();
         const send = $("sendFound");
-        const message = clean($("foundMessage").value);
-        const finderPhone = clean($("foundPhone").value);
-        const wantsLocation = payload.allowFinderLocation && $("shareLocation").checked;
-        if (!message && !finderPhone && !wantsLocation) {
-          setStatus("err", S.needSomething);
-          return;
-        }
+        const askAgain = (kind, text) => {
+          send.disabled = false;
+          send.textContent = sentWithoutLocation === null ? S.sendToOwner : S.sendAgain;
+          setStatus(kind, text);
+        };
+        let form = readForm();
+        if (!form.message && !form.finderPhone && !form.wantsLocation) return askAgain("err", S.needSomething);
         send.disabled = true;
-        send.textContent = wantsLocation ? S.gettingLocation : S.sending;
-        const position = wantsLocation ? await getPosition() : null;
+        $("foundStatus").textContent = "";
+        $("foundStatus").style.display = "none";   // the last answer is about the last try
+        let position = null;
+        if (form.wantsLocation) {
+          send.textContent = S.gettingLocation;
+          position = await getPosition();
+          form = readForm();   // finding it takes a while: send what the form says now
+          if (!form.wantsLocation) position = null;
+          if (!form.message && !form.finderPhone && !position) return askAgain("err", form.wantsLocation ? S.noLocation : S.needSomething);
+        }
         send.textContent = S.sending;
         let busy = false;
         try {
@@ -337,25 +374,27 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              token, message, finderPhone,
-              finderName: clean($("foundName").value),
+              token, message: form.message, finderPhone: form.finderPhone,
+              finderName: form.finderName,
               latitude: position ? position.latitude : null,
               longitude: position ? position.longitude : null
             })
           });
           busy = response.status === 429;
           if (!response.ok) throw new Error("status " + response.status);
-          setStatus("ok", S.alerted(name));
-          send.textContent = S.sent;
-          if (wantsLocation && !position) {
-            setStatus("ok", S.alertedNoLocation);
+          // Someone who was asked to write where they are, and did, is finished, even if the location is still missing.
+          const wroteWhere = sentWithoutLocation !== null && form.message && form.message !== sentWithoutLocation;
+          if (form.wantsLocation && !position && !wroteWhere) {
+            sentWithoutLocation = form.message;
+            askAgain("warn", S.alertedNoLocation);   // amber: the owner was reached, and one thing is left to do
+          } else {
+            setStatus("ok", S.alerted(name));
+            send.textContent = S.sent;
           }
         } catch (error) {
-          send.disabled = false;
-          send.textContent = S.sendToOwner;
           // Only ask for a call when this page shows a number to call.
           const canCall = clean(payload.primaryPhone) || clean(payload.backupPhone);
-          setStatus("err", canCall ? S.sendFailed : busy ? S.sendBusyNoPhone : S.sendFailedNoPhone);   // never the browser's or the server's own words: they are in English, or say "Failed to fetch"
+          askAgain("err", canCall ? S.sendFailed : busy ? S.sendBusyNoPhone : S.sendFailedNoPhone);   // never the browser's or the server's own words: they are in English, or say "Failed to fetch"
         }
       });
     }
