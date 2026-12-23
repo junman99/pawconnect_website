@@ -119,7 +119,7 @@ function build(k) {
   function invalidate() { if (!frame) frame = requestAnimationFrame(tick); }
   function tick(now) {
     frame = 0;
-    const dt = Math.min((now - last) / 1000, .05); last = now;
+    const dt = Math.min(Math.max(now - last, 0) / 1000, .05); last = now;   // the first frame can be stamped before the page set "last"
     const still = reduced.matches;
     if (!still) time += dt;
     let busy = !still;

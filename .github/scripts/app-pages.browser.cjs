@@ -330,4 +330,32 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const sam = await open('preview-person', at + '/share.html?k=profile&id=aB3dE5gH7jK9mN1pQ3rS5tU7vW9x&filled=Sam%20on%20PawConnect', undefined, { zh }, settled);   // no photo of their own
     assert.equal(sam.h1, 'Sam on PawConnect'); assert.equal(sam.calls.length, 0); assert.ok(inApp(sam));
   });
+  test('For business: "Make cover" and the change bar fit a phone', async () => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true }), page = await context.newPage();
+    try {
+      await page.goto(base + '/404.html');
+      for (const [width, words] of [[320, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['设为封面', '移除', '你有未保存的修改', '放弃', '保存']]]) {
+        await page.setViewportSize({ width, height: 667 });
+        await page.setContent(`<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${base}/business/business.css"><div class="app" style="display:block"><div class="photos"><div class="photo"><div class="tools"><button>${words[0]}</button><button>${words[1]}</button></div></div><div class="photo"></div></div></div>
+          <div class="savebar on"><span>${words[2]}</span><button class="link">${words[3]}</button><button class="btn">${words[4]}</button></div>`, { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const bad = await page.evaluate(() => { const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; };
+          const bar = document.querySelector('.savebar').getBoundingClientRect(), photo = document.querySelector('.photo').getBoundingClientRect();
+          return [...document.querySelectorAll('.tools button, .savebar > *')].filter(e => lines(e) > (e.tagName === 'SPAN' && innerWidth < 375 ? 2 : 1) ||   // the words may take two lines on the smallest phone
+             e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map(e => e.textContent + ' breaks')
+            .concat(bar.left < 0 || bar.right > innerWidth ? ['bar off screen'] : [], [...document.querySelectorAll('.tools button')].some(e => e.getBoundingClientRect().left < photo.left) ? ['photo buttons cut off'] : []); });
+        if (shots) await page.screenshot({ path: path.join(shots, `business-bar-${width}-${words[4]}.png`) });
+        assert.deepEqual(bad, [], String(width));
+      }
+    } finally { await context.close(); }
+  });
+  test('The guides\' 3D town keeps moving when its first frames are stamped before the page set its clock', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 } }), page = await context.newPage(), errors = [];
+    try {
+      page.on('pageerror', e => errors.push(e.message)); await page.route(u => u.origin !== base, route => route.abort());
+      await page.addInitScript(() => { const real = requestAnimationFrame.bind(window); window.frames3d = 0; window.requestAnimationFrame = run => real(t => run(window.frames3d++ < 40 ? t - 5000 + window.frames3d : t)); });
+      await page.goto(base + '/guides/'); await page.waitForFunction(() => window.frames3d > 60, null, { timeout: 60000 });
+      await page.waitForTimeout(1500); assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
 });
