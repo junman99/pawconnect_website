@@ -154,7 +154,7 @@
     .card.is-moment .faces, .card.is-moment .chip, .card.is-moment .features, .card.is-moment .storebadge { display: none; }
     .byline { margin: 0 0 12px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
     /* The buttons stay on the first screen of a phone: the photo is at most about half its height (a tall photo is cropped, not shrunk sideways). */
-    .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); width: 100%; }
+    .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); max-height: min(46svh, 420px); width: 100%; }
     .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(23, 18, 17, 0.5); display: grid; place-items: center; color: #fff; }
     .card.is-moment h1 { font-size: clamp(28px, 7.4vw, 34px); line-height: 1.1; }
@@ -434,6 +434,7 @@
         var tag = function (name) { return document.querySelector('meta[property="og:' + name + '"]').getAttribute("content"); };
         var said = $("headline").textContent, photo = tag("image"), reveal = hold();
         $("headline").textContent = tag("title");
+        $("chip").classList.add("hidden");   // the heading already says "on PawConnect"
         document.title = tag("title") + " | PawConnect";
         if (!/^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//.test(photo)) { reveal("shown"); return; }
         var img = $("momentPhoto");

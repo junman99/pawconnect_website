@@ -328,7 +328,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const today = await open('preview-none', address, undefined, { zh }); assert.equal(today.h1, words[kind]); assert.equal(today.calls.length, 0);
     }
     const sam = await open('preview-person', at + '/share.html?k=profile&id=aB3dE5gH7jK9mN1pQ3rS5tU7vW9x&filled=Sam%20on%20PawConnect', undefined, { zh }, settled);   // no photo of their own
-    assert.equal(sam.h1, 'Sam on PawConnect'); assert.equal(sam.calls.length, 0); assert.ok(inApp(sam));
+    assert.equal(sam.h1, 'Sam on PawConnect'); assert.ok(!/ON PAWCONNECT|在 PAWCONNECT/.test(sam.text), 'not said twice'); assert.equal(sam.calls.length, 0); assert.ok(inApp(sam));
   });
   test('For business: "Make cover" and the change bar fit a phone', async () => {
     const context = await browser.newContext({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true }), page = await context.newPage();
