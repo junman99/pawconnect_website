@@ -1,9 +1,10 @@
-// The website's server piece (W-04). Cloudflare serves the site's files by itself; this runs only for addresses ending in .html (wrangler.json,
-// run_worker_first) and does two things:
+// The website's server piece (W-04). Cloudflare serves the site's files by itself; this runs only for addresses ending in .html or .mp4
+// (wrangler.json, run_worker_first) and does three things:
 //  1. Serves privacy.html, share.html and the rest at the address they have always had. Cloudflare would redirect them to /privacy, /share.
 //  2. Writes the shared post, pet, person, place or lost pet into the page's preview tags, because Messages and WhatsApp read a page without running
 //     its scripts. Our server says what a signed-out person may see: a title and a picture, nothing else. It never counts as opening a tag (NT-02).
 // The server answers only with the shared key: the Worker secret LINK_PREVIEW_KEY (wrangler secret put), never in this repository.
+//  3. Answers when a browser asks for part of a recording. Cloudflare sends the whole file, and Safari doesn't play a video without part answers.
 // Whatever goes wrong with a preview, the page goes out exactly as it is in the repository.
 const PAGES = { '/share.html': '', '/zh/share.html': 'zh', '/recovery.html': '', '/zh/recovery.html': 'zh' };
 const SHARED = ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place'];   // join, group, club, walk and badge links are never asked about
@@ -32,9 +33,33 @@ async function preview({ API, LINK_PREVIEW_KEY }, asked) {
   } catch { return null; }
 }
 
+/** Which bytes a Range header means in a file of this size: [first, last], 'none' when the file has no such bytes, or null to send the whole file. */
+export function part(range, size) {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range || '') || [];
+  if (from === undefined || (!from && !to) || (from && to && Number(from) > Number(to))) return null;
+  const first = from ? Number(from) : Math.max(size - Number(to), 0), last = from && to ? Math.min(Number(to), size - 1) : size - 1;
+  return first >= size || (!from && Number(to) === 0) ? 'none' : [first, last];
+}
+
+async function recording(request, env) {
+  const whole = await env.ASSETS.fetch(request);
+  if (whole.status !== 200) return whole;   // not there, not changed, or Cloudflare cut the part itself
+  const headers = new Headers(whole.headers), range = request.headers.get('Range'), known = request.headers.get('If-Range');
+  headers.set('Accept-Ranges', 'bytes');
+  // "If-Range" holds the version the browser has: another version now means the whole new file.
+  if (request.method !== 'GET' || !range || (known && known !== headers.get('ETag'))) return new Response(whole.body, { headers });
+  const bytes = await whole.arrayBuffer(), wanted = part(range, bytes.byteLength);
+  if (!wanted) return new Response(bytes, { headers });
+  headers.delete('Content-Length');
+  if (wanted === 'none') { headers.set('Content-Range', `bytes */${bytes.byteLength}`); return new Response(null, { status: 416, headers }); }
+  headers.set('Content-Range', `bytes ${wanted[0]}-${wanted[1]}/${bytes.byteLength}`);
+  return new Response(bytes.slice(wanted[0], wanted[1] + 1), { status: 206, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), file = new URL(url);
+    if (url.pathname.endsWith('.mp4')) return recording(request, env);
     file.pathname = url.pathname.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
     const asked = request.method === 'GET' || request.method === 'HEAD' ? question(url) : null;
     if (!asked) return env.ASSETS.fetch(new Request(file, request));

@@ -2,7 +2,7 @@
 // HTML writer, so it is checked by hand in local.check.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { question } from './worker.mjs';
+import worker, { part, question } from './worker.mjs';
 
 const at = path => new URL('https://pawconnectsocial.com' + path);
 const TOKEN = 'tok_1234567890abcdef';
@@ -50,4 +50,10 @@ test('the question carries the key in a header, only k, id and l in the address,
   assert.equal(address, 'https://api.example/linkPreview?k=pet&id=abcdef12&l=zh');
   assert.equal(init.headers['x-preview-key'], 'made-up');
   assert.deepEqual(init.cf, { cacheEverything: true, cacheTtlByStatus: { '200': 300, '404': 60, '400-403': -1, '405-599': -1 } });
+});
+
+test('part of a recording: the same answers as the website gives today', () => {
+  for (const [range, want] of Object.entries({ 'bytes=0-1': [0, 1], 'bytes=100-': [100, 999], 'bytes=-5': [995, 999], 'bytes=-5000': [0, 999], 'bytes=990-5000': [990, 999], 'bytes=999-999': [999, 999],
+    'bytes=1000-': 'none', 'bytes=-0': 'none', 'bytes=0-1,5-6': null, 'bytes=5-2': null, 'bytes=-': null, 'items=0-1': null, junk: null, '': null }))
+    assert.deepEqual(part(range, 1000), want, range);
 });
