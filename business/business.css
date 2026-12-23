@@ -219,8 +219,9 @@ dialog.drawer::backdrop { background: rgba(23, 18, 17, .45); backdrop-filter: bl
 .savebar .btn { background: var(--coral); color: #231716; height: 44px; }
 .savebar .link { color: var(--bg); opacity: .75; }
 .toast { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -160%); background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 12px 18px; border-radius: 999px;
-  font-weight: 800; z-index: 60; transition: transform .35s var(--ease); display: flex; gap: 10px; align-items: center; }
-.toast.on { transform: translate(-50%, 0); }
+  font-weight: 800; z-index: 60; opacity: 0; pointer-events: none; transition: transform .35s var(--ease), opacity .35s; display: flex; gap: 10px; align-items: center; }
+/* Not visibility: a screen reader must already know the bar when its words arrive. */
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
 .toast.bad { color: var(--bad); }
 .skeleton { background: linear-gradient(90deg, var(--soft) 0, color-mix(in srgb, var(--soft) 40%, var(--card)) 50%, var(--soft) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--r-card); }
 @keyframes shimmer { to { background-position: -200% 0; } }

@@ -35,11 +35,12 @@ h1,p{margin:0}
 .story-card p:not(.kicker){margin:0 0 14px;color:var(--quiet)}
 .world{position:absolute;inset:0;overflow:hidden;background:#a3ab80 url("/assets/home/park-still-wide.webp") 50% 100%/cover no-repeat}
 /* A still picture of the park shows until the live scene is ready (and stays if 3D is unavailable); the live canvas then fades in over it. */
-@media(orientation:portrait){.world{background-image:url("/assets/home/park-still-tall.webp")}}
+/* Upright screens: a script beside the park (index.html) puts the still exactly where the live scene will rest, so nothing jumps. */
+@media(orientation:portrait){.world{background-color:#c0b989;background-image:url("/assets/home/park-still-tall.webp?v=2")}}
 /* In season (set in the page head by the same dates park.js uses) the still shows the snowy or New Year park. */
 :root[data-season=xmas] .world{background-color:#e6e9ec;background-image:url("/assets/home/park-still-xmas-wide.webp")}
 :root[data-season=cny] .world{background-image:url("/assets/home/park-still-cny-wide.webp")}
-@media(orientation:portrait){:root[data-season=xmas] .world{background-image:url("/assets/home/park-still-xmas-tall.webp")}:root[data-season=cny] .world{background-image:url("/assets/home/park-still-cny-tall.webp")}}
+@media(orientation:portrait){:root[data-season=xmas] .world{background-color:#dbdde0;background-image:url("/assets/home/park-still-xmas-tall.webp?v=2")}:root[data-season=cny] .world{background-image:url("/assets/home/park-still-cny-tall.webp?v=2")}}
 .world:not(.is-live) :is(.zone-pin,.ai-pin,.callout){visibility:hidden}
 /* The park runs under the headline: a soft fade at the top keeps the words clear. */
 .stage::before{content:"";position:absolute;inset:0 0 auto;height:var(--fade,46%);z-index:2;pointer-events:none;background:linear-gradient(180deg,var(--paper) 0,#fff8f4f2 38%,#fff8f4a6 66%,#fff8f400);transition:opacity .45s}

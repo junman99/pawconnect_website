@@ -31,7 +31,7 @@
 <link rel="preload" href="/assets/fonts/bricolage-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10"><script defer src="/assets/pc/menu.js?v=1"></script>
 <script>(function(){var q=new URLSearchParams(location.search),d=new Date(),x=q.get("xmas"),c=q.get("cny"),L={2027:[1,6],2028:[0,26],2029:[1,13],2030:[1,3]}[d.getFullYear()],s=L?(d-new Date(d.getFullYear(),L[0],L[1]))/864e5:99;if(x!==null?x!=="0":d.getMonth()===11)document.documentElement.setAttribute("data-season","xmas");else if(c!==null?c!=="0":s>=-7&&s<15)document.documentElement.setAttribute("data-season","cny")})()</script>
-<link rel="stylesheet" href="/assets/home/park.css?v=12">
+<link rel="stylesheet" href="/assets/home/park.css?v=13">
 <link rel="stylesheet" href="/assets/home/home.css?v=10">
 <meta name="google-site-verification" content="inCIlJ-CPmcWUki6TLlDsuaQ61jBoe5vlrvI3JrjreA">
 <meta name="google-site-verification" content="nBjd2vV7OWv79klLNZViZw7kRwLWHFD9TWBwQXdghR0">
@@ -57,6 +57,16 @@
  </div>
  <button class="park-back" id="park-back" type="button" hidden><span aria-hidden="true">←</span> <span data-copy="back">Back to the park</span></button>
 </section>
+<script>
+// Upright screens: lay the still park exactly where the live one will rest, so nothing jumps when it fades in. Same sums as layout() and draw()
+// in park.js: 13.07 x 14.257 is the park's outline as that camera sees it; the picture shows 23.2 across and 17 above, 12.1 below the middle.
+(function(){var world=document.getElementById("world"),hero=document.querySelector(".hero"),copy=document.querySelector(".hero-copy .shell");
+function place(){var w=world.clientWidth,h=world.clientHeight,s=world.style;if(w/h>=.95){s.backgroundSize=s.backgroundPosition="";return}
+var wide=w>=900,y=hero.getBoundingClientRect().top,top=Math.max(0,copy.getBoundingClientRect().bottom-y-(wide?40:20)),bottom=Math.min(h,innerHeight-Math.max(0,y+scrollY))-(wide?6:4),
+unit=Math.max(13.07/(w-(wide?16:-8)),14.257/(bottom-top));
+s.backgroundSize=23.2/unit+"px "+29.1/unit+"px";s.backgroundPosition=(w/2-11.6/unit)+"px "+((top+bottom)/2-17/unit)+"px"}
+place();addEventListener("resize",place);if(document.fonts)document.fonts.ready.then(place)})()
+</script>
 <div class="park-story" id="park-story">
  <article class="story-step" data-zone="trail"><div class="story-card"><p class="kicker">Walks</p><h2>Morning walk</h2><p>Start a walk and PawConnect draws the route as you go, with the distance, time and pace.</p><a class="see-more" href="#day">See a day with Biscuit <span aria-hidden="true">↓</span></a></div></article>
  <article class="story-step" data-zone="pawai"><div class="story-card"><p class="kicker">PawAI</p><h2>Ask about their records</h2><p>Mochi’s vet report, weigh-ins and reminder are saved together, so PawAI can answer with all of them.</p><a class="see-more" href="#pawai">See PawAI’s reply <span aria-hidden="true">↓</span></a></div></article>

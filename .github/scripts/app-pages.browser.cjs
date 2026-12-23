@@ -10,14 +10,14 @@ const { chromium } = require('playwright');
 
 const site = path.resolve(process.env.SITE || path.join(__dirname, '../..'));
 const shots = process.env.SHOTS;
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg' };
 const server = http.createServer((q, r) => {
   let file = path.join(site, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (file.endsWith('/')) file += 'index.html';
   fs.readFile(file, (e, data) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(data); });
 });
 let browser, base;
-test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch(); });
+test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); });
 test.after(async () => { await browser.close(); server.close(); });
 
 const json = (body, status = 200) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -265,5 +265,34 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
         await page.focus('.photos .tools button'); assert.equal(await seen('.photos'), '1', 'keyboard');
       } finally { await context.close(); }
     }
+  });
+  test('Home on an upright screen: the still park lies exactly where the live one rests', async () => {
+    const context = await browser.newContext({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      for (const address of ['/?debug=1', '/zh/?debug=1']) {
+        await page.goto(base + address); await page.waitForFunction(() => window.__parkDebug, null, { timeout: 60000 });
+        for (const [width, height] of [[375, 667], [393, 659], [430, 839], [320, 568], [768, 1024]]) {
+          await page.setViewportSize({ width, height }); await page.waitForTimeout(600);
+          const off = await page.evaluate(() => {
+            const world = document.getElementById('world'), { left, right, top } = window.__parkDebug.camera, unit = (right - left) / world.clientWidth, style = getComputedStyle(world);
+            const [w, h] = style.backgroundSize.split(' ').map(parseFloat), [x, y] = style.backgroundPosition.split(' ').map(parseFloat), middle = .4623;   // the park's middle, in the camera's units
+            return [w - 23.2 / unit, h - 29.1 / unit, x - (-11.6 - left) / unit, y - (top - middle - 17) / unit].map(Math.round);
+          });
+          assert.ok(off.every(v => Math.abs(v) <= 2), `${address} ${width} x ${height}: ${off}`);
+        }
+      }
+    } finally { await context.close(); }
+  });
+  test('For business: the message bar shows only while it has something to say', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 667 } }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      await page.goto(base + '/business/');
+      const seen = () => page.evaluate(() => getComputedStyle(document.getElementById('toast')).opacity);
+      assert.equal(await seen(), '0');
+      await page.evaluate(() => { const bar = document.getElementById('toast'); bar.textContent = 'Saved.'; bar.classList.add('on'); });
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('toast')).opacity === '1', null, { timeout: 5000 });
+    } finally { await context.close(); }
   });
 });
