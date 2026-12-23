@@ -303,14 +303,17 @@
     function getPosition() {
       return new Promise(resolve => {
         if (!navigator.geolocation) return resolve(null);
+        const box = $("shareLocation"), unticked = () => finish(null);   // unticking the box ends the wait, also when the browser's question is never answered
         let watch = null, timer = null, done = false;
         const finish = position => {
           if (done) return;
           done = true;
           clearTimeout(timer);
+          box.removeEventListener("change", unticked);
           if (watch !== null) navigator.geolocation.clearWatch(watch);
           resolve(position);
         };
+        box.addEventListener("change", unticked);
         watch = navigator.geolocation.watchPosition(
           p => {
             if (p.coords.accuracy <= GOOD_METRES) finish({ latitude: p.coords.latitude, longitude: p.coords.longitude });
@@ -352,6 +355,8 @@
         let form = readForm();
         if (!form.message && !form.finderPhone && !form.wantsLocation) return askAgain("err", S.needSomething);
         send.disabled = true;
+        $("foundStatus").textContent = "";
+        $("foundStatus").style.display = "none";   // the last answer is about the last try
         let position = null;
         if (form.wantsLocation) {
           send.textContent = S.gettingLocation;

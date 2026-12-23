@@ -195,6 +195,16 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       else { await reads(w.need, w.first, true); assert.equal(sent.length, 0); }
     });
   });
+  both('FL-1 the browser\'s question is never answered: unticking the box sends the message', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: null }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      await page.evaluate(() => { navigator.geolocation.watchPosition = () => 1; });
+      await button.click(); await page.waitForTimeout(300);
+      assert.equal(await button.innerText(), w.getting); assert.equal(await page.isVisible('#foundStatus'), false, 'the last answer is gone'); assert.equal(sent.length, 1);
+      await page.uncheck('#shareLocation'); await reads(w.sent, w.done, false); assert.equal(sent.length, 2); assert.equal(sent[1].latitude, null);
+    });
+  });
   both('FL-1 the owner does not allow it: no box, and no location is sent', async (zh, at) => {
     const w = words(zh);
     await finder(zh, at, { location: 10, owner: { allowFinderLocation: false } }, async ({ page, sent, button, reads }) => {
