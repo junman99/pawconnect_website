@@ -88,3 +88,19 @@ test('our server is only ever asked for a preview, never for the page that alert
   for (const address of ['/share.html?k=join&code=K7M4-QX2P', '/share.html?k=group&code=aB3dE5gH7jK9', '/share.html?k=club&id=club123456', '/recovery.html']) await same(address, address.slice(1).split('?')[0]);
   assert.equal(SEEN.length, before); assert.ok(SEEN.length > 0); assert.ok(SEEN.every(u => u.startsWith('/linkPreview?')));
 });
+
+test('a browser can ask for part of a recording (Safari does before it plays one)', async () => {
+  const name = 'assets/home/walk-live.mp4', whole = file(name), size = whole.length;
+  const ask = async (headers, method = 'GET') => { const r = await fetch(base + '/' + name, { method, headers }); return [r, Buffer.from(await r.arrayBuffer())]; };
+  for (const [range, first, last] of [['bytes=0-1', 0, 1], ['bytes=100-', 100, size - 1], ['bytes=-5', size - 5, size - 1], [`bytes=${size - 10}-${size + 10}`, size - 10, size - 1]]) {
+    const [r, body] = await ask({ Range: range });
+    assert.equal(r.status, 206, range); assert.equal(r.headers.get('content-range'), `bytes ${first}-${last}/${size}`); assert.equal(r.headers.get('accept-ranges'), 'bytes');
+    assert.equal(r.headers.get('content-type'), 'video/mp4'); assert.ok(body.equals(whole.subarray(first, last + 1)), range);
+  }
+  const [gone, nothing] = await ask({ Range: `bytes=${size}-` }); assert.equal(gone.status, 416); assert.equal(gone.headers.get('content-range'), `bytes */${size}`); assert.equal(nothing.length, 0);
+  const [full, all] = await ask({}); assert.equal(full.status, 200); assert.equal(full.headers.get('accept-ranges'), 'bytes'); assert.ok(all.equals(whole));
+  const tag = full.headers.get('etag'); assert.ok(tag);
+  assert.equal((await ask({ Range: 'bytes=0-1', 'If-Range': tag }))[0].status, 206); assert.equal((await ask({ Range: 'bytes=0-1', 'If-Range': '"older"' }))[0].status, 200);
+  assert.equal((await ask({ 'If-None-Match': tag }))[0].status, 304); assert.equal((await ask({ Range: 'bytes=0-1' }, 'HEAD'))[0].status, 200);
+  assert.equal((await get('/assets/home/nope.mp4')).status, 404);
+});

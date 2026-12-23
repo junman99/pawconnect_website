@@ -32,7 +32,8 @@ python3 .github/scripts/check_growth_site.py --site . --live
 
 - Check it all on this computer, with no account and nothing uploaded (needs `wrangler` 4): `WRANGLER=<path to wrangler> node --test .github/cloudflare/local.check.mjs`. It compares every file and folder address with this repository and tries the previews against a made-up server.
 - A test copy, only on the owner's go: `cd .github/cloudflare && npx wrangler deploy`, then `npx wrangler secret put LINK_PREVIEW_KEY` with the same value as the server's. Without it every page keeps its plain preview. The key never goes into this repository or a message. It answers on a `workers.dev` address that search engines are told to skip. It doesn't touch the domain or the live website.
-- `html_handling` stays `auto-trailing-slash`, with `/*.html` going through the Worker first. With `none`, the home page and every `/guides/`-style address are "not found"; without the Worker, every `.html` address redirects.
+- `html_handling` stays `auto-trailing-slash`, with `/*.html` going through the Worker first. So does `/*.mp4`: Cloudflare sends whole files only, and Safari asks for parts of a video. With `none`, the home page and every `/guides/`-style address are "not found"; without the Worker, every `.html` address redirects.
+- **Before the domain moves: the Workers paid plan (5 dollars a month) and an alert on use.** Past the free plan's daily limit Cloudflare answers every `.html` and `.mp4` address with an error instead of the file, so a flood would take down the lost-pet page, shared links, Privacy and Terms. The limit is shared with the photo server.
 - The switch, on its own go: the domain and `www` (which must go on redirecting to the bare domain), and publishing on every merge to `main`. GitHub Pages stays ready as the way back.
 
 ## Preview
