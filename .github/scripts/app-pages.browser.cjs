@@ -203,12 +203,19 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const box = await page.locator('.pc-header').boundingBox(); assert.ok(box.height < 70, `${width}: ${box.height}`);
     });
   });
+  both('The finder\'s "Try again" keeps clear of the words above it', async (zh, at) => {
+    await open('finder-busy', at + '/recovery.html?t=madeup', () => broken, { zh }, async page => {
+      const [words, button] = [await page.locator('#errorText').boundingBox(), await page.locator('#retryButton').boundingBox()]; assert.ok(button.y - words.y - words.height >= 16, String(button.y - words.y - words.height));
+    });
+  });
   both('Large text: Help, legal and group pages never scroll sideways', async (zh, at) => {
-    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
-      await open('large-text', at + address, undefined, { zh, width }, page => page.evaluate(k => {   // open() fails the test if the page is wider than the screen
+    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9', '/invite.html?c=K7Q4MZ']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
+      await open('large-text', address.startsWith('/invite') ? address : at + address, address.startsWith('/invite') ? () => broken : undefined, { zh, width }, async page => { const cut = await page.evaluate(k => {   // open() fails the test if the page is wider than the screen
         const all = [...document.querySelectorAll('body *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize), getComputedStyle(e).lineHeight]);
         for (const [e, size, line] of all) { e.style.setProperty('font-size', size * k + 'px', 'important'); if (line !== 'normal') e.style.setProperty('line-height', (parseFloat(line) / size).toFixed(3), 'important'); }
-      }, scale));
+        const skip = document.querySelector('.skip'), title = [...document.querySelectorAll('h1')].find(e => e.checkVisibility()), words = document.createRange(); words.selectNodeContents(title);
+        const box = words.getBoundingClientRect(); return [box.left < 0 || box.right > innerWidth ? 'heading cut off' : '', skip && skip.getBoundingClientRect().bottom > 0 ? '"Skip to content" shows' : ''].filter(Boolean);
+      }, scale); assert.deepEqual(cut, [], `${address} ${width} ${scale}`); });
   });
   const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
   for (const at of ['', '/zh']) {

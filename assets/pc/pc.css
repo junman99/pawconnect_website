@@ -18,7 +18,7 @@ a{color:inherit;text-underline-offset:4px}
 /* Buttons: one coral pill everywhere (white on BE493A is 4.8:1). */
 .btn,.cta,.pill,.app-bar-cta,.button,.doc__body .cta,a.store-badge+a{border-radius:999px}
 .btn:not(.ghost):not(.danger):not(.small.ghost),.cta,.doc__body .cta,.app-bar-cta{background:var(--pc-coral);border-color:var(--pc-coral);color:#fff;font-weight:700}
-.btn:not(.ghost):not(.danger):hover,.cta:hover,.doc__body .cta:hover,.app-bar-cta:hover{background:#a63f31}
+@media (hover:hover){.btn:not(.ghost):not(.danger):hover,.cta:hover,.doc__body .cta:hover,.app-bar-cta:hover{background:#a63f31}}
 .btn.ghost,.pill{background:#fff;border:1px solid var(--pc-line);color:var(--pc-ink)}
 /* Cards: white, one soft border, generous corners. */
 .card,.doc__body .card,.codecard{background:#fff;border:1px solid var(--pc-line);border-radius:20px;box-shadow:0 1px 0 #29262d08,0 14px 34px #5a2a1f0f}
@@ -31,13 +31,13 @@ a{color:inherit;text-underline-offset:4px}
 .pc-brand img{width:28px;height:28px}
 .pc-nav{display:flex;gap:clamp(12px,2.7vw,37px);white-space:nowrap}
 .pc-nav a{font-size:.9rem;font-weight:600;text-decoration:none;color:var(--pc-ink);padding:10px 0}
-.pc-nav a:hover{text-decoration:underline}
+@media (hover:hover){.pc-nav a:hover{text-decoration:underline}}
 .pc-nav a[aria-current]{color:var(--pc-coral);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:8px}
 .pc-actions{display:flex;align-items:center;gap:14px}
 .pc-lang{font-weight:650;font-size:.95rem;text-decoration:none;color:var(--pc-ink);min-height:44px;display:inline-flex;align-items:center;padding:0 4px;white-space:nowrap}
 @media(max-width:360px){.pc-header .pc-brand{font-size:0;gap:0}.pc-actions{gap:10px}}   /* iPhone SE: logo mark only, so 中文 and Get the app fit */
 .pc-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:100px;background:var(--pc-coral);color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;white-space:nowrap;transition:background .2s}
-.pc-cta:hover{background:#a63f31}
+@media (hover:hover){.pc-cta:hover{background:#a63f31}}
 .pc-subnav{display:none}
 /* ---------- Shared footer (Dec 20 redesign): brand, then four labelled groups of links, like a website's site map (NN/g: group footer
    links under clear labels). Computers also get the App Store QR, since nobody installs an iPhone app on a computer. ---------- */
@@ -78,7 +78,7 @@ a{color:inherit;text-underline-offset:4px}
 .theme-toggle,#theme,.iconbtn#theme{display:none!important}
 /* ---------- Documents (privacy, terms, report a problem, support): calm and readable ---------- */
 .back-pill,:root[data-theme] .back-pill{background:#fff;color:var(--pc-ink);border:1px solid var(--pc-line);box-shadow:0 4px 14px #3b2a2512;font:700 14px/1 var(--pc-text)}
-.back-pill:hover{background:var(--pc-peach)}
+@media (hover:hover){.back-pill:hover{background:var(--pc-peach)}}
 .doc__side .eyebrow{color:var(--pc-coral)}
 .doc__side h1{font-size:clamp(2.2rem,3.6vw,3.4rem);line-height:1.04}
 .doc__body p,.doc__body li{color:#4d4549}
@@ -87,7 +87,7 @@ a{color:inherit;text-underline-offset:4px}
 .doc__body a{color:var(--pc-coral)}
 .toc p{color:var(--pc-coral);font-family:var(--pc-text);letter-spacing:.08em}
 .toc a{font:600 14px/1.4 var(--pc-text)}
-.toc a:hover{color:var(--pc-coral)}
+@media (hover:hover){.toc a:hover{color:var(--pc-coral)}}
 .doc__body .card{border-radius:20px}
 /* Business dashboard (signed in): the site's lighter headings; the tool itself stays as it is. */
 #app h1,#app h2,#app h3,.signin h2,.lp-h2{font-family:var(--pc-display);font-weight:620;letter-spacing:-.03em}
@@ -107,12 +107,12 @@ a{color:inherit;text-underline-offset:4px}
 .doc__body .card h2,.doc__body .card h3{margin-top:0}
 /* ---------- One menu (2 Dec): features first; For business as a quiet link; trailers open the full page ---------- */
 .pc-biz{font-size:.88rem;font-weight:600;color:var(--pc-quiet);text-decoration:none;padding:10px 2px;white-space:nowrap}
-.pc-biz:hover,.pc-biz[aria-current]{color:var(--pc-coral)}
+.pc-biz[aria-current]{color:var(--pc-coral)}@media (hover:hover){.pc-biz:hover{color:var(--pc-coral)}}
 @media(max-width:760px){.pc-biz{display:none}}
 .see-more{display:inline-flex;align-items:center;gap:6px;margin-top:18px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:var(--pc-ink);font-weight:650;font-size:.92rem;text-decoration:none;box-shadow:0 0 0 1px #29262d1a,0 6px 18px #3b2a250d;transition:background .2s}
-.see-more:hover{background:var(--pc-peach)}
+@media (hover:hover){.see-more:hover{background:var(--pc-peach)}}
 .see-more span{color:var(--pc-coral);transition:transform .2s}
-.see-more:hover span{transform:translateX(3px)}
+@media (hover:hover){.see-more:hover span{transform:translateX(3px)}}
 /* Press: the demo phone keeps to its column, with air before the words. */
 .press-demo .demo-grid{gap:clamp(28px,5vw,72px)}
 .press-demo .demo-grid .phone{max-width:290px;width:100%}
@@ -131,7 +131,7 @@ a{color:inherit;text-underline-offset:4px}
 @media (prefers-reduced-motion:reduce){.app-bar{transition:none}}
 /* "Next feature" link at the end of each feature page, so the tour carries on. */
 .fp-next{display:block;width:max-content;margin:20px auto 0;padding:12px 2px 6px;min-height:44px;box-sizing:border-box;font-weight:700;color:var(--pc-coral);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
-.fp-next:hover{opacity:.8}
+@media (hover:hover){.fp-next:hover{opacity:.8}}
 .fp-next-wrap{text-align:center;margin:0;padding:8px 0 clamp(48px,7vw,80px)}
 /* ---------- Phones: one menu button instead of the pill row (assets/pc/menu.js, Dec 2026). Without JavaScript the pills stay. ---------- */
 .pc-menu-btn,.pc-menu{display:none}

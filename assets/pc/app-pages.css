@@ -9,6 +9,8 @@
 @media (max-width:899px){.pc-header .pc-wrap,.pc-header .pc-actions{flex-wrap:wrap;column-gap:8px}}
 @media (max-width:374px){.pc-header .pc-brand{font-size:0;gap:0}}   /* narrow phones: the logo mark alone, so the header is one line */
 .doc,.pc-footer{overflow-wrap:anywhere}
+/* "Try again" keeps clear of the words above it. */
+.pc-recovery #retryButton{margin-top:18px}
 /* A button that ends a block keeps clear of the line under it. */
 .doc__body .card p:last-child:has(> .cta){margin-bottom:24px}
 @media (prefers-color-scheme:dark){

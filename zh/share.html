@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="PawConnect">
   <meta property="og:type" content="website">
   <meta property="og:title" content="加入我，一起用 PawConnect">
-  <meta property="og:description" content="宠物档案、日常护理，和一个懂你的社区。">
+  <meta property="og:description" content="把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。">
   <meta property="og:image" content="https://pawconnectsocial.com/assets/app-icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
@@ -116,11 +116,6 @@
     }
     .storebadge { display: block; margin: 0 auto; width: fit-content; line-height: 0; border-radius: 9px; }
     .storebadge img { height: 52px; width: auto; }
-    .soon { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; height: 52px; margin: 12px auto 0; padding: 0 20px; border-radius: 9px; background: rgba(41, 38, 45, 0.08); box-shadow: inset 0 0 0 1px rgba(41, 38, 45, 0.18); color: var(--muted); }
-    .soon span { display: grid; text-align: left; line-height: 1; }
-    .soon small { font: 600 11px/1 var(--display); letter-spacing: 0.02em; }
-    .soon b { margin-top: 3px; font: 800 22px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
-    .soon sup { font-size: 0.5em; font-weight: 700; vertical-align: super; line-height: 0; }
     .button.secondary { margin-top: 18px; background: var(--button); color: var(--on-button); }
     .steps { margin: 26px 0 0; padding: 0; list-style: none; text-align: left; counter-reset: step; }
     .steps li {
@@ -156,7 +151,7 @@
     .card { transition: opacity 0.2s ease; }
     .card.pending { opacity: 0; }
     .card.is-moment { text-align: left; padding: 20px 20px 24px; }
-    .card.is-moment .faces, .card.is-moment .chip, .card.is-moment .features, .card.is-moment .storebadge, .card.is-moment .soon { display: none; }
+    .card.is-moment .faces, .card.is-moment .chip, .card.is-moment .features, .card.is-moment .storebadge { display: none; }
     .byline { margin: 0 0 12px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
     /* The buttons stay on the first screen of a phone: the photo is at most about half its height (a tall photo is cropped, not shrunk sideways). */
     .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); width: 100%; }
@@ -177,8 +172,6 @@
     .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); }
     .pc-share main .toolbar { top:calc(max(14px,env(safe-area-inset-top)) + 2px); }   /* level with the logo */
     .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
-    .pc-share .soon span { display: block; text-align: center; }
-    .pc-share .soon b { margin: 0; }
     .update { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--coral-dark); text-underline-offset: 3px; }
     .update.hidden { display: none; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
@@ -186,7 +179,6 @@
     body { position: relative; }
     .langlink { position: static; }
     :root[data-theme="never"] { --bg: #171211; --peach: #2b2120; --card: #211a19; --ink: #f6ece7; --muted: #c8bab3; --line: #3a2f2c; --coral-dark: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --cta: #ff7f6e; --on-cta: #231716; color-scheme: dark; }
-    :root[data-theme="never"] .soon { background: rgba(255, 248, 244, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 244, 0.22); }
     
   </style>
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/share.html">
@@ -194,8 +186,8 @@
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
-<link rel="stylesheet" href="/assets/pc/pc.css?v=9">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=3">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=10">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=6">
 </head>
 <body class="pc-landing pc-share">
@@ -215,15 +207,14 @@
       </div>
       <span class="chip" id="chip">PAWCONNECT</span>
       <h1 id="headline">和毛孩子的每一天，都在这里。</h1>
-      <p class="lead" id="lead">宠物档案、日常护理，和一个懂你的社区。</p>
+      <p class="lead" id="lead">把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。</p>
       <p class="shelf-head hidden" id="shelfHead"></p>
       <ul class="shelf hidden" id="shelf"></ul>
 
-      <a class="storebadge" id="get" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
-      <span class="soon" id="soon"><span><small>即将登陆</small> <b>Google Play</b></span></span>
+      <a class="storebadge" id="get" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
       <a class="button secondary" id="open" href="pawconnect://">打开 PawConnect</a>
-      <a class="update hidden" id="update" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721">没有打开？更新 PawConnect</a>
-      <a class="button secondary hidden" id="getMoment" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"></a>
+      <a class="update hidden" id="update" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8">没有打开？更新 PawConnect</a>
+      <a class="button secondary hidden" id="getMoment" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"></a>
       <p class="note hidden" id="momentNote"></p>
 
       <ol class="steps hidden" id="steps">
@@ -242,7 +233,6 @@
 
     <footer>
       <a href="/zh/privacy.html">隐私</a><a href="/zh/terms.html">条款</a><a href="/zh/support.html">支持</a>
-      <p class="credit">Google Play 是 Google LLC 的商标。</p>
     </footer>
   </main>
 
@@ -386,7 +376,7 @@
       // W-03: the server was clear that it is gone. No photo, no name, no "Open in PawConnect" (the app has nothing to show either).
       function showGone() {
         var words = UI[L].gone[kind];
-        ["chip", "features", "get", "soon", "open"].forEach(function (x) { if ($(x)) $(x).classList.add("hidden"); });
+        ["chip", "features", "get", "open"].forEach(function (x) { $(x).classList.add("hidden"); });
         $("headline").textContent = words[0];
         $("lead").textContent = words[1];
         $("momentNote").textContent = UI[L].more;
