@@ -136,10 +136,10 @@
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/recovery.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
-<link rel="stylesheet" href="/assets/pc/pc.css?v=9">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=3">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=10">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=6">
-<link rel="stylesheet" href="/assets/pc/app-pages.css?v=1">
+<link rel="stylesheet" href="/assets/pc/app-pages.css?v=2">
 </head>
 <body class="pc-landing pc-recovery">
   <main class="shell">
@@ -406,7 +406,8 @@
       document.title = name + S.titleSuffix;
       $("petName").textContent = name;
       $("petName").classList.toggle("long", name.length > 12);
-      $("subtitle").textContent = [payload.species, payload.breed].map(clean).filter(Boolean).join(" · ");
+      var speciesZh = { "Dog": "狗狗", "Cat": "猫猫", "Small Mammal": "小型哺乳动物", "Bird": "鸟类", "Reptile": "爬行动物", "Fish": "鱼类", "Farm Animal": "农场动物", "Exotic": "异宠" };   // the app's own Chinese names
+      $("subtitle").textContent = [speciesZh[payload.species] || payload.species, payload.breed].map(clean).filter(Boolean).join(" · ");
 
       if (payload.lostModeEnabled) {
         const banner = $("lost");
