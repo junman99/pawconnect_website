@@ -1,0 +1,11 @@
+# Files of this repository that are not pages of the website (read by Cloudflare only).
+.git
+.github
+.gitignore
+.nojekyll
+.wrangler
+node_modules
+review
+CNAME
+README.md
+.dev.vars

@@ -1,0 +1,9 @@
+# Read by Cloudflare only.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+# The test copy must never be in search results.
+https://:name.workers.dev/*
+  X-Robots-Tag: noindex
+https://:name.:account.workers.dev/*
+  X-Robots-Tag: noindex

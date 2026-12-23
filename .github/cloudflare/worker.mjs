@@ -1,0 +1,61 @@
+// The website's server piece (W-04). Cloudflare serves the site's files by itself; this runs only for addresses ending in .html (wrangler.json,
+// run_worker_first) and does two things:
+//  1. Serves privacy.html, share.html and the rest at the address they have always had. Cloudflare would redirect them to /privacy, /share.
+//  2. Writes the shared post, pet, person, place or lost pet into the page's preview tags, because Messages and WhatsApp read a page without running
+//     its scripts. Our server says what a signed-out person may see: a title and a picture, nothing else. It never counts as opening a tag (NT-02).
+// The server answers only with the shared key: the Worker secret LINK_PREVIEW_KEY (wrangler secret put), never in this repository.
+// Whatever goes wrong with a preview, the page goes out exactly as it is in the repository.
+const PAGES = { '/share.html': '', '/zh/share.html': 'zh', '/recovery.html': '', '/zh/recovery.html': 'zh' };
+const SHARED = ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place'];   // join, group, club, walk and badge links are never asked about
+const ID = /^[A-Za-z0-9_-]{6,200}$/;
+const WAIT = 1200;
+
+/** The question for our server, or null when this address has no preview of its own. */
+export function question(url) {
+  if (!Object.hasOwn(PAGES, url.pathname)) return null;
+  const lost = url.pathname.endsWith('/recovery.html'), q = url.searchParams;
+  const kind = lost ? 'lost' : q.get('k'), id = (lost ? q.get('t') || q.get('token') : q.get('id')) || '';
+  if (!(lost || SHARED.includes(kind)) || !ID.test(id)) return null;
+  return new URLSearchParams({ k: kind, id, ...(PAGES[url.pathname] && { l: PAGES[url.pathname] }) });
+}
+
+async function preview({ API, LINK_PREVIEW_KEY }, asked) {
+  if (!LINK_PREVIEW_KEY) return null;   // the server refuses without it
+  try {
+    // Cloudflare doesn't keep JSON unless told to; -1 is never.
+    const answer = await fetch(`${API}/linkPreview?${asked}`, { headers: { 'x-preview-key': LINK_PREVIEW_KEY }, redirect: 'manual', signal: AbortSignal.timeout(WAIT),
+      cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '404': 60, '400-403': -1, '405-599': -1 } } });
+    if (answer.status !== 200) return null;
+    const { title, image } = await answer.json();
+    if (typeof title !== 'string' || !title.trim()) return null;
+    return { title: title.trim(), image: typeof image === 'string' && image.startsWith('https://') ? image : null };
+  } catch { return null; }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url), file = new URL(url);
+    file.pathname = url.pathname.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
+    const asked = request.method === 'GET' || request.method === 'HEAD' ? question(url) : null;
+    if (!asked) return env.ASSETS.fetch(new Request(file, request));
+
+    // Without the browser's "only if it changed": the file may be the same while the name, the photo or "Lost" is not.
+    const plain = new Request(file, request);
+    for (const name of ['If-None-Match', 'If-Modified-Since']) plain.headers.delete(name);
+    const [page, found] = await Promise.all([env.ASSETS.fetch(plain), preview(env, asked)]);
+    if (!found || page.status !== 200) return page;
+
+    // Set as attributes and text, never as HTML, so a name can't add anything to the page.
+    // (Cloudflare escapes the quote marks of an attribute, but not "&".)
+    const content = value => ({ element(tag) { tag.setAttribute('content', value.replaceAll('&', '&amp;')); } });
+    const rewriter = new HTMLRewriter()
+      .on('html', { element(tag) { tag.setAttribute('data-preview', ''); } })   // share.html shows the same name and picture on its card
+      .on('head > title', { element(tag) { tag.setInnerContent(found.title); } })
+      .on('meta[property="og:title"]', content(found.title));
+    if (found.image) rewriter.on('meta[property="og:image"]', content(found.image)).on('meta[name="twitter:card"]', content('summary_large_image'));
+    const filled = new Response(page.body, page);
+    filled.headers.delete('ETag');
+    filled.headers.set('Cache-Control', 'no-store');
+    return rewriter.transform(filled);
+  },
+};

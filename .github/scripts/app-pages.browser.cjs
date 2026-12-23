@@ -14,7 +14,9 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 const server = http.createServer((q, r) => {
   let file = path.join(site, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (file.endsWith('/')) file += 'index.html';
-  fs.readFile(file, (e, data) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(data); });
+  // "filled": the page as Cloudflare sends it, with the shared pet's name and picture in its tags (.github/cloudflare/worker.mjs).
+  const filled = new URL(q.url, 'http://x').searchParams.get('filled');
+  fs.readFile(file, (e, data) => { if (filled) data = data.toString().replace('<html', '<html data-preview=""').replace(/(og:title" content=")[^"]*/, '$1' + filled).replace(/(og:image" content=")[^"]*/, (own, tag) => filled.includes('Sam') ? own : tag + MEDIA); r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(data); });
 });
 let browser, base;
 test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); });
@@ -304,7 +306,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       imageURLs: { arrayValue: { values: [s('https://pawconnect-upload.chinjunman99.workers.dev/x.webp')] } } } });
     const by = name => zh ? `来自 ${name} 的瞬间` : `A moment from ${name}`, plain = zh ? 'PawConnect 上的一个瞬间' : 'A moment on PawConnect';
     const person = json({ fields: { displayName: s('Staff Member'), username: s('staffmember') } });
-    const cases = [['club', { club: club() }, by('Shiba Club SG')], ['business', { place }, by('Happy Paws Grooming')], ['club', { club: missing }, plain], ['club', { club: json({}) }, plain], ['club', { club: 'offline' }, plain], ['business', { place: denied }, plain], ['business', { place: broken }, plain], ['charity', {}, plain]];
+    const cases = [['club', { club: club() }, by('Shiba Club SG')], ['business', { place }, by('Happy Paws Grooming')], ['club', { club: missing }, plain], ['club', { club: json({}) }, plain], ['club', { club: 'offline' }, plain], ['club', { club: 'slow' }, plain], ['business', { place: denied }, plain], ['business', { place: broken }, plain], ['charity', {}, plain]];
     for (const [kind, answers, words] of cases) {
       const seen = await open('made-as-' + kind, at + POST, url => url.includes('/posts/') ? made(kind) : url.includes('/users/') ? person : url.includes('clubPublic') ? answers.club || missing : url.includes('/explorePages/page123456') ? answers.place || missing : missing, { zh },
         page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
@@ -313,5 +315,47 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const own = await open('made-as-self', at + POST, url => url.includes('/posts/') ? post : url.includes('/users/') ? json({ fields: { displayName: s('Sam') } }) : missing, { zh },
       page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
     assert.ok(own.text.includes(by('Sam')));
+  });
+  both('W-04 a pet, a person and a milestone show the name and picture of their preview', async (zh, at) => {
+    const words = zh ? { pet: '朋友向你分享了一只宠物', milestone: '朋友分享了一个里程碑' } : { pet: 'A friend shared a pet with you', milestone: 'A friend shared a milestone' };
+    // Waits for the card itself, not for a fixed time. "waiting" would mean that it only appeared because the page gave up on the picture.
+    const settled = async page => { await page.waitForFunction(() => document.documentElement.dataset.moment && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }); assert.equal(await page.evaluate(() => document.documentElement.dataset.moment), 'shown'); };
+    for (const kind of ['pet', 'milestone']) {
+      const address = `${at}/share.html?k=${kind}&id=pet-mochi`, seen = await open('preview-' + kind, address + '&filled=Mochi%20on%20PawConnect', undefined, { zh }, settled);
+      assert.equal(seen.h1, 'Mochi on PawConnect'); assert.ok(seen.text.includes(words[kind])); assert.equal(seen.images, 2, 'the logo and the picture'); assert.ok(inApp(seen)); assert.ok(store(seen)); assert.equal(seen.calls.length, 1, 'only the picture is fetched');
+      const failed = await open('preview-no-photo', address + '&filled=Mochi%20on%20PawConnect', undefined, { zh, noPhoto: true }, settled);
+      assert.equal(failed.h1, 'Mochi on PawConnect'); assert.ok(inApp(failed));
+      const today = await open('preview-none', address, undefined, { zh }); assert.equal(today.h1, words[kind]); assert.equal(today.calls.length, 0);
+    }
+    const sam = await open('preview-person', at + '/share.html?k=profile&id=aB3dE5gH7jK9mN1pQ3rS5tU7vW9x&filled=Sam%20on%20PawConnect', undefined, { zh }, settled);   // no photo of their own
+    assert.equal(sam.h1, 'Sam on PawConnect'); assert.ok(!/ON PAWCONNECT|在 PAWCONNECT/.test(sam.text), 'not said twice'); assert.equal(sam.calls.length, 0); assert.ok(inApp(sam));
+  });
+  test('For business: "Make cover" and the change bar fit a phone', async () => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true }), page = await context.newPage();
+    try {
+      await page.goto(base + '/404.html');
+      for (const [width, words] of [[320, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['设为封面', '移除', '你有未保存的修改', '放弃', '保存']]]) {
+        await page.setViewportSize({ width, height: 667 });
+        await page.setContent(`<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${base}/business/business.css"><div class="app" style="display:block"><div class="photos"><div class="photo"><div class="tools"><button>${words[0]}</button><button>${words[1]}</button></div></div><div class="photo"></div></div></div>
+          <div class="savebar on"><span>${words[2]}</span><button class="link">${words[3]}</button><button class="btn">${words[4]}</button></div>`, { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const bad = await page.evaluate(() => { const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; };
+          const bar = document.querySelector('.savebar').getBoundingClientRect(), photo = document.querySelector('.photo').getBoundingClientRect();
+          return [...document.querySelectorAll('.tools button, .savebar > *')].filter(e => lines(e) > (e.tagName === 'SPAN' && innerWidth < 375 ? 2 : 1) ||   // the words may take two lines on the smallest phone
+             e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map(e => e.textContent + ' breaks')
+            .concat(bar.left < 0 || bar.right > innerWidth ? ['bar off screen'] : [], [...document.querySelectorAll('.tools button')].some(e => e.getBoundingClientRect().left < photo.left) ? ['photo buttons cut off'] : []); });
+        if (shots) await page.screenshot({ path: path.join(shots, `business-bar-${width}-${words[4]}.png`) });
+        assert.deepEqual(bad, [], String(width));
+      }
+    } finally { await context.close(); }
+  });
+  test('The guides\' 3D town keeps moving when its first frames are stamped before the page set its clock', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 } }), page = await context.newPage(), errors = [];
+    try {
+      page.on('pageerror', e => errors.push(e.message)); await page.route(u => u.origin !== base, route => route.abort());
+      await page.addInitScript(() => { const real = requestAnimationFrame.bind(window); window.frames3d = 0; window.requestAnimationFrame = run => real(t => run(window.frames3d++ < 40 ? t - 5000 + window.frames3d : t)); });
+      await page.goto(base + '/guides/'); await page.waitForFunction(() => window.frames3d > 60, null, { timeout: 60000 });
+      await page.waitForTimeout(1500); assert.deepEqual(errors, []);
+    } finally { await context.close(); }
   });
 });
