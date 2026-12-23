@@ -29,9 +29,12 @@
     // so a kind can never be in one and missing from the other. A kind that is not here (walk, badge) has no page in the app.
     window.pcShareLink = (function () {
       var ID = /^[A-Za-z0-9_-]{6,128}$/;
+      // A post's id is a UUID (the app makes it), or Firestore's own 20 letters and digits. Any other length is a link that was cut short:
+      // the server answers 403 for it, exactly as for a deleted post, so the page has to notice it here.
+      var POST = /^(?:[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[A-Za-z0-9]{20})$/;
       var KINDS = {
-        post:      { opens: "post",      from: "id",   ok: ID },
-        zoomie:    { opens: "post",      from: "id",   ok: ID },
+        post:      { opens: "post",      from: "id",   ok: POST },
+        zoomie:    { opens: "post",      from: "id",   ok: POST },
         pet:       { opens: "pet",       from: "id",   ok: ID },
         profile:   { opens: "profile",   from: "id",   ok: /^[A-Za-z0-9._]{1,30}$/ },
         milestone: { opens: "milestone", from: "id",   ok: ID },
@@ -170,6 +173,8 @@
     .shelf-head { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted, inherit); text-align: left; }
     .card.is-moment .button.secondary { margin-top: 0; background: var(--cta); color: var(--on-cta); }
     .button.soft { margin-top: 10px; background: var(--peach); color: var(--ink); }
+    .update { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--coral-dark); text-underline-offset: 3px; }
+    .update.hidden { display: none; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
@@ -211,6 +216,7 @@
       <a class="storebadge" id="get" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
       <span class="soon" id="soon"><span><small>即将登陆</small> <b>Google Play</b></span></span>
       <a class="button secondary" id="open" href="pawconnect://">打开 PawConnect</a>
+      <a class="update hidden" id="update" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721">没有打开？更新 PawConnect</a>
       <a class="button soft hidden" id="getMoment" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"></a>
       <p class="note hidden" id="momentNote"></p>
 
@@ -324,6 +330,8 @@
         $("codeStep").classList.remove("hidden");
         $("codeText").textContent = link.value;
       }
+      // W-02: App Store 2.1 knows neither of these links, so its "Open" does nothing. Goes when the two join the association file.
+      if ((kind === "club" || kind === "group") && valid) $("update").classList.remove("hidden");
       if (kind === "group" && valid) {
         // W-02: the group's name, photo and size are never shown: anyone holding a forwarded link would see them without signing in.
         $("features").classList.add("hidden");

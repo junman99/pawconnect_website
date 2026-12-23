@@ -18,9 +18,12 @@ function run(page, search) {
   return { link: window.pcShareLink, banner: banner.content };
 }
 
-const ID = 'abcDEF_-1234';
+const ID = 'abcDEF_-1234', POST = '3F2504E0-4F89-41D3-9A0C-0305E82C3301', OLD_POST = 'aB3dE5gH7jK9mN1pQ3rS';
+// Kinds the page opens but iOS must not yet: App Store 2.1 would open and do nothing. The day they join the
+// association file is in W-02, "Order of release": docs/specs/website-links/README.md in the app repository. Until then this fails if one comes back.
+const HELD = ['club', 'group'];
 const cases = {
-  post: ['id=' + ID, 'pawconnect://post?id=' + ID], zoomie: ['id=' + ID, 'pawconnect://post?id=' + ID],
+  post: ['id=' + POST, 'pawconnect://post?id=' + POST], zoomie: ['id=' + POST, 'pawconnect://post?id=' + POST],
   pet: ['id=' + ID, 'pawconnect://pet?id=' + ID], profile: ['id=mochi.sg', 'pawconnect://profile?id=mochi.sg'],
   milestone: ['id=' + ID, 'pawconnect://milestone?id=' + ID], place: ['id=' + ID, 'pawconnect://place?id=' + ID],
   club: ['id=' + ID, 'pawconnect://club?id=' + ID], join: ['code=K7M4-QX2P', 'pawconnect://join?code=K7M4-QX2P'],
@@ -42,12 +45,22 @@ for (const page of pages) {
       assert.equal(link.valid, false, query); assert.equal(link.app, '', query); assert.equal(banner, '', query);
     }
   });
+  test(page + ': a post or Zoomie link that was cut short is not a link', () => {
+    for (const kind of ['post', 'zoomie']) {
+      for (const id of [POST, POST.toLowerCase(), OLD_POST]) assert.equal(run(page, `?k=${kind}&id=${id}`).link.valid, true, kind + ' ' + id);
+      for (const whole of [POST, OLD_POST]) for (let n = 0; n < whole.length; n++) {
+        const { link, banner } = run(page, `?k=${kind}&id=${whole.slice(0, n)}`);
+        assert.equal(link.valid, false, `${kind} cut to ${n}`); assert.equal(link.app, ''); assert.equal(banner, '');
+      }
+      assert.equal(run(page, `?k=${kind}&id=${POST}A`).link.valid, false, kind + ' too long');
+    }
+  });
 }
 
 test('iOS opens the app for exactly these kinds', () => {
   const components = JSON.parse(read('.well-known/apple-app-site-association')).applinks.details[0].components;
   const listed = components.filter(c => c['/'] === '/share.html').map(c => c['?'].k);
-  assert.deepEqual(listed.sort(), Object.keys(cases).sort());
+  assert.deepEqual(listed.sort(), Object.keys(cases).filter(kind => !HELD.includes(kind)).sort());
   assert.ok(!components.some(c => c['/'].includes('recovery')), 'tags keep their own page');
 });
 

@@ -56,20 +56,6 @@
             "comment": "Universal Link for a shared place (EXPLORE10: Explore's place page)"
           },
           {
-            "/": "/share.html",
-            "?": {
-              "k": "club"
-            },
-            "comment": "Universal Link for a shared club (P1-06)"
-          },
-          {
-            "/": "/share.html",
-            "?": {
-              "k": "group"
-            },
-            "comment": "Universal Link for a group chat invite (W-02: the link carries a code, not an id)"
-          },
-          {
             "/": "/invite.html",
             "?": {
               "c": "?*"

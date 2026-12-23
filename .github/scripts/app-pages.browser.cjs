@@ -62,7 +62,7 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
 const inApp = seen => seen.links.some(l => l.startsWith('pawconnect:'));
 const store = seen => seen.links.some(l => l.includes('apps.apple.com'));
 const both = (name, run) => { for (const zh of [false, true]) test(name + (zh ? " (Chinese)" : ""), () => run(zh, zh ? '/zh' : '')); };
-const POST = '/share.html?k=post&id=post123456', ZOOMIE = '/share.html?k=zoomie&id=post123456', PLACE = '/share.html?k=place&id=place12345', CLUB = '/share.html?k=club&id=club123456';
+const POST = '/share.html?k=post&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301', ZOOMIE = '/share.html?k=zoomie&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301', PLACE = '/share.html?k=place&id=place12345', CLUB = '/share.html?k=club&id=club123456';
 // What the live server says for a post that is gone: 403 for the post, 404 for the harmless second read (tried 23 Dec 2026).
 const goneAsLive = url => url.includes('/posts/') ? denied : missing;
 
@@ -94,12 +94,27 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", kind); assert.ok(seen.links.includes('pawconnect://')); assert.equal(seen.calls.length, 0);
     }
   });
+  both('W-03 a post or Zoomie link that was cut short is broken, not deleted', async (zh, at) => {
+    for (const kind of ['post', 'zoomie']) for (const id of ['abcdef', '3F2504E0-4F89-41D3-9A0C']) {
+      const seen = await open('cut-short', `${at}/share.html?k=${kind}&id=${id}`, goneAsLive, { zh });
+      assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", `${kind} ${id}`); assert.equal(seen.banner, 'app-id=6760605721'); assert.equal(seen.calls.length, 0, 'asks the server nothing');
+    }
+  });
   both('W-02 group invite: the card, and nothing about the group', async (zh, at) => {
     await open('group-320', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh, width: 320 });
     const seen = await open('group', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh });
     assert.equal(seen.h1, zh ? '你被邀请加入 PawConnect 上的一个群聊' : "You're invited to a group chat on PawConnect");
     assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
     assert.equal(seen.calls.length, 0, 'asks the server nothing');
+  });
+  both('W-02 "Nothing opened?" is on the club and group cards only', async (zh, at) => {
+    const words = zh ? '没有打开？更新 PawConnect' : 'Nothing opened? Update PawConnect', group = '/share.html?k=group&code=aB3dE5gH7jK9';
+    for (const [address, there] of [[CLUB, true], [group, true], [POST, false], [PLACE, false], ['/share.html?k=join&code=K7M4QX2P', false], ['/share.html?k=club&id=!', false], ['/share.html?k=group&code=!', false], ['/share.html', false]])
+      await open('update-line', at + address, () => broken, { zh, width: 320 }, async page => {
+        const line = page.locator('#update'); assert.equal(await line.isVisible(), there, address); if (!there) return;
+        assert.equal(await line.innerText(), words); assert.match(await line.getAttribute('href'), /apps\.apple\.com/);
+        const [button, below] = [await page.locator('#open').boundingBox(), await line.boundingBox()]; assert.ok(below.y >= button.y + button.height && below.height >= 44, 'under the button, easy to tap');
+      });
   });
   both('W-02 join a pet: the code and the steps', async (zh, at) => {
     const seen = await open('join', at + '/share.html?k=join&code=K7M4QX2P', undefined, { zh });
