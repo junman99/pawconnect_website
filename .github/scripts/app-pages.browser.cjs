@@ -205,6 +205,16 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       await page.uncheck('#shareLocation'); await reads(w.sent, w.done, false); assert.equal(sent.length, 2); assert.equal(sent[1].latitude, null);
     });
   });
+  both('FL-1 the browser\'s question is never answered: after 20 seconds the message goes without it, and the location can follow', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe', '']) await finder(zh, at, { location: 15 }, async ({ page, sent, button, reads }) => {
+      await page.evaluate(() => { const g = navigator.geolocation, real = g.watchPosition.bind(g); g.watchPosition = () => 1; window.answered = () => { g.watchPosition = real; }; });
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(17000);
+      assert.equal(await button.innerText(), w.getting); assert.equal(sent.length, 0);
+      await reads(message ? w.without : w.none, message ? w.again : w.first, true); assert.equal(sent.length, message ? 1 : 0); if (message) assert.equal(sent[0].latitude, null);
+      await page.evaluate(() => answered()); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.at(-1).latitude, HERE.latitude); assert.equal(sent.length, message ? 2 : 1);
+    });
+  });
   both('FL-1 the owner does not allow it: no box, and no location is sent', async (zh, at) => {
     const w = words(zh);
     await finder(zh, at, { location: 10, owner: { allowFinderLocation: false } }, async ({ page, sent, button, reads }) => {

@@ -299,20 +299,22 @@
     }
 
     // Only a position good to 200 metres is any use to an owner on foot. A phone often answers roughly first and exactly a few seconds later, so after a rough answer we wait 8 more seconds for a good one.
-    const GOOD_METRES = 200, WAIT_AFTER_ROUGH = 8000;
+    const GOOD_METRES = 200, WAIT_AFTER_ROUGH = 8000, LONGEST_WAIT = 20000;   // the longest wait counts from the tap, so a question nobody answers can't hold the message back
     function getPosition() {
       return new Promise(resolve => {
         if (!navigator.geolocation) return resolve(null);
-        const box = $("shareLocation"), unticked = () => finish(null);   // unticking the box ends the wait, also when the browser's question is never answered
+        const box = $("shareLocation"), unticked = () => finish(null);   // unticking the box ends the wait
         let watch = null, timer = null, done = false;
         const finish = position => {
           if (done) return;
           done = true;
           clearTimeout(timer);
+          clearTimeout(longest);
           box.removeEventListener("change", unticked);
           if (watch !== null) navigator.geolocation.clearWatch(watch);
           resolve(position);
         };
+        const longest = setTimeout(() => finish(null), LONGEST_WAIT);
         box.addEventListener("change", unticked);
         watch = navigator.geolocation.watchPosition(
           p => {
