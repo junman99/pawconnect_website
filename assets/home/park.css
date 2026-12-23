@@ -35,7 +35,12 @@ h1,p{margin:0}
 .story-card p:not(.kicker){margin:0 0 14px;color:var(--quiet)}
 .world{position:absolute;inset:0;overflow:hidden;background:#a3ab80 url("/assets/home/park-still-wide.webp") 50% 100%/cover no-repeat}
 /* A still picture of the park shows until the live scene is ready (and stays if 3D is unavailable); the live canvas then fades in over it. */
-@media(orientation:portrait){.world{background-image:url("/assets/home/park-still-tall.webp")}}
+/* Upright screens: a script beside the park (index.html) puts the still exactly where the live scene will rest, so nothing jumps. */
+@media(orientation:portrait){.world{background-color:#c0b989;background-image:url("/assets/home/park-still-tall.webp?v=2")}}
+/* In season (set in the page head by the same dates park.js uses) the still shows the snowy or New Year park. */
+:root[data-season=xmas] .world{background-color:#e6e9ec;background-image:url("/assets/home/park-still-xmas-wide.webp")}
+:root[data-season=cny] .world{background-image:url("/assets/home/park-still-cny-wide.webp")}
+@media(orientation:portrait){:root[data-season=xmas] .world{background-color:#dbdde0;background-image:url("/assets/home/park-still-xmas-tall.webp?v=2")}:root[data-season=cny] .world{background-image:url("/assets/home/park-still-cny-tall.webp?v=2")}}
 .world:not(.is-live) :is(.zone-pin,.ai-pin,.callout){visibility:hidden}
 /* The park runs under the headline: a soft fade at the top keeps the words clear. */
 .stage::before{content:"";position:absolute;inset:0 0 auto;height:var(--fade,46%);z-index:2;pointer-events:none;background:linear-gradient(180deg,var(--paper) 0,#fff8f4f2 38%,#fff8f4a6 66%,#fff8f400);transition:opacity .45s}
@@ -66,12 +71,12 @@ h1,p{margin:0}
 .zone-pin::after,.ai-pin::after{content:"";position:absolute;left:50%;top:100%;height:8px;border-left:1.5px solid #29262d33}
 .ai-pin{color:var(--coral);font-weight:750}
 .ai-pin i{width:7px;height:7px;border-radius:50%;background:var(--cta)}
-.zone-pin:hover,.ai-pin:hover{background:#fff}
+@media (hover:hover){.zone-pin:hover,.ai-pin:hover{background:#fff}}
 
 /* Zoomed in: one floating way back. */
 .park-back{position:absolute;z-index:5;left:50%;bottom:24px;transform:translateX(-50%);display:flex;white-space:nowrap;align-items:center;gap:8px;min-height:44px;padding:0 20px 0 16px;border:0;border-radius:99px;
  background:#29262de6;color:#fff;font-size:.9rem;font-weight:650;box-shadow:0 12px 30px #29262d40;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.park-back:hover{background:#29262d}
+@media (hover:hover){.park-back:hover{background:#29262d}}
 .park-back span:first-child{font-size:1.05rem}
 /* The whole card is the button: stretch it over the card (the link style above would otherwise shrink it to 0 px wide). */
 .callout .callout-hit{position:absolute;inset:0;z-index:1;justify-self:stretch;align-self:stretch;margin:0;padding:0;min-height:0;border:0;background:none;border-radius:20px;cursor:pointer;text-decoration:none}

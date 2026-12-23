@@ -10,14 +10,14 @@ const { chromium } = require('playwright');
 
 const site = path.resolve(process.env.SITE || path.join(__dirname, '../..'));
 const shots = process.env.SHOTS;
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg' };
 const server = http.createServer((q, r) => {
   let file = path.join(site, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (file.endsWith('/')) file += 'index.html';
   fs.readFile(file, (e, data) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(data); });
 });
 let browser, base;
-test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch(); });
+test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); });
 test.after(async () => { await browser.close(); server.close(); });
 
 const json = (body, status = 200) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -213,12 +213,19 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.ok(level ? link.x - logo.x - logo.width >= 12 : scale > 1 && link.y >= logo.y + logo.height, `${address} ${width} ${scale}: ${JSON.stringify([logo, link])}`);
     });
   });
+  both('The finder\'s "Try again" keeps clear of the words above it', async (zh, at) => {
+    await open('finder-busy', at + '/recovery.html?t=madeup', () => broken, { zh }, async page => {
+      const [words, button] = [await page.locator('#errorText').boundingBox(), await page.locator('#retryButton').boundingBox()]; assert.ok(button.y - words.y - words.height >= 16, String(button.y - words.y - words.height));
+    });
+  });
   both('Large text: Help, legal and group pages never scroll sideways', async (zh, at) => {
-    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
-      await open('large-text', at + address, undefined, { zh, width }, page => page.evaluate(k => {   // open() fails the test if the page is wider than the screen
+    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9', '/invite.html?c=K7Q4MZ']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
+      await open('large-text', address.startsWith('/invite') ? address : at + address, address.startsWith('/invite') ? () => broken : undefined, { zh, width }, async page => { const cut = await page.evaluate(k => {   // open() fails the test if the page is wider than the screen
         const all = [...document.querySelectorAll('body *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize), getComputedStyle(e).lineHeight]);
         for (const [e, size, line] of all) { e.style.setProperty('font-size', size * k + 'px', 'important'); if (line !== 'normal') e.style.setProperty('line-height', (parseFloat(line) / size).toFixed(3), 'important'); }
-      }, scale));
+        const skip = document.querySelector('.skip'), title = [...document.querySelectorAll('h1')].find(e => e.checkVisibility()), words = document.createRange(); words.selectNodeContents(title);
+        const box = words.getBoundingClientRect(); return [box.left < 0 || box.right > innerWidth ? 'heading cut off' : '', skip && skip.getBoundingClientRect().bottom > 0 ? '"Skip to content" shows' : ''].filter(Boolean);
+      }, scale); assert.deepEqual(cut, [], `${address} ${width} ${scale}`); });
   });
   const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
   for (const at of ['', '/zh']) {
@@ -240,5 +247,71 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 248, 244)', address);
       assert.equal(await page.evaluate(() => document.querySelectorAll('link[href*="app-pages.css"]').length), 0, address);
     });
+  });
+  test('For business: the photo buttons can always be seen on a phone, and appear on hover or focus with a mouse', async () => {
+    for (const phone of [true, false]) {
+      const context = await browser.newContext(phone ? { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), page = await context.newPage();
+      try {
+        // The Photos page sits behind the shop's sign-in, so its markup (business.js, photos()) is put on a page with the real stylesheet.
+        await page.goto(base + '/404.html');
+        await page.setContent(`<link rel="stylesheet" href="${base}/business/business.css"><button id="away">x</button><div class="photos"><div class="photo"><div class="tools"><button>Make cover</button><button>Remove</button></div></div></div>
+          <div class="thumbs"><div class="photo"><div class="tools"><button>Remove</button></div></div></div>`, { waitUntil: 'load' });
+        await page.addStyleTag({ content: '.tools { transition: none !important; }' });
+        const seen = where => page.evaluate(w => getComputedStyle(document.querySelector(w + ' .tools')).opacity, where);
+        assert.equal(await seen('.photos'), phone ? '1' : '0'); assert.equal(await seen('.thumbs'), '1');
+        if (phone) continue;
+        await page.hover('.photos .photo'); assert.equal(await seen('.photos'), '1', 'hover');
+        await page.hover('#away'); assert.equal(await seen('.photos'), '0', 'pointer gone');
+        await page.focus('.photos .tools button'); assert.equal(await seen('.photos'), '1', 'keyboard');
+      } finally { await context.close(); }
+    }
+  });
+  test('Home on an upright screen: the still park lies exactly where the live one rests', async () => {
+    const context = await browser.newContext({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      for (const address of ['/?debug=1', '/zh/?debug=1']) {
+        await page.goto(base + address); await page.waitForFunction(() => window.__parkDebug, null, { timeout: 60000 });
+        for (const [width, height] of [[375, 667], [393, 659], [430, 839], [320, 568], [768, 1024]]) {
+          await page.setViewportSize({ width, height }); await page.waitForTimeout(600);
+          const off = await page.evaluate(() => {
+            const world = document.getElementById('world'), { left, right, top } = window.__parkDebug.camera, unit = (right - left) / world.clientWidth, style = getComputedStyle(world);
+            const [w, h] = style.backgroundSize.split(' ').map(parseFloat), [x, y] = style.backgroundPosition.split(' ').map(parseFloat), middle = .4623;   // the park's middle, in the camera's units
+            return [w - 23.2 / unit, h - 29.1 / unit, x - (-11.6 - left) / unit, y - (top - middle - 17) / unit].map(Math.round);
+          });
+          assert.ok(off.every(v => Math.abs(v) <= 2), `${address} ${width} x ${height}: ${off}`);
+        }
+        for (const height of [460, 480, 300]) {   // too short for that: the picture fills the screen
+          await page.setViewportSize({ width: 320, height }); await page.waitForTimeout(200);
+          assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('world')).backgroundSize), 'cover', `${address} 320 x ${height}`);
+        }
+      }
+    } finally { await context.close(); }
+  });
+  test('For business: the message bar shows only while it has something to say', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 667 } }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      await page.goto(base + '/business/');
+      const seen = () => page.evaluate(() => getComputedStyle(document.getElementById('toast')).opacity);
+      assert.equal(await seen(), '0');
+      await page.evaluate(() => { const bar = document.getElementById('toast'); bar.textContent = 'Saved.'; bar.classList.add('on'); });
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('toast')).opacity === '1', null, { timeout: 5000 });
+    } finally { await context.close(); }
+  });
+  both('a post made as a club or a business names that page, never the person who wrote it', async (zh, at) => {
+    const made = (kind, id = 'page123456') => json({ fields: { isDeleted: { booleanValue: false }, petId: s(''), ownerId: s('owner123'), authorKind: s('person'), asPage: { mapValue: { fields: { kind: s(kind), id: s(id) } } },
+      imageURLs: { arrayValue: { values: [s('https://pawconnect-upload.chinjunman99.workers.dev/x.webp')] } } } });
+    const by = name => zh ? `来自 ${name} 的瞬间` : `A moment from ${name}`, plain = zh ? 'PawConnect 上的一个瞬间' : 'A moment on PawConnect';
+    const person = json({ fields: { displayName: s('Staff Member'), username: s('staffmember') } });
+    const cases = [['club', { club: club() }, by('Shiba Club SG')], ['business', { place }, by('Happy Paws Grooming')], ['club', { club: missing }, plain], ['club', { club: json({}) }, plain], ['club', { club: 'offline' }, plain], ['business', { place: denied }, plain], ['business', { place: broken }, plain], ['charity', {}, plain]];
+    for (const [kind, answers, words] of cases) {
+      const seen = await open('made-as-' + kind, at + POST, url => url.includes('/posts/') ? made(kind) : url.includes('/users/') ? person : url.includes('clubPublic') ? answers.club || missing : url.includes('/explorePages/page123456') ? answers.place || missing : missing, { zh },
+        page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+      assert.ok(seen.text.includes(words), kind + ': ' + seen.text.slice(0, 120)); assert.doesNotMatch(seen.text, /staff/i); assert.ok(!seen.calls.some(u => u.includes('/users/')), 'the person is not looked up');
+    }
+    const own = await open('made-as-self', at + POST, url => url.includes('/posts/') ? post : url.includes('/users/') ? json({ fields: { displayName: s('Sam') } }) : missing, { zh },
+      page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+    assert.ok(own.text.includes(by('Sam')));
   });
 });

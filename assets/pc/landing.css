@@ -20,9 +20,9 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-landing .card::after{display:none}
 /* One solid coral action; everything else is a quiet pill. */
 .pc-landing a.button,.pc-landing button.button,.pc-landing .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:999px;font:700 1.02rem/1.2 system-ui,-apple-system,"PingFang SC",sans-serif;text-decoration:none;text-align:center;background:var(--coral);color:#fff;border:0;box-shadow:none}
-.pc-landing a.button:hover,.pc-landing button.button:hover{background:#a63f31}
+@media (hover:hover){.pc-landing a.button:hover,.pc-landing button.button:hover{background:#a63f31}}
 .pc-landing .button.secondary,.pc-landing .btn.secondary:not(.ghost):not(.danger),.pc-landing .button.soft{background:#fff;color:var(--ink);border:0;box-shadow:0 1px 2px #3b2a2512,0 6px 18px #3b2a250d}
-.pc-landing .button.secondary:hover,.pc-landing .btn.secondary:hover{background:var(--peach)}
+@media (hover:hover){.pc-landing .button.secondary:hover,.pc-landing .btn.secondary:hover{background:var(--peach)}}
 .pc-landing :focus-visible{outline:2px solid var(--coral);outline-offset:3px}
 .pc-landing .notice,.pc-landing .fine,.pc-landing .note{color:var(--quiet)}
 /* Share and the invitations open under a still of the town, fading into the page. */

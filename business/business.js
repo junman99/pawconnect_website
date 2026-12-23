@@ -689,6 +689,14 @@ function wireContacts() {
 // ---- Start -----------------------------------------------------------------------------------------------------------------------------
 document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T(el.dataset.t); });
 document.querySelectorAll("[data-tp]").forEach((el) => { el.setAttribute("placeholder", T(el.dataset.tp)); });
+// The shared header in Chinese: Chinese labels and pages, and the language button offers English (as on every other Chinese page).
+if (ZH) {
+  const NAV = { "/pawai/": ["/zh/pawai/", "PawAI"], "/pet-id/": ["/zh/pet-id/", "宠物 ID"], "/explore/": ["/zh/explore/", "探索"], "/community/": ["/zh/community/", "社区"], "/guides/": ["/zh/guides/", "使用指南"] };
+  document.querySelectorAll(".pc-header .pc-nav a, .pc-header .pc-subnav a").forEach((a) => { const n = NAV[a.getAttribute("href")]; if (n) { a.setAttribute("href", n[0]); a.textContent = n[1]; } });
+  document.querySelectorAll(".pc-header .pc-nav, .pc-header .pc-subnav").forEach((n) => n.setAttribute("aria-label", "主导航"));
+  const brand = document.querySelector(".pc-header .pc-brand"); if (brand) brand.setAttribute("href", "/zh/");
+  const lang = document.getElementById("bizlang"); if (lang) { lang.textContent = "EN"; lang.setAttribute("lang", "en"); lang.setAttribute("aria-label", "English"); }
+}
 $("#discard").textContent = T("Discard"); $("#savebtn").textContent = T("Save"); $("#savetext").textContent = T("You have changes");
 $("#theme").setAttribute("aria-label", T("Switch theme"));
 $("#theme").onclick = () => {
