@@ -153,7 +153,25 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const text = over(parse(getComputedStyle(e).color), back), a = lum(text), b = lum(back), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       count++; if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} ${e.tagName}.${e.className} "${node.data.trim().slice(0, 30)}"`);
     }
+    for (const e of document.querySelectorAll('input[placeholder],textarea[placeholder]')) {   // hints are not text nodes
+      if (!e.checkVisibility()) continue;
+      const a = lum(over(parse(getComputedStyle(e, '::placeholder').color), parse(getComputedStyle(e).backgroundColor))), b = lum(parse(getComputedStyle(e).backgroundColor)), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      count++; if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} hint "${e.placeholder.slice(0, 30)}"`);
+    }
     return { bad: [...new Set(bad)], count, back: getComputedStyle(document.body).backgroundColor };
+  });
+  both('A card with a picture: one solid button, readable, on the first screen', async (zh, at) => {
+    for (const [address, answer] of [[CLUB, () => club({ coverURL: MEDIA })], [POST, url => url.includes('/posts/') ? post : missing]]) await open('one-button', at + address, answer, { zh }, async page => {
+      const look = id => page.locator(id).evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color].join(' '); });
+      assert.equal(await look('#open'), 'rgb(190, 73, 58) rgb(255, 255, 255)'); assert.match(await look('#getMoment'), /^rgb\(255, 255, 255\) rgb\(41, 38, 45\)$/);
+      const get = await page.locator('#getMoment').boundingBox(); assert.ok(get.y + get.height <= 667, `${address}: "Get PawConnect" ends at ${get.y + get.height}`);
+    });
+  });
+  both('Report a problem: "On this page" is the same closed list as on Privacy', async (zh, at) => {
+    const seen = [];
+    for (const page of ['report-a-problem', 'privacy']) await open('toc', `${at}/${page}.html`, undefined, { zh }, async p => seen.push(await p.locator('.toc summary').evaluate(e => {
+      const c = getComputedStyle(e), nav = e.closest('.toc').getBoundingClientRect(); return [e.parentElement.open, c.paddingLeft, c.font, c.letterSpacing, c.color, nav.left, nav.height, e.textContent].join('|'); })));
+    assert.equal(seen[0], seen[1]); assert.match(seen[0], /^false\|/);
   });
   const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
   for (const at of ['', '/zh']) {
