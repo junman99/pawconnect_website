@@ -1,0 +1,64 @@
+/* Dark mode (and a few small fixes in both modes) for the pages people open from the app (W-07): Help, Privacy, Terms, Report a problem, and the page a finder sees after scanning
+   a tag, with their Chinese twins. Loaded last, after kit.css, on those pages only. The home and marketing pages stay light on purpose.
+   It follows the phone. The colours are the outreach page's dark set (functions/lib/explore/business.js in the app repo). */
+/* Coral letters on a peach surface reach 4.5:1. */
+.pc-recovery .fallback-photo{color:var(--kit-coral-dark)}
+/* The finder's page: the language link is level with the logo, and takes its own line when large text leaves no room. */
+.pc-recovery .top{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;margin:2px -6px 12px 0}
+.pc-recovery .top .brand{margin:0;min-height:44px}
+.pc-recovery .top .langlink{position:static;margin-left:auto}
+/* Large text: the header takes a second line and long words and addresses break, so Help and legal pages never scroll sideways. */
+@media (max-width:899px){.pc-header .pc-wrap,.pc-header .pc-actions{flex-wrap:wrap;column-gap:8px}}
+@media (max-width:374px){.pc-header .pc-brand{font-size:0;gap:0}}   /* narrow phones: the logo mark alone, so the header is one line */
+.doc,.pc-footer{overflow-wrap:anywhere}
+/* A button that ends a block keeps clear of the line under it. */
+.doc__body .card p:last-child:has(> .cta){margin-bottom:24px}
+@media (prefers-color-scheme:dark){
+  :root,:root[data-theme],:lang(zh-Hans){color-scheme:dark;
+    --kit-paper:#171211;--kit-ink:#f6ece7;--kit-body:#ddd0c9;--kit-quiet:#c8bab3;--kit-line:#3a2f2c;
+    --kit-coral:#ff9a8b;--kit-cta:#ff7f6e;--kit-coral-dark:#ffb4a6;--kit-peach:#2e2423;--kit-blush:#3a2a27;--kit-amber-bg:#3d3014;--kit-amber:#ffd37a;
+    --pc-paper:#171211;--pc-ink:#f6ece7;--pc-quiet:#c8bab3;--pc-line:#3a2f2c;--pc-coral:#ff9a8b;--pc-cta:#ff7f6e;--pc-peach:#2e2423;--pc-blush:#3a2a27;
+    --dk-card:#241c1b;--dk-btn:#ff7f6e;--dk-on-btn:#231716;
+    --bg:#171211;--bg-2:#2e2423;--card:#241c1b;--soft:#2e2423;--ink:#f6ece7;--muted:#c8bab3;--line:#3a2f2c;--coral-text:#ff9a8b;--button:#ff7f6e;--on-button:#231716;--lav:#b3a8ff}
+  html,html:has(body.pc-landing),body{background:#171211;color:#f6ece7}
+
+  /* Buttons: the coral one takes dark words, the quiet one becomes a raised dark pill. */
+  .pc-cta,.doc__body .cta,.doc__body a.cta,.pc-landing a.button:not(.secondary),.pc-landing button.button:not(.secondary){background:var(--dk-btn);color:var(--dk-on-btn)}
+  .pc-landing .button.secondary{background:#3a2c29;color:var(--kit-ink);box-shadow:0 0 0 1px #ffffff33}   /* Text and "I found" must stand out in the dark too */
+  @media (hover:hover){
+    .pc-cta:hover,.doc__body .cta:hover,.pc-landing a.button:not(.secondary):hover,.pc-landing button.button:not(.secondary):hover{background:#ff9a8b;color:var(--dk-on-btn)}
+    .pc-landing .button.secondary:hover{background:#493834}
+  }
+
+  /* Header, menu and the "most asked" links */
+  .pc-menu-btn,.pc-subnav a{background:var(--dk-card)}
+  .pc-subnav a[aria-current]{background:var(--kit-blush);border-color:#6b4038;color:var(--kit-coral)}
+  .pc-menu:not([hidden]){box-shadow:0 24px 40px -18px #000}
+  .pc-foot-qr img{background:#fff}   /* a QR code never changes: dark squares on white, or cameras fail */
+
+  /* The top of Help and legal pages: the same strip of the town, as if at night, fading into the dark page. */
+  .gt-stage,.no-gl .gt-stage{background:#171211}
+  .gw .gt-stage::before{background:linear-gradient(90deg,#171211 0%,#171211f2 48%,#17121100 100%)}
+  .no-gl .gt-stage::after{filter:brightness(.55) saturate(.85)}
+  .gw-copy .eyebrow{color:var(--kit-coral)}
+  .gw-copy .deck{color:var(--kit-body)}
+  .gw-copy .meta{color:var(--kit-quiet)}
+
+  /* Reading */
+  .doc__body p,.doc__body li{color:var(--kit-body)}
+  .plain{background:var(--dk-card)}   /* amber is kept for the health alert on the finder's page */
+  .plain .plain__t{color:var(--kit-ink)}
+
+  /* The finder's page. Lost stays the same emergency red with white words; Call is the brightest thing under it. */
+  .pc-landing{--ink:#f6ece7;--quiet:#c8bab3;--line:#3a2f2c;--coral:#ff9a8b;--cta:#ff7f6e;--peach:#2e2423;--blush:#3a2a27;--paper:#171211}
+  .pc-recovery .alert.medical{background:var(--kit-amber-bg)}
+  .pc-recovery .alert.medical strong{color:var(--kit-amber)}
+  .pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){background:var(--dk-btn);color:var(--dk-on-btn)}
+  .pc-recovery input[type=text],.pc-recovery input[type=tel],.pc-recovery textarea{background:var(--dk-card);box-shadow:0 0 0 1px #ffffff24}
+  .pc-recovery ::placeholder{color:var(--quiet);opacity:1}
+  .pc-recovery .status.ok{background:#1f3a2b;color:#8ee0a9}
+  .pc-recovery .status.err{background:#43211f;color:#ffb4a6}
+}
+@media (max-width:899px) and (prefers-color-scheme:dark){
+  .gw .gt-stage::before{background:linear-gradient(#171211 0%,#171211f0 55%,#17121100 100%)}
+}
