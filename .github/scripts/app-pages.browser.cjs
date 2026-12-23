@@ -126,6 +126,81 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height)); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
     });
   });
+  // FL-1. The browser's own location is used: allowed, refused, none, or as exact as `accuracy` says.
+  const HERE = { latitude: 1.3521, longitude: 103.8198 };
+  const finder = (zh, at, { location, answer = () => json({ ok: true }), owner } = {}, act) => {
+    const sent = [];
+    return open('finder-location', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer(sent.length) : pet(owner), { zh }, async page => {
+      page.on('request', r => { if (r.method() === 'POST' && r.url().includes('reportPetFound')) sent.push(r.postDataJSON()); });
+      const place = async accuracy => page.context().setGeolocation(accuracy ? { ...HERE, accuracy } : null);
+      if (location !== 'refused') { await page.context().grantPermissions(['geolocation'], { origin: base }); await place(location); }
+      await page.click('#foundButton');
+      const button = page.locator('#sendFound'), status = page.getByRole('status');
+      const reads = async (words, label, enabled) => {
+        await page.waitForFunction(w => document.querySelector('#foundStatus').textContent === w, words, { timeout: 15000 });
+        assert.equal(await button.innerText(), label); assert.equal(await button.isEnabled(), enabled);
+        const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen');
+      };
+      await act({ page, sent, place, button, reads });
+    });
+  };
+  const words = zh => zh
+    ? { sent: '已通知主人。请照看好Biscuit，等待主人来电。', without: '已通知主人，但我们无法获取你的位置。请写下你在哪里，然后再发送一次。', none: '我们无法获取你的位置。请写下你在哪里。', need: '请填写留言、你的电话号码，或分享你的位置。', failed: '发送失败。请直接联系主人。', getting: '正在获取你的位置…', first: '发送给主人', again: '再次发送', done: '已发送' }
+    : { sent: 'The owner has been alerted. Please keep Biscuit safe and wait for their call.', without: "The owner has been alerted, but we couldn't get your location. Write where you are and send it again.", none: "We couldn't get your location. Write where you are.", need: 'Add a message, your phone number, or share your location.', failed: "Couldn't send. Please call the owner instead.", getting: 'Getting your location…', first: 'Send to owner', again: 'Send again', done: 'Sent' };
+  both('FL-1 a good location goes with the message, or alone', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe with me', '']) await finder(zh, at, { location: 200 }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await reads(w.sent, w.done, false);
+      assert.equal(sent.length, 1); assert.equal(sent[0].latitude, HERE.latitude); assert.equal(sent[0].longitude, HERE.longitude); assert.equal(sent[0].message, message);
+    });
+  });
+  both('FL-1 refused, none or rough: the message goes without it, and can be sent again', async (zh, at) => {
+    const w = words(zh);
+    for (const location of ['refused', null, 201]) await finder(zh, at, { location }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      assert.equal(sent.length, 1, String(location)); assert.equal(sent[0].latitude, null); assert.equal(sent[0].longitude, null); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
+      await page.fill('#foundMessage', 'Safe with me, at the pond'); await button.click(); await reads(w.sent, w.done, false);   // they wrote where they are: finished
+      assert.equal(sent.length, 2); assert.equal(sent[1].message, 'Safe with me, at the pond'); assert.equal(sent[1].latitude, null);
+    });
+  });
+  both('FL-1 "Send again" sends the location once it is found, and keeps its name when sending fails', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: null, answer: n => n === 2 ? broken : json({ ok: true }) }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      await place(15); await button.click(); await reads(w.failed, w.again, true);
+      await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.length, 3); assert.equal(sent[2].latitude, HERE.latitude);
+    });
+  });
+  both('FL-1 only a location and none found: nothing is sent, and the reason is right', async (zh, at) => {
+    const w = words(zh);
+    for (const location of ['refused', null, 900]) await finder(zh, at, { location }, async ({ page, sent, button, reads }) => {
+      await page.check('#shareLocation'); await button.click(); await reads(w.none, w.first, true); assert.equal(sent.length, 0);
+      await page.fill('#foundMessage', 'At the pond'); await page.uncheck('#shareLocation'); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.length, 1);
+    });
+  });
+  both('FL-1 a rough answer first and a good one a moment later: the good one is sent', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: 1500 }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(700);
+      assert.equal(await button.innerText(), w.getting); assert.equal(await button.isEnabled(), false); assert.equal(sent.length, 0);
+      await place(12); await reads(w.sent, w.done, false); assert.equal(sent.length, 1); assert.equal(sent[0].latitude, HERE.latitude);
+    });
+  });
+  both('FL-1 switched off while it is being found: no location is sent', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe', '']) await finder(zh, at, { location: 1500 }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(300);
+      await page.uncheck('#shareLocation'); await place(12);
+      if (message) { await reads(w.sent, w.done, false); assert.equal(sent.length, 1); assert.equal(sent[0].latitude, null); }
+      else { await reads(w.need, w.first, true); assert.equal(sent.length, 0); }
+    });
+  });
+  both('FL-1 the owner does not allow it: no box, and no location is sent', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: 10, owner: { allowFinderLocation: false } }, async ({ page, sent, button, reads }) => {
+      assert.equal(await page.isVisible('#shareLocation'), false); await page.fill('#foundMessage', 'Safe'); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent[0].latitude, null);
+    });
+  });
   both('W-02 group invite: the card, and nothing about the group', async (zh, at) => {
     await open('group-320', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh, width: 320 });
     const seen = await open('group', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh });
@@ -234,6 +309,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     for (const d of DOCS) states.push([d, `${at}/${d}.html`, () => missing, at]);
     states.push(['finder-lost', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), at, async page => { await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me'); await page.click('#sendFound'); await page.waitForTimeout(200); }]);
     states.push(['finder-backup-only', at + '/recovery.html?t=madeup', () => pet({ primaryPhone: '', lostModeEnabled: false, photoURL: '' }), at, async page => { await page.click('#foundButton'); await page.click('#sendFound'); }]);
+    states.push(['finder-no-location', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), at, async page => { await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').textContent); }]);
     states.push(['finder-off', at + '/recovery.html?t=madeup', () => missing, at]);
     states.push(['finder-busy', at + '/recovery.html?t=madeup', () => broken, at]);
   }
