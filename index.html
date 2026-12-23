@@ -64,6 +64,7 @@
 function place(){var w=world.clientWidth,h=world.clientHeight,s=world.style;if(w/h>=.95){s.backgroundSize=s.backgroundPosition="";return}
 var wide=w>=900,y=hero.getBoundingClientRect().top,top=Math.max(0,copy.getBoundingClientRect().bottom-y-(wide?40:20)),bottom=Math.min(h,innerHeight-Math.max(0,y+scrollY))-(wide?6:4),
 unit=Math.max(13.07/(w-(wide?16:-8)),14.257/(bottom-top));
+if(bottom<=top||23.2/unit<w){s.backgroundSize=s.backgroundPosition="";return}   // very short screens: the picture would be narrower than the screen, so it just fills it
 s.backgroundSize=23.2/unit+"px "+29.1/unit+"px";s.backgroundPosition=(w/2-11.6/unit)+"px "+((top+bottom)/2-17/unit)+"px"}
 place();addEventListener("resize",place);if(document.fonts)document.fonts.ready.then(place)})()
 </script>

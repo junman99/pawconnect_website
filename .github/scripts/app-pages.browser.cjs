@@ -281,6 +281,10 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
           });
           assert.ok(off.every(v => Math.abs(v) <= 2), `${address} ${width} x ${height}: ${off}`);
         }
+        for (const height of [460, 480, 300]) {   // too short for that: the picture fills the screen
+          await page.setViewportSize({ width: 320, height }); await page.waitForTimeout(200);
+          assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('world')).backgroundSize), 'cover', `${address} 320 x ${height}`);
+        }
       }
     } finally { await context.close(); }
   });
@@ -294,5 +298,20 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       await page.evaluate(() => { const bar = document.getElementById('toast'); bar.textContent = 'Saved.'; bar.classList.add('on'); });
       await page.waitForFunction(() => getComputedStyle(document.getElementById('toast')).opacity === '1', null, { timeout: 5000 });
     } finally { await context.close(); }
+  });
+  both('a post made as a club or a business names that page, never the person who wrote it', async (zh, at) => {
+    const made = (kind, id = 'page123456') => json({ fields: { isDeleted: { booleanValue: false }, petId: s(''), ownerId: s('owner123'), authorKind: s('person'), asPage: { mapValue: { fields: { kind: s(kind), id: s(id) } } },
+      imageURLs: { arrayValue: { values: [s('https://pawconnect-upload.chinjunman99.workers.dev/x.webp')] } } } });
+    const by = name => zh ? `来自 ${name} 的瞬间` : `A moment from ${name}`, plain = zh ? 'PawConnect 上的一个瞬间' : 'A moment on PawConnect';
+    const person = json({ fields: { displayName: s('Staff Member'), username: s('staffmember') } });
+    const cases = [['club', { club: club() }, by('Shiba Club SG')], ['business', { place }, by('Happy Paws Grooming')], ['club', { club: missing }, plain], ['club', { club: json({}) }, plain], ['club', { club: 'offline' }, plain], ['business', { place: denied }, plain], ['business', { place: broken }, plain], ['charity', {}, plain]];
+    for (const [kind, answers, words] of cases) {
+      const seen = await open('made-as-' + kind, at + POST, url => url.includes('/posts/') ? made(kind) : url.includes('/users/') ? person : url.includes('clubPublic') ? answers.club || missing : url.includes('/explorePages/page123456') ? answers.place || missing : missing, { zh },
+        page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+      assert.ok(seen.text.includes(words), kind + ': ' + seen.text.slice(0, 120)); assert.doesNotMatch(seen.text, /staff/i); assert.ok(!seen.calls.some(u => u.includes('/users/')), 'the person is not looked up');
+    }
+    const own = await open('made-as-self', at + POST, url => url.includes('/posts/') ? post : url.includes('/users/') ? json({ fields: { displayName: s('Sam') } }) : missing, { zh },
+      page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+    assert.ok(own.text.includes(by('Sam')));
   });
 });

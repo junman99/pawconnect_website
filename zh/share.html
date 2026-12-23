@@ -500,6 +500,15 @@
           try { var x = new URL(u); return x.protocol === "https:" && x.hostname === MEDIA ? x.href : ""; } catch (e) { return ""; }
         }
         function safeId(x) { return /^[A-Za-z0-9_-]{1,128}$/.test(x) ? x : ""; }
+        // The public name of the club or business a post was made as; nothing (so "A moment on PawConnect") when it isn't public or can't be read.
+        function pageName(kind, id) {
+          var asked = !id ? Promise.resolve(null)
+            : kind === "business" ? read("explorePages/" + id)
+            : kind === "club" ? fetch("https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPublic?clubId=" + id, { credentials: "omit" })
+              .then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { return { fields: { name: { stringValue: a && a.club && a.club.name } } }; })
+            : Promise.resolve(null);
+          return asked.then(function (doc) { return text(doc, "name", 80); }).catch(function () { return ""; });
+        }
 
         read("posts/" + encodeURIComponent(postId)).then(function (post) {
           var deleted = field(post, "isDeleted");
@@ -511,6 +520,9 @@
           var petIds = [text(post, "petId", 128)].concat(list(post, "taggedPetIds")).map(safeId)
             .filter(function (x, i, all) { return x && all.indexOf(x) === i; }).slice(0, 3);
           var owner = safeId(text(post, "ownerId", 128));
+          // A post made as a club or a business speaks as that page, as in the app: the person who wrote it is never looked up or named.
+          var asPage = field(post, "asPage");
+          var page = asPage ? { fields: (asPage.mapValue && asPage.mapValue.fields) || {} } : null;
           var place = "";
           var loc = field(post, "location");
           if (loc && loc.mapValue && loc.mapValue.fields && loc.mapValue.fields.name) {
@@ -521,7 +533,7 @@
           var aspect = first ? Number(first.doubleValue != null ? first.doubleValue : first.integerValue) : NaN;
           return Promise.all([
             Promise.all(petIds.map(function (pid) { return read("pets/" + pid).then(function (d) { return text(d, "name", 40); }, function () { return ""; }); })),
-            owner ? read("users/" + owner).then(function (d) { return text(d, "displayName", 50) || (text(d, "username", 30) ? "@" + text(d, "username", 30) : ""); }, function () { return ""; }) : Promise.resolve("")
+            page ? pageName(text(page, "kind", 20), safeId(text(page, "id", 128))) : owner ? read("users/" + owner).then(function (d) { return text(d, "displayName", 50) || (text(d, "username", 30) ? "@" + text(d, "username", 30) : ""); }, function () { return ""; }) : Promise.resolve("")
           ]).then(function (both) {
             var names = both[0].filter(Boolean).join(" + ");
             var who = both[1];
