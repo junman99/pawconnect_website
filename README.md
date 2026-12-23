@@ -28,6 +28,13 @@ python3 .github/scripts/check_growth_site.py --site . --live
 
 `.github/workflows/marketing-foundation.yml` runs the consent/attribution tests and static site checks on pushes and pull requests. It does not change hosting or branch protection. The site remains GitHub Pages. There are no changes to native-app behavior, backend rules or private content in this foundation.
 
+## Link previews on Cloudflare (W-04)
+
+- Check it all on this computer, with no account and nothing uploaded (needs `wrangler` 4): `WRANGLER=<path to wrangler> node --test .github/cloudflare/local.check.mjs`. It compares every file and folder address with this repository and tries the previews against a made-up server.
+- A test copy, only on the owner's go: `cd .github/cloudflare && npx wrangler deploy`, then `npx wrangler secret put LINK_PREVIEW_KEY` with the same value as the server's. Without it every page keeps its plain preview. The key never goes into this repository or a message. It answers on a `workers.dev` address that search engines are told to skip. It doesn't touch the domain or the live website.
+- `html_handling` stays `auto-trailing-slash`, with `/*.html` going through the Worker first. With `none`, the home page and every `/guides/`-style address are "not found"; without the Worker, every `.html` address redirects.
+- The switch, on its own go: the domain and `www` (which must go on redirecting to the bare domain), and publishing on every merge to `main`. GitHub Pages stays ready as the way back.
+
 ## Preview
 
 ```sh
@@ -58,6 +65,7 @@ The pages are generated from the app repo (`/Users/junman/PawConnect/scripts/web
 | `share.html`, `zh/share.html` | The page every shared link opens (`?k=post|zoomie|pet|profile|milestone|place|club|join|group|walk|badge`). Fixed copy only, never text from the address. One list in the head (`pcShareLink`) says what the app opens; Safari's banner and the button both read it. A post, Zoomie or place says "isn't here any more" only when the server is clear about it (for a post that is a 403, see `read()`); slow, busy or offline keeps the ordinary card. A group link never shows anything about the group. |
 | `.well-known/apple-app-site-association` | Universal Links for `/share.html` (the kinds in `pcShareLink`, except `club` and `group`) and `/invite.html` (not `recovery.html`). A kind listed here opens the app on every version, also one that does not know it. 2.1 knows neither `club` nor `group` and would open and do nothing, so those two are held back until most people have 2.2 (W-02, "Order of release", in the app repository). Until then their links show the page, with "Nothing opened? Update PawConnect" under the button. `HELD` in `app-links.test.cjs` names them. `.nojekyll` makes GitHub Pages publish this folder. |
 | `commission-factory-*.html`, `CNAME` | Leave exactly as they are. |
+| `.github/cloudflare/`, `_headers`, `.assetsignore` | **Not in use until the website moves to Cloudflare** (W-04; the move needs the owner's go). `worker.mjs` writes the shared pet, post or place into the preview tags of `share.html` and `recovery.html`, from our server's `linkPreview`; anything but a clear answer within 1.2 seconds sends the page as it is. It must never call `getPetRecoveryPublic`, which alerts the owner. |
 
 Dark mode: `assets/pc/app-pages.css` follows the phone on Help, Privacy, Terms, Report a problem and `recovery.html` (and their Chinese twins) only. The home, marketing, share and invitation pages stay light on purpose.
 

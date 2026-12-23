@@ -350,6 +350,7 @@
       if ((kind === "post" || kind === "zoomie") && valid) showMoment(link.value);
       if (kind === "place" && valid) showPlace(link.value);
       if (kind === "club" && valid) showClub(link.value);
+      if ((kind === "pet" || kind === "profile" || kind === "milestone") && valid && document.documentElement.hasAttribute("data-preview")) showPreview();
 
       // While the page asks what was shared, the card waits (unseen) so an invitation never flashes before "it isn't here any more".
       // A slow answer never hides it for long.
@@ -425,6 +426,28 @@
             img.src = photo;
           })
           .catch(function () { reveal("plain"); });
+      }
+
+      // W-04: a shared pet, person or milestone shows the name and picture its preview has in the chat. The server piece already wrote them into the
+      // page's own tags (.github/cloudflare/worker.mjs), so nothing more is asked. Without them the plain card stays.
+      function showPreview() {
+        var tag = function (name) { return document.querySelector('meta[property="og:' + name + '"]').getAttribute("content"); };
+        var said = $("headline").textContent, photo = tag("image"), reveal = hold();
+        $("headline").textContent = tag("title");
+        document.title = tag("title") + " | PawConnect";
+        if (!/^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//.test(photo)) { reveal("shown"); return; }
+        var img = $("momentPhoto");
+        img.alt = "";
+        img.parentNode.style.aspectRatio = "1";
+        img.onload = function () {
+          $("momentBy").textContent = said;
+          $("getMoment").textContent = UI[L].get;
+          ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+          $("card").classList.add("is-moment");
+          reveal("shown");
+        };
+        img.onerror = function () { reveal("shown"); };
+        img.src = photo;
       }
 
       // EXPLORE10: a shared place shows its name, kind and area from its public page (explorePages/{id}); anything missing keeps the plain card.
@@ -507,7 +530,9 @@
             : kind === "club" ? fetch("https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPublic?clubId=" + id, { credentials: "omit" })
               .then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { return { fields: { name: { stringValue: a && a.club && a.club.name } } }; })
             : Promise.resolve(null);
-          return asked.then(function (doc) { return text(doc, "name", 80); }).catch(function () { return ""; });
+          // The photo doesn't wait for a slow name.
+          var late = new Promise(function (done) { setTimeout(function () { done(""); }, 1500); });
+          return Promise.race([asked.then(function (doc) { return text(doc, "name", 80); }).catch(function () { return ""; }), late]);
         }
 
         read("posts/" + encodeURIComponent(postId)).then(function (post) {
