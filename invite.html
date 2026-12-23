@@ -28,6 +28,7 @@
   .head { text-align: center; display: grid; gap: 8px; margin-top: 4px; }
   .eyebrow { color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
   h1 { font-size: 30px; line-height: 1.13; font-weight: 800; letter-spacing: -.01em; }
+  .pc-invite .why { color: var(--quiet); font-size: 1.06rem; line-height: 1.5; }
   .card { position: relative; border-radius: 24px; overflow: hidden; background: var(--card); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
   .card::after { content: ""; position: absolute; inset: 0; border-radius: 24px; padding: 1px; pointer-events: none;
     background: linear-gradient(135deg, rgba(227,191,140,.9), rgba(227,191,140,.15) 50%, rgba(227,191,140,.7));
@@ -71,6 +72,7 @@
   <div class="head">
     <div class="eyebrow" id="eyebrow">Private invitation</div>
     <h1 id="title">Your page on PawConnect is ready</h1>
+    <p class="why" id="why" role="status" hidden></p>
   </div>
   <div class="card" id="card" hidden>
     <div class="pic"><img id="photo" alt="" hidden><span class="seal" id="seal">&#10003; Owner invite</span></div>
@@ -107,7 +109,7 @@
     pitch: function (n) { return "宠物主人已经在这里找到 " + n + "。接管页面，展示你的价目表、照片和优惠。"; },
     problemTitle: "无法打开这个邀请", missing: "找不到此邀请。请检查链接，或回复我们的消息索取新的邀请。",
     endedTitle: "此邀请已过期", ended: "回复我们的消息，我们会发送新的邀请。",
-    takenTitle: "此页面已有店主", taken: "如果它应该属于你，请回复我们的消息。", failed: "暂时无法打开邀请。请重试，或直接在 App 里输入邀请码。",
+    takenTitle: "此页面已有店主", taken: "如果它应该属于你，请回复我们的消息。", failedTitle: "暂时无法查看邀请", failed: "请重试，或在 App 里输入邀请码。",
     kinds: { vets: "兽医", emergency: "急诊", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园", cafes: "咖啡馆", petShops: "宠物店" },
     markets: { sg: "新加坡", "my-jb": "新山", "my-kk": "亚庇", "my-kv": "巴生谷" }, locale: "zh-CN"
   } : {
@@ -117,7 +119,7 @@
     pitch: function (n) { return "Pet owners already find " + n + " here. Take it over to show your menu, photos and offers."; },
     problemTitle: "This invitation can’t be opened", missing: "This invitation was not found. Check the link, or reply to our message for a new one.",
     endedTitle: "This invitation has ended", ended: "Reply to our message and we will send a new one.",
-    takenTitle: "This page already has an owner", taken: "If it should be yours, reply to our message.", failed: "Couldn't open the invitation just now. Try again, or type the code in the app.",
+    takenTitle: "This page already has an owner", taken: "If it should be yours, reply to our message.", failedTitle: "We couldn't check your invitation", failed: "Try again, or type the code in the app.",
     kinds: { vets: "Vets", emergency: "Emergency", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet friendly", parks: "Parks", cafes: "Cafés", petShops: "Pet shops" },
     markets: { sg: "Singapore", "my-jb": "Johor Bahru", "my-kk": "Kota Kinabalu", "my-kv": "Klang Valley" }, locale: "en-GB"
   };
@@ -130,7 +132,8 @@
   // The server's letters: no 0/O, 1/I/L (functions/lib/explore/owner.js).
   var raw = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   var code = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/.test(raw) ? raw : "";
-  function problem(text) { $("title").textContent = T.problemTitle; $("problem").textContent = text; $("problem").hidden = false; $("card").hidden = true; $("pitch").hidden = true; $("steps").hidden = true; $("open").hidden = true; $("retry").hidden = true; $("fine").hidden = true; }
+  var ready = $("title").textContent;   // in the page's language by now
+  function problem(text) { $("why").hidden = true; $("title").textContent = T.problemTitle; $("problem").textContent = text; $("problem").hidden = false; $("card").hidden = true; $("pitch").hidden = true; $("steps").hidden = true; $("open").hidden = true; $("retry").hidden = true; $("fine").hidden = true; }
   if (!code) { problem(T.missing); return; }
   $("open").href = "pawconnect://invite?c=" + code;
   $("code").textContent = code.slice(0, 4) + " " + code.slice(4);
@@ -140,7 +143,7 @@
   // No signal, or our server is having trouble: the code still works in the app, so it stays on the page with the steps, and Try again.
   function unavailable() {
     document.querySelector(".pic").hidden = true; $("name").textContent = T.yours; $("line").textContent = ""; $("untilbox").hidden = true;
-    $("card").hidden = false; $("pitch").textContent = T.failed; $("pitch").hidden = false; $("fine").textContent = T.fineAny;
+    $("card").hidden = false; $("title").textContent = T.failedTitle; $("why").textContent = T.failed; $("why").hidden = false; $("pitch").hidden = true; $("fine").textContent = T.fineAny;
     $("retry").hidden = false; $("retry").disabled = false;
   }
   var answered = false;   // once the server has answered, a slower or failed try changes nothing
@@ -154,6 +157,7 @@
         if (res.status === 404) { answered = true; problem(T.missing); return; }
         if (!res.ok || !res.j.invite) { unavailable(); return; }
         answered = true;
+        $("title").textContent = ready; $("why").hidden = true;
         $("retry").hidden = true; $("untilbox").hidden = false;
         var v = res.j.invite;
         $("name").textContent = v.name;

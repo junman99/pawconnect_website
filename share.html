@@ -175,7 +175,10 @@
     .pc-share #card.is-moment { margin-top: 22px; }
     .pc-share #card.is-moment #open { margin-top: 0; background: var(--kit-coral); color: #fff; box-shadow: none; }
     .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); }
-    .pc-share main .toolbar { top:calc(max(14px,env(safe-area-inset-top)) + 2px); }   /* level with the logo */
+    /* The language link is level with the logo, and takes its own line when large text leaves no room. The paper colour keeps it off the picture. */
+    .pc-share .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 2px -22px 0; padding: 0 16px 0 22px; background: var(--paper); }
+    .pc-share .top .brand { margin: 0; }
+    .pc-share .top .toolbar { position: static; margin-left: auto; }
     .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
     .pc-share .soon span { display: block; text-align: center; }
     .pc-share .soon b { margin: 0; }
@@ -200,8 +203,7 @@
 </head>
 <body class="pc-landing pc-share">
   <main class="shell">
-    <div class="toolbar"><a class="langlink" href="/zh/share.html" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" id="langlink">中文</a><button type="button" class="theme" id="themebtn" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button></div>
-            <a class="brand" href="index.html"><img src="assets/logo-primary.svg" alt="" width="40" height="40"><span>PawConnect</span></a>
+    <div class="top"><a class="brand" href="index.html"><img src="assets/logo-primary.svg" alt="" width="40" height="40"><span>PawConnect</span></a><div class="toolbar"><a class="langlink" href="/zh/share.html" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" id="langlink">中文</a><button type="button" class="theme" id="themebtn" aria-label="Switch theme"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button></div></div>
 
     <section class="card" id="card">
       <div class="faces" aria-hidden="true">

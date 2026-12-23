@@ -113,13 +113,15 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     });
   });
   both('The finder reads our own words, on the screen, when sending fails or works', async (zh, at) => {
-    const cases = [['offline', zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead."], [json({ error: 'Too many reports. The owner has already been notified.' }, 429), zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead."],
-      [json({ ok: true }), zh ? '已通知主人。' : 'The owner has been alerted.']];
-    for (const [answer, words] of cases) await open('finder-send', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer : pet(), { zh }, async page => {
+    const call = zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead.", retry = zh ? '发送失败。请检查网络后重试。' : "Couldn't send. Check your connection and try again.";
+    const later = zh ? '暂时无法发送，请过几分钟再试。' : "Couldn't send right now. Try again in a few minutes.", sent = zh ? '已通知主人。' : 'The owner has been alerted.';
+    const many = json({ error: 'Too many reports. The owner has already been notified.' }, 429), noPhone = { primaryPhone: '', backupPhone: '' }, onlyBackup = { primaryPhone: '' };
+    const cases = [['offline', call], [many, call], [broken, call, onlyBackup], ['offline', retry, noPhone], [broken, retry, noPhone], [many, later, noPhone], [json({ ok: true }), sent], [json({ ok: true }), sent, noPhone]];
+    for (const [answer, words, owner] of cases) await open('finder-send', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer : pet(owner), { zh }, async page => {
       await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me');
       await page.locator('#sendFound').evaluate(e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight)); await page.locator('#sendFound').click(); await page.waitForTimeout(250);
       const status = page.getByRole('status'); assert.ok((await status.innerText()).startsWith(words), await status.innerText());
-      const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height));
+      const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height)); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
     });
   });
   both('W-02 group invite: the card, and nothing about the group', async (zh, at) => {
@@ -154,11 +156,12 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   for (const zh of [false, true]) test('W-10 owner invitation: a failing server still shows the code' + (zh ? ' (Chinese)' : ''), async () => {
     for (const [why, answer] of [['500', () => broken], ['429', () => json({}, 429)], ['html', () => ({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })], ['offline', () => 'offline']]) {
       const seen = await open('invite-' + why, '/invite.html?c=K7Q4MZ', answer, { zh });
-      assert.match(seen.text, /K7Q4 MZ/, why); assert.ok(seen.links.includes(zh ? '重试' : 'Try again'), why); assert.ok(seen.links.includes('pawconnect://invite?c=K7Q4MZ'), why); assert.ok(seen.text.includes(zh ? '从 App Store 下载' : 'Get PawConnect from the App Store'), why);
+      assert.match(seen.text, /K7Q4 MZ/, why); assert.equal(seen.h1, zh ? '暂时无法查看邀请' : "We couldn't check your invitation", why); assert.ok(seen.text.indexOf(zh ? '请重试，或在 App 里输入邀请码。' : 'Try again, or type the code in the app.') < seen.text.indexOf('K7Q4 MZ'), 'the reason comes first'); assert.ok(seen.links.includes(zh ? '重试' : 'Try again'), why); assert.ok(seen.links.includes('pawconnect://invite?c=K7Q4MZ'), why); assert.ok(seen.text.includes(zh ? '从 App Store 下载' : 'Get PawConnect from the App Store'), why);
     }
     const silent = await open('invite-silent', '/invite.html?c=K7Q4MZ', () => 'slow', { zh, wait: 5400 });
     assert.match(silent.text, /K7Q4 MZ/); assert.ok(silent.links.includes(zh ? '重试' : 'Try again'));
     const again = await open('invite-again', '/invite.html?c=K7Q4MZ', (u, n) => n === 1 ? broken : invite, { zh }, async page => { await page.click('#retry'); await page.waitForTimeout(300); });
+    assert.equal(again.h1, zh ? '你在 PawConnect 的页面已准备好' : 'Your page on PawConnect is ready'); assert.ok(!/Try again, or|请重试，或/.test(again.text));
     assert.match(again.text, /Happy Paws Grooming/); assert.match(again.text, /2027|2026/); assert.ok(!again.links.includes(zh ? '重试' : 'Try again'));
     const none = await open('invite-404', '/invite.html?c=K7Q4MZ', () => missing, { zh }); assert.ok(!/K7Q4 MZ/.test(none.text)); assert.ok(!none.links.includes(zh ? '重试' : 'Try again'));
   });
@@ -201,6 +204,13 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('The header stays on one line at the ordinary text size', async (zh, at) => {
     for (const width of [320, 360, 361, 375, 390, 430]) await open('header', at + '/support.html', undefined, { zh, width }, async page => {
       const box = await page.locator('.pc-header').boundingBox(); assert.ok(box.height < 70, `${width}: ${box.height}`);
+    });
+  });
+  both('The language link is level with the logo, and never touches it at large text', async (zh, at) => {
+    for (const address of ['/share.html?k=group&code=aB3dE5gH7jK9', '/recovery.html?t=madeup']) for (const [width, scale] of [[375, 1], [320, 1], [375, 1.5], [320, 1.5], [320, 2]]) await open(`top-${width}-${scale}`, at + address, () => address.startsWith('/rec') ? pet() : missing, { zh, width }, async page => {
+      await page.evaluate(k => { for (const [e, size] of [...document.querySelectorAll('.top *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)])) e.style.setProperty('font-size', size * k + 'px', 'important'); }, scale);
+      const [logo, link] = [await page.locator('.brand').boundingBox(), await page.locator('#langlink').boundingBox()], level = Math.abs(logo.y + logo.height / 2 - link.y - link.height / 2) < 1;
+      assert.ok(level ? link.x - logo.x - logo.width >= 12 : scale > 1 && link.y >= logo.y + logo.height, `${address} ${width} ${scale}: ${JSON.stringify([logo, link])}`);
     });
   });
   both('Large text: Help, legal and group pages never scroll sideways', async (zh, at) => {

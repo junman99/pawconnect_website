@@ -3,8 +3,10 @@
    It follows the phone. The colours are the outreach page's dark set (functions/lib/explore/business.js in the app repo). */
 /* Coral letters on a peach surface reach 4.5:1. */
 .pc-recovery .fallback-photo{color:var(--kit-coral-dark)}
-/* The finder's page: the language link is level with the logo. */
-.pc-recovery .langlink{top:calc(max(14px,env(safe-area-inset-top)) + 2px)}
+/* The finder's page: the language link is level with the logo, and takes its own line when large text leaves no room. */
+.pc-recovery .top{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;margin:2px -6px 12px 0}
+.pc-recovery .top .brand{margin:0;min-height:44px}
+.pc-recovery .top .langlink{position:static;margin-left:auto}
 /* Large text: the header takes a second line and long words and addresses break, so Help and legal pages never scroll sideways. */
 @media (max-width:899px){.pc-header .pc-wrap,.pc-header .pc-actions{flex-wrap:wrap;column-gap:8px}}
 @media (max-width:374px){.pc-header .pc-brand{font-size:0;gap:0}}   /* narrow phones: the logo mark alone, so the header is one line */
