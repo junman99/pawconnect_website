@@ -29,12 +29,12 @@
     // so a kind can never be in one and missing from the other. A kind that is not here (walk, badge) has no page in the app.
     window.pcShareLink = (function () {
       var ID = /^[A-Za-z0-9_-]{6,128}$/;
-      // A post's id is a UUID (the app makes it), or Firestore's own 20 letters and digits. Any other length is a link that was cut short:
-      // the server answers 403 for it, exactly as for a deleted post, so the page has to notice it here.
-      var POST = /^(?:[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[A-Za-z0-9]{20})$/;
+      // A post's id is a UUID (the app makes it), or Firestore's own 20 letters and digits. Any other shape is probably a link that was cut
+      // short. The server answers 403 for it, exactly as for a deleted post, so "odd" tells the page which of the two to say.
+      var WHOLE_POST = /^(?:[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[A-Za-z0-9]{20})$/;
       var KINDS = {
-        post:      { opens: "post",      from: "id",   ok: POST },
-        zoomie:    { opens: "post",      from: "id",   ok: POST },
+        post:      { opens: "post",      from: "id",   ok: ID, whole: WHOLE_POST },
+        zoomie:    { opens: "post",      from: "id",   ok: ID, whole: WHOLE_POST },
         pet:       { opens: "pet",       from: "id",   ok: ID },
         profile:   { opens: "profile",   from: "id",   ok: /^[A-Za-z0-9._]{1,30}$/ },
         milestone: { opens: "milestone", from: "id",   ok: ID },
@@ -48,7 +48,7 @@
       var rule = Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
       var value = rule ? p.get(rule.from) || "" : "";
       var valid = !!rule && rule.ok.test(value);
-      return { kinds: Object.keys(KINDS), kind: kind, opens: !!rule, valid: valid, value: valid ? value : "",
+      return { kinds: Object.keys(KINDS), kind: kind, opens: !!rule, valid: valid, odd: valid && !!rule.whole && !rule.whole.test(value), value: valid ? value : "",
                app: valid ? "pawconnect://" + rule.opens + "?" + rule.from + "=" + encodeURIComponent(value) : "" };
     })();
     if (window.pcShareLink.app) document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721, app-argument=" + window.pcShareLink.app);
@@ -176,6 +176,7 @@
     .pc-share #card.is-moment #open { margin-top: 0; background: var(--kit-coral); color: #fff; box-shadow: none; }
     .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); }
     .pc-share main .toolbar { top:calc(max(14px,env(safe-area-inset-top)) + 2px); }   /* level with the logo */
+    .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
     .pc-share .soon span { display: block; text-align: center; }
     .pc-share .soon b { margin: 0; }
     .update { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--coral-dark); text-underline-offset: 3px; }
@@ -322,11 +323,15 @@
       var broken = !!c && link.opens && !valid;
       $("open").textContent = valid ? UI[L].openIn : UI[L].open;
       $("open").setAttribute("href", link.app || "pawconnect://");
-      if (broken) {
-        // A known kind with a broken id or code: say so, and leave the app and the App Store one tap away.
+      if (broken) showBroken();
+      // A known kind with a broken id or code: say so, and leave the app and the App Store one tap away.
+      function showBroken() {
         $("chip").classList.add("hidden");
         $("headline").textContent = UI[L].brokenHead;
         $("lead").textContent = UI[L].broken;
+        $("open").textContent = UI[L].open;
+        $("open").setAttribute("href", "pawconnect://");
+        document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721");
         document.title = UI[L].brokenHead + " | PawConnect";
       }
       if (kind === "join" && valid) {
@@ -337,11 +342,13 @@
       }
       // W-02: App Store 2.1 knows neither of these links, so its "Open" does nothing. Goes when the two join the association file.
       if ((kind === "club" || kind === "group") && valid) $("update").classList.remove("hidden");
+      if ((kind === "club" || kind === "group") && valid) {
+        $("momentNote").textContent = UI[L].tapAgain;
+        $("momentNote").classList.remove("hidden");
+      }
       if (kind === "group" && valid) {
         // W-02: the group's name, photo and size are never shown: anyone holding a forwarded link would see them without signing in.
         $("features").classList.add("hidden");
-        $("momentNote").textContent = UI[L].tapAgain;
-        $("momentNote").classList.remove("hidden");
       }
 
       // CREATE2 step 4: a shared post or Zoomie shows the moment itself. Posts are public in the app (a signed-out person reads one by id),
@@ -418,8 +425,7 @@
             img.onload = function () {
               $("momentBy").textContent = L === "zh" ? "PawConnect 上的俱乐部" : "A club on PawConnect";
               $("getMoment").textContent = UI[L].get;
-              $("momentNote").textContent = UI[L].tapAgain;
-              ["moment", "getMoment", "momentNote"].forEach(function (x) { $(x).classList.remove("hidden"); });
+              ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
               $("card").classList.add("is-moment");
               reveal("shown");
             };
@@ -527,28 +533,34 @@
           ]).then(function (both) {
             var names = both[0].filter(Boolean).join(" + ");
             var who = both[1];
-            $("momentBy").textContent = who ? M.by(who) : M.byPlain;
+            // The card changes only once the photo has loaded; a photo that fails leaves the ordinary card.
             var img = $("momentPhoto");
-            img.alt = M.alt(names);
+            img.onerror = function () { reveal("plain"); };
+            img.onload = function () {
+              $("momentBy").textContent = who ? M.by(who) : M.byPlain;
+              img.alt = M.alt(names);
+              if (!zoomie && aspect > 0) img.parentNode.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, aspect)));
+              if (zoomie) $("momentPlay").classList.remove("hidden");
+              $("headline").textContent = M.head;
+              var line = [names, place].filter(Boolean).join(" · ");
+              $("lead").textContent = line;
+              if (!line) $("lead").classList.add("hidden");
+              $("getMoment").textContent = M.get;
+              $("momentNote").textContent = M.note;
+              $("moment").classList.remove("hidden");
+              $("getMoment").classList.remove("hidden");
+              $("momentNote").classList.remove("hidden");
+              $("steps").classList.add("hidden");
+              card.classList.add("is-moment");
+              document.title = (names || M.byPlain) + " | PawConnect";
+              reveal("shown");
+            };
             img.src = photo;
-            if (!zoomie && aspect > 0) img.parentNode.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, aspect)));
-            if (zoomie) $("momentPlay").classList.remove("hidden");
-            $("headline").textContent = M.head;
-            var line = [names, place].filter(Boolean).join(" · ");
-            $("lead").textContent = line;
-            if (!line) $("lead").classList.add("hidden");
-            $("getMoment").textContent = M.get;
-            $("momentNote").textContent = M.note;
-            $("moment").classList.remove("hidden");
-            $("getMoment").classList.remove("hidden");
-            $("momentNote").classList.remove("hidden");
-            $("steps").classList.add("hidden");
-            card.classList.add("is-moment");
-            document.title = (names || M.byPlain) + " | PawConnect";
-            var done = function () { reveal("shown"); };
-            img.onload = done; img.onerror = done;
           });
-        }).catch(function (error) { if (error.message === "gone") { showGone(); reveal("gone"); } else reveal("plain"); });
+        }).catch(function (error) {
+          if (error.message !== "gone") { reveal("plain"); return; }
+          if (link.odd) { showBroken(); reveal("broken"); } else { showGone(); reveal("gone"); }
+        });
       }
     })();
   </script>

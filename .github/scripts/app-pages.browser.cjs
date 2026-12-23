@@ -33,13 +33,14 @@ const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Sh
 const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
 
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350 } = {}, act) {
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350, noPhoto = false } = {}, act) {
   const context = await browser.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   try {
     const page = await context.newPage(), errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route(u => u.origin !== base, route => {
       const url = route.request().url(); calls.push(url);
+      if (/\.webp/.test(url) && noPhoto) return route.abort();
       if (/\.webp/.test(url)) return route.fulfill({ path: path.join(site, 'assets/brand/mascot-shiba.webp'), contentType: 'image/webp' });
       const a = answer(url, calls.length);
       return a === 'offline' ? route.abort() : a === 'slow' ? undefined : route.fulfill(a);
@@ -94,11 +95,32 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", kind); assert.ok(seen.links.includes('pawconnect://')); assert.equal(seen.calls.length, 0);
     }
   });
-  both('W-03 a post or Zoomie link that was cut short is broken, not deleted', async (zh, at) => {
+  both('W-03 a cut-short post link: the server is asked first, then it is broken, not deleted', async (zh, at) => {
     for (const kind of ['post', 'zoomie']) for (const id of ['abcdef', '3F2504E0-4F89-41D3-9A0C']) {
-      const seen = await open('cut-short', `${at}/share.html?k=${kind}&id=${id}`, goneAsLive, { zh });
-      assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", `${kind} ${id}`); assert.equal(seen.banner, 'app-id=6760605721'); assert.equal(seen.calls.length, 0, 'asks the server nothing');
+      const address = `${at}/share.html?k=${kind}&id=${id}`, seen = await open('cut-short', address, goneAsLive, { zh });
+      assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", `${kind} ${id}`); assert.equal(seen.banner, 'app-id=6760605721'); assert.ok(seen.links.includes('pawconnect://'));
+      const old = await open('old-id', address, url => url.includes('/posts/') ? post : missing, { zh }); assert.ok(old.links.includes('pawconnect://post?id=' + id), 'an older post with this id is shown'); assert.ok(old.images >= 1);
+      const busy = await open('old-id-busy', address, () => broken, { zh }); assert.ok(busy.links.includes('pawconnect://post?id=' + id), 'unclear: the ordinary card');
     }
+  });
+  both('A shared post whose photo fails keeps the ordinary card', async (zh, at) => {
+    const seen = await open('photo-fails', at + POST, url => url.includes('/posts/') ? post : missing, { zh, noPhoto: true });
+    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 2, 'only the logo and the App Store badge'); assert.ok(inApp(seen));
+  });
+  both('W-07 PawAI\'s privacy link opens at the PawAI part', async (zh, at) => {
+    for (const hash of zh ? ['pawai-assistant', 's6'] : ['pawai-assistant']) await open('pawai', `${at}/privacy.html#${hash}`, undefined, { zh }, async page => {
+      const top = await page.locator('h2#pawai-assistant').evaluate(e => e.getBoundingClientRect().top); assert.ok(top > -30 && top < 334, `${hash}: ${top}`);
+    });
+  });
+  both('The finder reads our own words, on the screen, when sending fails or works', async (zh, at) => {
+    const cases = [['offline', zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead."], [json({ error: 'Too many reports. The owner has already been notified.' }, 429), zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead."],
+      [json({ ok: true }), zh ? '已通知主人。' : 'The owner has been alerted.']];
+    for (const [answer, words] of cases) await open('finder-send', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer : pet(), { zh }, async page => {
+      await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me');
+      await page.locator('#sendFound').evaluate(e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight)); await page.locator('#sendFound').click(); await page.waitForTimeout(250);
+      const status = page.getByRole('status'); assert.ok((await status.innerText()).startsWith(words), await status.innerText());
+      const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height));
+    });
   });
   both('W-02 group invite: the card, and nothing about the group', async (zh, at) => {
     await open('group-320', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh, width: 320 });
@@ -124,6 +146,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const seen = await open('club', at + CLUB, () => club({ coverURL: MEDIA }), { zh });
     assert.equal(seen.h1, 'Shiba Club SG'); assert.ok(seen.text.includes(zh ? '1284 名成员 · Bishan' : '1,284 members · Bishan')); assert.ok(seen.links.includes('pawconnect://club?id=club123456')); assert.ok(store(seen)); assert.ok(seen.images >= 1);
     const plain = await open('club-no-picture', at + CLUB, () => club({ photoURL: 'https://evil.example/x.webp', memberCount: 1 }), { zh });
+    assert.ok(plain.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
     assert.equal(plain.h1, 'Shiba Club SG'); assert.ok(plain.text.includes(zh ? '1 名成员 ·' : '1 member ·')); assert.ok(!plain.calls.some(c => c.includes('evil')));
     // 404 is also the answer for a club that is unlisted or not active, so it never says the club is gone; 429 is the hourly limit.
     for (const answer of [() => missing, () => json({ error: 'Too many requests.' }, 429), () => broken, () => 'offline']) { const s1 = await open('club-unknown', at + CLUB, answer, { zh }); assert.equal(s1.h1, zh ? '朋友分享了一个俱乐部' : 'A friend shared a club'); assert.ok(inApp(s1)); }
@@ -133,6 +156,8 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const seen = await open('invite-' + why, '/invite.html?c=K7Q4MZ', answer, { zh });
       assert.match(seen.text, /K7Q4 MZ/, why); assert.ok(seen.links.includes(zh ? '重试' : 'Try again'), why); assert.ok(seen.links.includes('pawconnect://invite?c=K7Q4MZ'), why); assert.ok(seen.text.includes(zh ? '从 App Store 下载' : 'Get PawConnect from the App Store'), why);
     }
+    const silent = await open('invite-silent', '/invite.html?c=K7Q4MZ', () => 'slow', { zh, wait: 5400 });
+    assert.match(silent.text, /K7Q4 MZ/); assert.ok(silent.links.includes(zh ? '重试' : 'Try again'));
     const again = await open('invite-again', '/invite.html?c=K7Q4MZ', (u, n) => n === 1 ? broken : invite, { zh }, async page => { await page.click('#retry'); await page.waitForTimeout(300); });
     assert.match(again.text, /Happy Paws Grooming/); assert.match(again.text, /2027|2026/); assert.ok(!again.links.includes(zh ? '重试' : 'Try again'));
     const none = await open('invite-404', '/invite.html?c=K7Q4MZ', () => missing, { zh }); assert.ok(!/K7Q4 MZ/.test(none.text)); assert.ok(!none.links.includes(zh ? '重试' : 'Try again'));
@@ -172,6 +197,18 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     for (const page of ['report-a-problem', 'privacy']) await open('toc', `${at}/${page}.html`, undefined, { zh }, async p => seen.push(await p.locator('.toc summary').evaluate(e => {
       const c = getComputedStyle(e), nav = e.closest('.toc').getBoundingClientRect(); return [e.parentElement.open, c.paddingLeft, c.font, c.letterSpacing, c.color, nav.left, nav.height, e.textContent].join('|'); })));
     assert.equal(seen[0], seen[1]); assert.match(seen[0], /^false\|/);
+  });
+  both('The header stays on one line at the ordinary text size', async (zh, at) => {
+    for (const width of [320, 360, 361, 375, 390, 430]) await open('header', at + '/support.html', undefined, { zh, width }, async page => {
+      const box = await page.locator('.pc-header').boundingBox(); assert.ok(box.height < 70, `${width}: ${box.height}`);
+    });
+  });
+  both('Large text: Help, legal and group pages never scroll sideways', async (zh, at) => {
+    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
+      await open('large-text', at + address, undefined, { zh, width }, page => page.evaluate(k => {   // open() fails the test if the page is wider than the screen
+        const all = [...document.querySelectorAll('body *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize), getComputedStyle(e).lineHeight]);
+        for (const [e, size, line] of all) { e.style.setProperty('font-size', size * k + 'px', 'important'); if (line !== 'normal') e.style.setProperty('line-height', (parseFloat(line) / size).toFixed(3), 'important'); }
+      }, scale));
   });
   const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
   for (const at of ['', '/zh']) {

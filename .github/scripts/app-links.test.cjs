@@ -45,15 +45,15 @@ for (const page of pages) {
       assert.equal(link.valid, false, query); assert.equal(link.app, '', query); assert.equal(banner, '', query);
     }
   });
-  test(page + ': a post or Zoomie link that was cut short is not a link', () => {
+  test(page + ': a post or Zoomie id that may have been cut short is marked, not refused', () => {
     for (const kind of ['post', 'zoomie']) {
-      for (const id of [POST, POST.toLowerCase(), OLD_POST]) assert.equal(run(page, `?k=${kind}&id=${id}`).link.valid, true, kind + ' ' + id);
+      for (const id of [POST, POST.toLowerCase(), OLD_POST]) { const { link } = run(page, `?k=${kind}&id=${id}`); assert.equal(link.valid, true, id); assert.equal(link.odd, false, id); }
       for (const whole of [POST, OLD_POST]) for (let n = 0; n < whole.length; n++) {
-        const { link, banner } = run(page, `?k=${kind}&id=${whole.slice(0, n)}`);
-        assert.equal(link.valid, false, `${kind} cut to ${n}`); assert.equal(link.app, ''); assert.equal(banner, '');
+        const { link } = run(page, `?k=${kind}&id=${whole.slice(0, n)}`);
+        assert.equal(link.valid, n >= 6, `${kind} cut to ${n}`); assert.equal(link.odd, n >= 6, `${kind} cut to ${n}`);
       }
-      assert.equal(run(page, `?k=${kind}&id=${POST}A`).link.valid, false, kind + ' too long');
     }
+    for (const kind of ['pet', 'place', 'club']) assert.equal(run(page, `?k=${kind}&id=${ID}`).link.odd, false, kind);
   });
 }
 

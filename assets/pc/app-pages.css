@@ -5,6 +5,10 @@
 .pc-recovery .fallback-photo{color:var(--kit-coral-dark)}
 /* The finder's page: the language link is level with the logo. */
 .pc-recovery .langlink{top:calc(max(14px,env(safe-area-inset-top)) + 2px)}
+/* Large text: the header takes a second line and long words and addresses break, so Help and legal pages never scroll sideways. */
+@media (max-width:899px){.pc-header .pc-wrap,.pc-header .pc-actions{flex-wrap:wrap;column-gap:8px}}
+@media (max-width:374px){.pc-header .pc-brand{font-size:0;gap:0}}   /* narrow phones: the logo mark alone, so the header is one line */
+.doc,.pc-footer{overflow-wrap:anywhere}
 /* A button that ends a block keeps clear of the line under it. */
 .doc__body .card p:last-child:has(> .cta){margin-bottom:24px}
 @media (prefers-color-scheme:dark){

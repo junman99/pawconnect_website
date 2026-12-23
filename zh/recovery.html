@@ -123,7 +123,7 @@
     textarea { min-height: 84px; resize: vertical; }
     .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-weight: 600; font-size: 14px; line-height: 1.35; }
     .check input { width: 20px; height: 20px; margin-top: 1px; flex: 0 0 auto; }
-    .status { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-weight: 700; display: none; }
+    .status { margin-top: 12px; scroll-margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; font-weight: 700; display: none; }
     .status.ok { background: var(--ok-bg); color: var(--ok); }
     .status.err { background: var(--danger-bg); color: var(--danger); }
 
@@ -190,7 +190,7 @@
           <input id="foundPhone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel">
           <label id="locationRow" class="check hidden"><input id="shareLocation" type="checkbox"><span>分享我现在的位置，方便主人来接宠物</span></label>
           <button id="sendFound" class="button" type="submit" style="margin-top:14px">发送给主人</button>
-          <div id="foundStatus" class="status"></div>
+          <div role="status"><div id="foundStatus" class="status"></div></div>
         </form>
         <div id="message" class="alert note"><strong>主人的留言</strong><span id="messageText"></span></div>
 
@@ -286,6 +286,7 @@
       el.className = "status " + kind;
       el.textContent = text;
       el.style.display = "block";
+      el.scrollIntoView({ block: "nearest" });   // the button is often at the bottom edge, and the answer comes under it
     }
 
     function getPosition() {
@@ -334,8 +335,7 @@
               longitude: position ? position.longitude : null
             })
           });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.error || S.sendFailed);
+          if (!response.ok) throw new Error("status " + response.status);
           setStatus("ok", S.alerted(name));
           send.textContent = S.sent;
           if (wantsLocation && !position) {
@@ -344,7 +344,7 @@
         } catch (error) {
           send.disabled = false;
           send.textContent = S.sendToOwner;
-          setStatus("err", error.message || S.sendFailed);
+          setStatus("err", S.sendFailed);   // never the browser's or the server's own words: they are in English, or say "Failed to fetch"
         }
       });
     }

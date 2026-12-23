@@ -143,12 +143,17 @@
     $("card").hidden = false; $("pitch").textContent = T.failed; $("pitch").hidden = false; $("fine").textContent = T.fineAny;
     $("retry").hidden = false; $("retry").disabled = false;
   }
+  var answered = false;   // once the server has answered, a slower or failed try changes nothing
   function load() {
+    var timer = setTimeout(function () { if (!answered) unavailable(); }, 5000);   // it may never answer: show the code by then
     fetch(api + "?c=" + code, { headers: { Accept: "application/json" } })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function (res) {
-        if (res.status === 404) { problem(T.missing); return; }
+        clearTimeout(timer);
+        if (answered) return;
+        if (res.status === 404) { answered = true; problem(T.missing); return; }
         if (!res.ok || !res.j.invite) { unavailable(); return; }
+        answered = true;
         $("retry").hidden = true; $("untilbox").hidden = false;
         var v = res.j.invite;
         $("name").textContent = v.name;
@@ -166,7 +171,7 @@
         if (v.taken || v.state === "used") over(T.takenTitle, T.taken);
         else if (v.expiresAt && v.expiresAt < Date.now()) over(T.endedTitle, T.ended);
       })
-      .catch(unavailable);
+      .catch(function () { clearTimeout(timer); if (!answered) unavailable(); });
   }
   $("retry").addEventListener("click", function () { $("retry").disabled = true; load(); });
   load();
