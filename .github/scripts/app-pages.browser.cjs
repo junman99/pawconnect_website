@@ -248,4 +248,22 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.equal(await page.evaluate(() => document.querySelectorAll('link[href*="app-pages.css"]').length), 0, address);
     });
   });
+  test('For business: the photo buttons can always be seen on a phone, and appear on hover or focus with a mouse', async () => {
+    for (const phone of [true, false]) {
+      const context = await browser.newContext(phone ? { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), page = await context.newPage();
+      try {
+        // The Photos page sits behind the shop's sign-in, so its markup (business.js, photos()) is put on a page with the real stylesheet.
+        await page.goto(base + '/404.html');
+        await page.setContent(`<link rel="stylesheet" href="${base}/business/business.css"><button id="away">x</button><div class="photos"><div class="photo"><div class="tools"><button>Make cover</button><button>Remove</button></div></div></div>
+          <div class="thumbs"><div class="photo"><div class="tools"><button>Remove</button></div></div></div>`, { waitUntil: 'load' });
+        await page.addStyleTag({ content: '.tools { transition: none !important; }' });
+        const seen = where => page.evaluate(w => getComputedStyle(document.querySelector(w + ' .tools')).opacity, where);
+        assert.equal(await seen('.photos'), phone ? '1' : '0'); assert.equal(await seen('.thumbs'), '1');
+        if (phone) continue;
+        await page.hover('.photos .photo'); assert.equal(await seen('.photos'), '1', 'hover');
+        await page.hover('#away'); assert.equal(await seen('.photos'), '0', 'pointer gone');
+        await page.focus('.photos .tools button'); assert.equal(await seen('.photos'), '1', 'keyboard');
+      } finally { await context.close(); }
+    }
+  });
 });
