@@ -110,7 +110,8 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     assert.equal(seen.h1, 'Shiba Club SG'); assert.ok(seen.text.includes(zh ? '1284 名成员 · Bishan' : '1,284 members · Bishan')); assert.ok(seen.links.includes('pawconnect://club?id=club123456')); assert.ok(store(seen)); assert.ok(seen.images >= 1);
     const plain = await open('club-no-picture', at + CLUB, () => club({ photoURL: 'https://evil.example/x.webp', memberCount: 1 }), { zh });
     assert.equal(plain.h1, 'Shiba Club SG'); assert.ok(plain.text.includes(zh ? '1 名成员 ·' : '1 member ·')); assert.ok(!plain.calls.some(c => c.includes('evil')));
-    for (const answer of [() => missing, () => broken, () => 'offline']) { const s1 = await open('club-unknown', at + CLUB, answer, { zh }); assert.equal(s1.h1, zh ? '朋友分享了一个俱乐部' : 'A friend shared a club'); assert.ok(inApp(s1)); }
+    // 404 is also the answer for a club that is unlisted or not active, so it never says the club is gone; 429 is the hourly limit.
+    for (const answer of [() => missing, () => json({ error: 'Too many requests.' }, 429), () => broken, () => 'offline']) { const s1 = await open('club-unknown', at + CLUB, answer, { zh }); assert.equal(s1.h1, zh ? '朋友分享了一个俱乐部' : 'A friend shared a club'); assert.ok(inApp(s1)); }
   });
   for (const zh of [false, true]) test('W-10 owner invitation: a failing server still shows the code' + (zh ? ' (Chinese)' : ''), async () => {
     for (const [why, answer] of [['500', () => broken], ['429', () => json({}, 429)], ['html', () => ({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })], ['offline', () => 'offline']]) {
