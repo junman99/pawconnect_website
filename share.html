@@ -169,7 +169,7 @@
     /* With a picture: it starts right under the header, and "Open in PawConnect" is the only solid button (white on BE493A is 5:1). */
     .pc-share #card.is-moment { margin-top: 22px; }
     .pc-share #card.is-moment #open { margin-top: 0; background: var(--kit-coral); color: #fff; box-shadow: none; }
-    .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); }
+    @media (hover: hover) { .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); } }
     /* The language link is level with the logo, and takes its own line when large text leaves no room. The paper colour keeps it off the picture. */
     .pc-share .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 2px -22px 0; padding: 0 16px 0 22px; background: var(--paper); }
     .pc-share .top .brand { margin: 0; }
