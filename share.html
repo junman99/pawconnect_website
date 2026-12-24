@@ -159,7 +159,7 @@
     /* A shared post or Zoomie is shown whole, in the shape it has in the app: as wide as the card, or 74% of the screen tall if that comes first, so
        the player's buttons and the top of the headline are on the first screen. */
     .photo.whole { aspect-ratio: var(--shape); width: min(100%, calc(min(74vh, 720px) * var(--shape))); width: min(100%, calc(min(74svh, 720px) * var(--shape))); max-height: none; margin-left: auto; margin-right: auto; }
-    .photo video { position: absolute; inset: -1px; display: block; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; background: #171211; }
+    .photo video { position: absolute; inset: -1px; display: block; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; } /* no background: Safari drops the poster at the tap, and the picture below must stay until the film starts */
     .play { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; display: grid; place-items: center; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .play span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #29262dcc; }
     .play:focus-visible { outline: 3px solid var(--coral-dark); outline-offset: -3px; }
@@ -606,10 +606,10 @@
             img.onload = function () {
               $("momentBy").textContent = who ? M.by(who) : M.byPlain;
               img.alt = M.alt(names);
-              // The app's own limits: a photo is 4:5 at the tallest and 1.91:1 at the widest, a Zoomie is upright.
+              // The app's own limits: a photo in the feed is 3:4 at the tallest and 1.91:1 at the widest, a Zoomie is upright.
               var shape = zoomie ? img.naturalWidth / img.naturalHeight || 0.5625 : aspect > 0 ? aspect : img.naturalWidth / img.naturalHeight || 0.8;
               img.parentNode.classList.add("whole");
-              img.parentNode.style.setProperty("--shape", String(Math.min(1.91, Math.max(zoomie ? 0.5 : 0.8, shape))));
+              img.parentNode.style.setProperty("--shape", String(Math.min(1.91, Math.max(zoomie ? 0.5 : 0.75, shape))));
               if (zoomie) {
                 var film = ours(text(post, "videoURL", 2048));
                 if (film) playable(film, photo, img.alt);

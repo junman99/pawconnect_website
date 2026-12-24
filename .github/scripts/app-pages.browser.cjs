@@ -106,6 +106,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
         await page.getByRole('button', { name: zh ? '播放视频' : 'Play the video' }).click(); await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0 && !v.error; });
         assert.deepEqual(await page.evaluate(() => { const v = document.querySelector('video'); return [v.controls, v.playsInline, v.muted, v.getBoundingClientRect().height >= v.parentNode.getBoundingClientRect().height]; }), [true, true, false, true]);
         assert.equal(await page.isVisible('#momentPlay'), false);
+        assert.equal(await page.locator('video').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'WL-20: the picture shows through until the film starts'); assert.ok(await page.isVisible('#momentPhoto'));
       });
       assert.equal(seen.calls.filter(u => u.endsWith('film.mp4')).length > 0, true); assert.ok(inApp(seen));
     }
@@ -118,7 +119,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   });
   both('A shared photo is shown whole, in the shape the app gives it', async (zh, at) => {
     const photo = ratio => json({ fields: { isDeleted: { booleanValue: false }, petId: s('pet12345'), ownerId: s('owner123'), imageURLs: { arrayValue: { values: [s(HOST + 'still')] } }, ...(ratio && { imageAspectRatios: { arrayValue: { values: [{ doubleValue: ratio }] } } }) } });
-    for (const [ratio, shape] of [[0.75, 0.8], [1, 1], [1.5, 1.5], [3, 1.91], [null, 0.8]]) for (const width of [320, 440]) await open(`photo-${ratio}-${width}`, at + POST, url => url.endsWith('/still') ? STILL : url.includes('/posts/') ? photo(ratio) : missing, { zh, width }, async page => {
+    for (const [ratio, shape] of [[0.6, 0.75], [0.75, 0.75], [0.8, 0.8], [1, 1], [1.5, 1.5], [3, 1.91], [null, 0.75]]) for (const width of [320, 440]) await open(`photo-${ratio}-${width}`, at + POST, url => url.endsWith('/still') ? STILL : url.includes('/posts/') ? photo(ratio) : missing, { zh, width }, async page => {
       const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - shape) < 0.01, `${ratio}: ${box.width}x${box.height}`); assert.equal(await page.isVisible('#momentPlay'), false);
     });
   });
