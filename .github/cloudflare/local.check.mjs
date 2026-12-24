@@ -16,6 +16,7 @@ const stand = http.createServer((q, r) => {
   if (u.pathname !== '/linkPreview') { r.statusCode = 500; return r.end(); }
   if (q.headers['x-preview-key'] !== 'made-up') { r.statusCode = 403; return r.end('{"error":"No preview"}'); }
   if (id === 'too-many1') { r.statusCode = 429; return r.end('{"title":"no"}'); }
+  if (id === 'waking-up') return setTimeout(() => r.end('{"title":"Awake"}'), 2500);
   if (id === 'slow-answer') return setTimeout(() => r.end('{"title":"late"}'), 6000);
   if (id === 'slow-ending') { r.write('{"title":'); return setTimeout(() => r.end('"late"}'), 6000); }
   if (id === 'private-one') { r.statusCode = 404; return r.end('{"error":"No preview"}'); }
@@ -81,6 +82,12 @@ test('private, deleted, slow or broken: today\'s page, byte for byte, within two
     const start = Date.now(); await same('/share.html?k=pet&id=' + id, 'share.html'); assert.ok(Date.now() - start < 2000, id);
     await same('/recovery.html?t=' + id, 'recovery.html');
   }
+});
+
+test('our server needs 2.5 seconds to wake up: a message app still gets the card, a person gets the page', async () => {
+  const start = Date.now(); await same('/share.html?k=pet&id=waking-up', 'share.html'); assert.ok(Date.now() - start < 2000);
+  const html = await (await fetch(base + '/share.html?k=pet&id=waking-up', { headers: { 'user-agent': 'WhatsApp/2.24.8 i' } })).text();
+  assert.equal(tag(html, 'og:title'), 'Awake');
 });
 
 test('our server is only ever asked for a preview, never for the page that alerts an owner, and never about invitations', async () => {
