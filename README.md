@@ -19,11 +19,22 @@ Checks run without installing application dependencies:
 ```sh
 node --test .github/scripts/campaign.test.cjs .github/scripts/analytics.test.cjs
 python3 .github/scripts/check_growth_site.py --site .
+node --test .github/scripts/app-links.test.cjs
+# Needs Playwright (not in CI): every page the app opens, with made-up server answers; SHOTS=<folder> saves pictures
+node --test .github/scripts/app-pages.browser.cjs
 # After deployment, compare the actual public bytes as well:
 python3 .github/scripts/check_growth_site.py --site . --live
 ```
 
 `.github/workflows/marketing-foundation.yml` runs the consent/attribution tests and static site checks on pushes and pull requests. It does not change hosting or branch protection. The site remains GitHub Pages. There are no changes to native-app behavior, backend rules or private content in this foundation.
+
+## Link previews on Cloudflare (W-04)
+
+- Check it all on this computer, with no account and nothing uploaded (needs `wrangler` 4): `WRANGLER=<path to wrangler> node --test .github/cloudflare/local.check.mjs`. It compares every file and folder address with this repository and tries the previews against a made-up server.
+- A test copy, only on the owner's go: `cd .github/cloudflare && npx wrangler deploy`, then `npx wrangler secret put LINK_PREVIEW_KEY` with the same value as the server's. Without it every page keeps its plain preview. The key never goes into this repository or a message. It answers on a `workers.dev` address that search engines are told to skip. It doesn't touch the domain or the live website.
+- `html_handling` stays `auto-trailing-slash`, with `/*.html` going through the Worker first. So does `/*.mp4`: Cloudflare sends whole files only, and Safari asks for parts of a video. With `none`, the home page and every `/guides/`-style address are "not found"; without the Worker, every `.html` address redirects.
+- **Before the domain moves: the Workers paid plan (5 dollars a month) and an alert on use.** Past the free plan's daily limit Cloudflare answers every `.html` and `.mp4` address with an error instead of the file, so a flood would take down the lost-pet page, shared links, Privacy and Terms. The limit may be shared with the photo server.
+- The switch, on its own go: the domain and `www` (which must go on redirecting to the bare domain), and publishing on every merge to `main`. GitHub Pages stays ready as the way back.
 
 ## Preview
 
@@ -52,9 +63,12 @@ The pages are generated from the app repo (`/Users/junman/PawConnect/scripts/web
 | `index.html`, `zh/index.html` (+ `site.css`, `site.js`) | The home pages: a pinned phone whose screen follows the story (care, moments, Zoomies, chat, PawAI, nearby, PawShop, Pet ID), the creator's video on a coral field with a drawn caption overlay (no box), FAQ. Real app screens and recordings (batch C7), no stock photos, no emoji. Motion is an enhancement and is off for visitors who ask for less motion; a "Pause motion" button stops everything that moves. |
 | `support.html`, `report-a-problem.html`, `privacy.html`, `terms.html` (+ `zh/` twins) | Linked from the app (`AppLinks`) and the App Store. Keep the addresses. Privacy and Terms stay English as the governing text; `zh/privacy.html` and `zh/terms.html` are plain-language Chinese summaries, **not a legal translation**. Wording is a draft for the owner, not legal advice. |
 | `recovery.html`, `zh/recovery.html` | The page a pet's QR tag opens. Keep the address and the `?t=<token>` format forever (printed tags). Both languages live in one script (`STR`), chosen by `<html lang>`. |
-| `share.html`, `zh/share.html` | The page every shared link opens (`?k=post|zoomie|pet|profile|milestone|join|walk|badge`). Fixed copy only, never text from the address. |
-| `.well-known/apple-app-site-association` | Universal Links for `/share.html` only (not `recovery.html`). `.nojekyll` makes GitHub Pages publish this folder. |
+| `share.html`, `zh/share.html` | The page every shared link opens (`?k=post|zoomie|pet|profile|milestone|place|club|join|group|walk|badge`). Fixed copy only, never text from the address. One list in the head (`pcShareLink`) says what the app opens; Safari's banner and the button both read it. A post, Zoomie or place says "isn't here any more" only when the server is clear about it (for a post that is a 403, see `read()`); slow, busy or offline keeps the ordinary card. A group link never shows anything about the group. |
+| `.well-known/apple-app-site-association` | Universal Links for `/share.html` (the kinds in `pcShareLink`, except `club` and `group`) and `/invite.html` (not `recovery.html`). A kind listed here opens the app on every version, also one that does not know it. 2.1 knows neither `club` nor `group` and would open and do nothing, so those two are held back until most people have 2.2 (W-02, "Order of release", in the app repository). Until then their links show the page, with "Nothing opened? Update PawConnect" under the button. `HELD` in `app-links.test.cjs` names them. `.nojekyll` makes GitHub Pages publish this folder. |
 | `commission-factory-*.html`, `CNAME` | Leave exactly as they are. |
+| `.github/cloudflare/`, `_headers`, `.assetsignore` | **Not in use until the website moves to Cloudflare** (W-04; the move needs the owner's go). `worker.mjs` writes the shared pet, post or place into the preview tags of `share.html` and `recovery.html`, from our server's `linkPreview`; anything but a clear answer within 1.2 seconds sends the page as it is. It must never call `getPetRecoveryPublic`, which alerts the owner. |
+
+Dark mode: `assets/pc/app-pages.css` follows the phone on Help, Privacy, Terms, Report a problem and `recovery.html` (and their Chinese twins) only. The home, marketing, share and invitation pages stay light on purpose.
 
 Language handling: every page has hreflang tags and a visible language link; the choice is remembered in the browser (`localStorage` key `pc-lang`, nothing is sent anywhere); a visitor whose browser prefers Chinese is taken from an English page to its Chinese twin on the first visit only (the query string survives), and an explicit visit to a `/zh/` address stays there.
 

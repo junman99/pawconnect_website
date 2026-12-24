@@ -1,0 +1,472 @@
+// Browser checks of the pages people open from the app (W-02, W-03, W-07, W-09, W-10). Needs Playwright, so it is run by hand, not in CI:
+//   node --test .github/scripts/app-pages.browser.cjs        SHOTS=<folder> also saves a picture of each state; SITE=<folder> checks another copy
+// Every server answer is made up here: no real pet, post, club or person is opened, and nobody is alerted.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const site = path.resolve(process.env.SITE || path.join(__dirname, '../..'));
+const shots = process.env.SHOTS;
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg' };
+const server = http.createServer((q, r) => {
+  let file = path.join(site, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (file.endsWith('/')) file += 'index.html';
+  // "filled": the page as Cloudflare sends it, with the shared pet's name and picture in its tags (.github/cloudflare/worker.mjs).
+  const filled = new URL(q.url, 'http://x').searchParams.get('filled');
+  fs.readFile(file, (e, data) => { if (filled) data = data.toString().replace('<html', '<html data-preview=""').replace(/(og:title" content=")[^"]*/, '$1' + filled).replace(/(og:image" content=")[^"]*/, (own, tag) => filled.includes('Sam') ? own : tag + MEDIA); r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); r.end(data); });
+});
+let browser, base;
+test.before(async () => { await new Promise(ok => server.listen(0, '127.0.0.1', ok)); base = 'http://127.0.0.1:' + server.address().port; browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); });
+test.after(async () => { await browser.close(); server.close(); });
+
+const json = (body, status = 200) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+const s = stringValue => ({ stringValue });
+const denied = json({ error: { code: 403, status: 'PERMISSION_DENIED' } }, 403), missing = json({ error: { code: 404 } }, 404), broken = json({ error: 'x' }, 500);
+const post = json({ fields: { isDeleted: { booleanValue: false }, petId: s('pet12345'), ownerId: s('owner123'), imageURLs: { arrayValue: { values: [s('https://pawconnect-upload.chinjunman99.workers.dev/x.webp')] } } } });
+const place = json({ fields: { name: s('Happy Paws Grooming'), areaName: s('Bishan'), categories: { arrayValue: { values: [s('grooming')] } } } });
+const club = (more = {}) => json({ success: true, club: { id: 'club123456', name: 'Shiba Club SG', memberCount: 1284, area: 'Bishan', photoURL: null, coverURL: null, ...more } });
+const MEDIA = 'https://media.pawconnectsocial.com/clubs/c.webp';
+const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Shiba Inu', photoURL: '/assets/brand/mascot-shiba.webp', ownerName: 'Alex', primaryPhone: '+65 8000 0000',
+  backupContactName: 'Sam', backupPhone: '+65 8000 0001', recoveryMessage: 'Friendly but shy. Please call any time.', medicalAlert: 'Needs daily heart medicine', microchipId: '900000000000000',
+  lostModeEnabled: true, lostSince: Date.now() - 5 * 3600e3, lastSeen: 'Bishan Park, near the pond', allowFinderLocation: true, ...more });
+const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
+
+/** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350, noPhoto = false } = {}, act) {
+  const context = await browser.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage(), errors = [], calls = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route(u => u.origin !== base, route => {
+      const url = route.request().url(); calls.push(url);
+      if (/\.webp/.test(url) && noPhoto) return route.abort();
+      if (/\.webp/.test(url)) return route.fulfill({ path: path.join(site, 'assets/brand/mascot-shiba.webp'), contentType: 'image/webp' });
+      const a = answer(url, calls.length);
+      return a === 'offline' ? route.abort() : a === 'slow' ? undefined : route.fulfill(a);
+    });
+    // The invitation page asks a local stub when it is previewed locally.
+    await page.goto(base + address); await page.waitForTimeout(wait);
+    if (act) await act(page);
+    const seen = await page.evaluate(() => {
+      const shown = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height > 0;
+      return { path: location.pathname, text: document.body.innerText.replace(/\s+/g, ' '), h1: [...document.querySelectorAll('h1')].filter(shown).map(e => e.innerText.replace(/\s+/g, ' ')).join('|'),
+        links: [...document.querySelectorAll('main a[href], main button')].filter(shown).map(e => e.getAttribute('href') || e.innerText), title: document.title,
+        images: [...document.querySelectorAll('main img')].filter(shown).length, banner: document.querySelector('meta[name=apple-itunes-app]')?.content || '',
+        over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}${zh ? '-zh' : ''}${dark ? '-dark' : ''}.png`) }); }
+    assert.deepEqual(errors, [], name); assert.ok(seen.over <= 0, name + ' scrolls sideways');
+    return { ...seen, calls };
+  } finally { await context.close(); }
+}
+const inApp = seen => seen.links.some(l => l.startsWith('pawconnect:'));
+const store = seen => seen.links.some(l => l.includes('apps.apple.com'));
+const both = (name, run) => { for (const zh of [false, true]) test(name + (zh ? " (Chinese)" : ""), () => run(zh, zh ? '/zh' : '')); };
+const POST = '/share.html?k=post&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301', ZOOMIE = '/share.html?k=zoomie&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301', PLACE = '/share.html?k=place&id=place12345', CLUB = '/share.html?k=club&id=club123456';
+// What the live server says for a post that is gone: 403 for the post, 404 for the harmless second read (tried 23 Dec 2026).
+const goneAsLive = url => url.includes('/posts/') ? denied : missing;
+
+test.describe('pages opened from the app', { concurrency: 4 }, () => {
+  both('W-03 gone: post, Zoomie and place say so', async (zh, at) => {
+    const words = zh ? { post: '这条动态已不在这里', zoomie: '这个 Zoomie 已不在这里', place: '这个地点已不在这里' } : { post: "This post isn't here any more", zoomie: "This Zoomie isn't here any more", place: "This place isn't here any more" };
+    for (const [kind, address] of Object.entries({ post: POST, zoomie: ZOOMIE, place: PLACE })) {
+      const seen = await open('gone-' + kind, at + address, goneAsLive, { zh });
+      assert.equal(seen.h1, words[kind]); assert.ok(!inApp(seen), 'no Open in PawConnect'); assert.ok(store(seen)); assert.equal(seen.images, 1, "only the logo");
+      assert.equal(seen.banner, 'app-id=6760605721');
+    }
+  });
+  both('W-03 slow, busy, offline or locked: the ordinary card stays', async (zh, at) => {
+    const head = zh ? { [POST]: '朋友分享了一个瞬间', [ZOOMIE]: '朋友分享了一个 Zoomie', [PLACE]: '朋友分享了一个地点' } : { [POST]: 'A friend shared a moment', [ZOOMIE]: 'A friend shared a Zoomie', [PLACE]: 'A friend shared a place' };
+    await Promise.all(Object.keys(head).flatMap(address => [['offline', () => 'offline'], ['500', () => broken], ['429', () => json({}, 429)], ['locked', () => denied], ['slow', () => 'slow']].map(async ([why, answer]) => {
+      const seen = await open(`plain-${why}`, at + address, answer, { zh, wait: why === 'slow' ? 2900 : 350 });
+      assert.equal(seen.h1, head[address], why); assert.ok(inApp(seen), why);
+    })));
+  });
+  both('W-03 found: post, Zoomie and place show themselves', async (zh, at) => {
+    const answer = url => url.includes('/posts/') ? post : url.includes('/pets/') ? json({ fields: { name: s('Biscuit') } }) : url.includes('/users/') ? json({ fields: { displayName: s('Alex') } }) : place;
+    for (const address of [POST, ZOOMIE]) { const seen = await open('found-post', at + address, answer, { zh }); assert.match(seen.text, /Biscuit/); assert.match(seen.text, /Alex/); assert.ok(seen.images >= 1); assert.ok(inApp(seen)); }
+    const seen = await open('found-place', at + PLACE, answer, { zh }); assert.equal(seen.h1, 'Happy Paws Grooming'); assert.ok(inApp(seen)); assert.match(seen.banner, /place\?id=place12345/);
+  });
+  both('W-03 a broken link says so for every kind the app opens', async (zh, at) => {
+      await open('broken-320', at + '/share.html?k=post', undefined, { zh, width: 320 });
+    for (const kind of ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place', 'club', 'join', 'group']) {
+      const seen = await open('broken', `${at}/share.html?k=${kind}&id=a%2Fb&code=!`, undefined, { zh });
+      assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", kind); assert.ok(seen.links.includes('pawconnect://')); assert.equal(seen.calls.length, 0);
+    }
+  });
+  both('W-03 a cut-short post link: the server is asked first, then it is broken, not deleted', async (zh, at) => {
+    for (const kind of ['post', 'zoomie']) for (const id of ['abcdef', '3F2504E0-4F89-41D3-9A0C']) {
+      const address = `${at}/share.html?k=${kind}&id=${id}`, seen = await open('cut-short', address, goneAsLive, { zh });
+      assert.equal(seen.h1, zh ? '此链接不完整' : "This link isn't complete", `${kind} ${id}`); assert.equal(seen.banner, 'app-id=6760605721'); assert.ok(seen.links.includes('pawconnect://'));
+      const old = await open('old-id', address, url => url.includes('/posts/') ? post : missing, { zh }); assert.ok(old.links.includes('pawconnect://post?id=' + id), 'an older post with this id is shown'); assert.ok(old.images >= 1);
+      const busy = await open('old-id-busy', address, () => broken, { zh }); assert.ok(busy.links.includes('pawconnect://post?id=' + id), 'unclear: the ordinary card');
+    }
+  });
+  both('A shared post whose photo fails keeps the ordinary card', async (zh, at) => {
+    const seen = await open('photo-fails', at + POST, url => url.includes('/posts/') ? post : missing, { zh, noPhoto: true });
+    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 2, 'only the logo and the App Store badge'); assert.ok(inApp(seen));
+  });
+  both('W-07 PawAI\'s privacy link opens at the PawAI part', async (zh, at) => {
+    for (const hash of zh ? ['pawai-assistant', 's6'] : ['pawai-assistant']) await open('pawai', `${at}/privacy.html#${hash}`, undefined, { zh }, async page => {
+      const top = await page.locator('h2#pawai-assistant').evaluate(e => e.getBoundingClientRect().top); assert.ok(top > -30 && top < 334, `${hash}: ${top}`);
+    });
+  });
+  both('The finder reads our own words, on the screen, when sending fails or works', async (zh, at) => {
+    const call = zh ? '发送失败。请直接联系主人。' : "Couldn't send. Please call the owner instead.", retry = zh ? '发送失败。请检查网络后重试。' : "Couldn't send. Check your connection and try again.";
+    const later = zh ? '暂时无法发送，请过几分钟再试。' : "Couldn't send right now. Try again in a few minutes.", sent = zh ? '已通知主人。' : 'The owner has been alerted.';
+    const many = json({ error: 'Too many reports. The owner has already been notified.' }, 429), noPhone = { primaryPhone: '', backupPhone: '' }, onlyBackup = { primaryPhone: '' };
+    const cases = [['offline', call], [many, call], [broken, call, onlyBackup], ['offline', retry, noPhone], [broken, retry, noPhone], [many, later, noPhone], [json({ ok: true }), sent], [json({ ok: true }), sent, noPhone]];
+    for (const [answer, words, owner] of cases) await open('finder-send', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer : pet(owner), { zh }, async page => {
+      await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me');
+      await page.locator('#sendFound').evaluate(e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight)); await page.locator('#sendFound').click(); await page.waitForTimeout(250);
+      const status = page.getByRole('status'); assert.ok((await status.innerText()).startsWith(words), await status.innerText());
+      const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height)); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
+    });
+  });
+  // FL-1. The browser's own location is used: allowed, refused, none, or as exact as `accuracy` says.
+  const HERE = { latitude: 1.3521, longitude: 103.8198 };
+  const finder = (zh, at, { location, answer = () => json({ ok: true }), owner } = {}, act) => {
+    const sent = [];
+    return open('finder-location', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer(sent.length) : pet(owner), { zh }, async page => {
+      page.on('request', r => { if (r.method() === 'POST' && r.url().includes('reportPetFound')) sent.push(r.postDataJSON()); });
+      const place = async accuracy => page.context().setGeolocation(accuracy ? { ...HERE, accuracy } : null);
+      if (location !== 'refused') { await page.context().grantPermissions(['geolocation'], { origin: base }); await place(location); }
+      await page.click('#foundButton');
+      const button = page.locator('#sendFound'), status = page.getByRole('status');
+      const reads = async (words, label, enabled) => {
+        await page.waitForFunction(w => document.querySelector('#foundStatus').textContent === w, words, { timeout: 15000 });
+        assert.equal(await button.innerText(), label); assert.equal(await button.isEnabled(), enabled);
+        const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen');
+      };
+      await act({ page, sent, place, button, reads });
+    });
+  };
+  const words = zh => zh
+    ? { sent: '已通知主人。请照看好Biscuit，等待主人来电。', without: '已通知主人，但我们无法获取你的位置。请写下你在哪里，然后再发送一次。', none: '我们无法获取你的位置。请写下你在哪里。', need: '请填写留言、你的电话号码，或分享你的位置。', failed: '发送失败。请直接联系主人。', getting: '正在获取你的位置…', first: '发送给主人', again: '再次发送', done: '已发送' }
+    : { sent: 'The owner has been alerted. Please keep Biscuit safe and wait for their call.', without: "The owner has been alerted, but we couldn't get your location. Write where you are and send it again.", none: "We couldn't get your location. Write where you are.", need: 'Add a message, your phone number, or share your location.', failed: "Couldn't send. Please call the owner instead.", getting: 'Getting your location…', first: 'Send to owner', again: 'Send again', done: 'Sent' };
+  both('FL-1 a good location goes with the message, or alone', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe with me', '']) await finder(zh, at, { location: 200 }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await reads(w.sent, w.done, false);
+      assert.equal(sent.length, 1); assert.equal(sent[0].latitude, HERE.latitude); assert.equal(sent[0].longitude, HERE.longitude); assert.equal(sent[0].message, message);
+    });
+  });
+  both('FL-1 refused, none or rough: the message goes without it, and can be sent again', async (zh, at) => {
+    const w = words(zh);
+    for (const location of ['refused', null, 201]) await finder(zh, at, { location }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      assert.equal(sent.length, 1, String(location)); assert.equal(sent[0].latitude, null); assert.equal(sent[0].longitude, null); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
+      await page.fill('#foundMessage', 'Safe with me, at the pond'); await button.click(); await reads(w.sent, w.done, false);   // they wrote where they are: finished
+      assert.equal(sent.length, 2); assert.equal(sent[1].message, 'Safe with me, at the pond'); assert.equal(sent[1].latitude, null);
+    });
+  });
+  both('FL-1 "Send again" sends the location once it is found, and keeps its name when sending fails', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: null, answer: n => n === 2 ? broken : json({ ok: true }) }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      await place(15); await button.click(); await reads(w.failed, w.again, true);
+      await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.length, 3); assert.equal(sent[2].latitude, HERE.latitude);
+    });
+  });
+  both('FL-1 only a location and none found: nothing is sent, and the reason is right', async (zh, at) => {
+    const w = words(zh);
+    for (const location of ['refused', null, 900]) await finder(zh, at, { location }, async ({ page, sent, button, reads }) => {
+      await page.check('#shareLocation'); await button.click(); await reads(w.none, w.first, true); assert.equal(sent.length, 0);
+      await page.fill('#foundMessage', 'At the pond'); await page.uncheck('#shareLocation'); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.length, 1);
+    });
+  });
+  both('FL-1 a rough answer first and a good one a moment later: the good one is sent', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: 1500 }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(700);
+      assert.equal(await button.innerText(), w.getting); assert.equal(await button.isEnabled(), false); assert.equal(sent.length, 0);
+      await place(12); await reads(w.sent, w.done, false); assert.equal(sent.length, 1); assert.equal(sent[0].latitude, HERE.latitude);
+    });
+  });
+  both('FL-1 switched off while it is being found: no location is sent', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe', '']) await finder(zh, at, { location: 1500 }, async ({ page, sent, place, button, reads }) => {
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(300);
+      await page.uncheck('#shareLocation'); await place(12);
+      if (message) { await reads(w.sent, w.done, false); assert.equal(sent.length, 1); assert.equal(sent[0].latitude, null); }
+      else { await reads(w.need, w.first, true); assert.equal(sent.length, 0); }
+    });
+  });
+  both('FL-1 the browser\'s question is never answered: unticking the box sends the message', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: null }, async ({ page, sent, button, reads }) => {
+      await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await button.click(); await reads(w.without, w.again, true);
+      await page.evaluate(() => { navigator.geolocation.watchPosition = () => 1; });
+      await button.click(); await page.waitForTimeout(300);
+      assert.equal(await button.innerText(), w.getting); assert.equal(await page.isVisible('#foundStatus'), false, 'the last answer is gone'); assert.equal(sent.length, 1);
+      await page.uncheck('#shareLocation'); await reads(w.sent, w.done, false); assert.equal(sent.length, 2); assert.equal(sent[1].latitude, null);
+    });
+  });
+  both('FL-1 the browser\'s question is never answered: after 20 seconds the message goes without it, and the location can follow', async (zh, at) => {
+    const w = words(zh);
+    for (const message of ['Safe', '']) await finder(zh, at, { location: 15 }, async ({ page, sent, button, reads }) => {
+      await page.evaluate(() => { const g = navigator.geolocation, real = g.watchPosition.bind(g); g.watchPosition = () => 1; window.answered = () => { g.watchPosition = real; }; });
+      await page.fill('#foundMessage', message); await page.check('#shareLocation'); await button.click(); await page.waitForTimeout(17000);
+      assert.equal(await button.innerText(), w.getting); assert.equal(sent.length, 0);
+      await reads(message ? w.without : w.none, message ? w.again : w.first, true); assert.equal(sent.length, message ? 1 : 0); if (message) assert.equal(sent[0].latitude, null);
+      await page.evaluate(() => answered()); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent.at(-1).latitude, HERE.latitude); assert.equal(sent.length, message ? 2 : 1);
+    });
+  });
+  both('FL-1 the look: amber when the location is missing, a coral box, room under the answer, single lines', async (zh, at) => {
+    for (const dark of [false, true]) await open('finder-look', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), { zh, dark }, async page => {
+      const look = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector('#foundStatus')); return [s.backgroundColor, s.color]; });
+      await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe'); await page.check('#shareLocation'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').textContent);
+      assert.deepEqual(await look(), dark ? ['rgb(61, 48, 20)', 'rgb(255, 211, 122)'] : ['rgb(255, 243, 214)', 'rgb(138, 90, 0)']);
+      const seen = await page.evaluate(() => {
+        const box = q => document.querySelector(q).getBoundingClientRect(), rows = [...document.querySelectorAll('.row')];
+        const base = e => { const mark = document.createElement('span'); mark.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(mark); const y = mark.getBoundingClientRect().bottom; mark.remove(); return y; };
+        return { accent: getComputedStyle(document.querySelector('#shareLocation')).accentColor, room: box('#message').top - box('#foundStatus').bottom, tops: rows.map(r => getComputedStyle(r).borderTopWidth), bottoms: rows.map(r => getComputedStyle(r).borderBottomWidth), off: rows.map(r => Math.abs(base(r.children[0]) - base(r.children[1]))) };
+      });
+      assert.equal(seen.accent, dark ? 'rgb(255, 127, 110)' : 'rgb(190, 73, 58)'); assert.ok(seen.room >= 46, 'room ' + seen.room);
+      assert.deepEqual(seen.tops, ['0px', '0px']); assert.deepEqual(seen.bottoms, ['1px', '1px']); assert.ok(Math.max(...seen.off) < 0.6, 'baseline ' + seen.off);
+      await page.fill('#foundMessage', 'Safe, at the pond'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').classList.contains('ok'));
+    });
+  });
+  both('FL-1 the owner does not allow it: no box, and no location is sent', async (zh, at) => {
+    const w = words(zh);
+    await finder(zh, at, { location: 10, owner: { allowFinderLocation: false } }, async ({ page, sent, button, reads }) => {
+      assert.equal(await page.isVisible('#shareLocation'), false); await page.fill('#foundMessage', 'Safe'); await button.click(); await reads(w.sent, w.done, false); assert.equal(sent[0].latitude, null);
+    });
+  });
+  both('W-02 group invite: the card, and nothing about the group', async (zh, at) => {
+    await open('group-320', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh, width: 320 });
+    const seen = await open('group', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh });
+    assert.equal(seen.h1, zh ? '你被邀请加入 PawConnect 上的一个群聊' : "You're invited to a group chat on PawConnect");
+    assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
+    assert.equal(seen.calls.length, 0, 'asks the server nothing');
+  });
+  both('W-02 "Nothing opened?" is on the club and group cards only', async (zh, at) => {
+    const words = zh ? '没有打开？更新 PawConnect' : 'Nothing opened? Update PawConnect', group = '/share.html?k=group&code=aB3dE5gH7jK9';
+    for (const [address, there] of [[CLUB, true], [group, true], [POST, false], [PLACE, false], ['/share.html?k=join&code=K7M4QX2P', false], ['/share.html?k=club&id=!', false], ['/share.html?k=group&code=!', false], ['/share.html', false]])
+      await open('update-line', at + address, () => broken, { zh, width: 320 }, async page => {
+        const line = page.locator('#update'); assert.equal(await line.isVisible(), there, address); if (!there) return;
+        assert.equal(await line.innerText(), words); assert.match(await line.getAttribute('href'), /apps\.apple\.com/);
+        const [button, below] = [await page.locator('#open').boundingBox(), await line.boundingBox()]; assert.ok(below.y >= button.y + button.height && below.height >= 44, 'under the button, easy to tap');
+      });
+  });
+  both('W-02 join a pet: the code and the steps', async (zh, at) => {
+    const seen = await open('join', at + '/share.html?k=join&code=K7M4QX2P', undefined, { zh });
+    assert.ok(seen.links.includes('pawconnect://join?code=K7M4QX2P')); assert.match(seen.text, /K7M4QX2P/); assert.ok(store(seen));
+  });
+  both('P1-06 club: name, picture, size and area', async (zh, at) => {
+    const seen = await open('club', at + CLUB, () => club({ coverURL: MEDIA }), { zh });
+    assert.equal(seen.h1, 'Shiba Club SG'); assert.ok(seen.text.includes(zh ? '1284 名成员 · Bishan' : '1,284 members · Bishan')); assert.ok(seen.links.includes('pawconnect://club?id=club123456')); assert.ok(store(seen)); assert.ok(seen.images >= 1);
+    const plain = await open('club-no-picture', at + CLUB, () => club({ photoURL: 'https://evil.example/x.webp', memberCount: 1 }), { zh });
+    assert.ok(plain.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
+    assert.equal(plain.h1, 'Shiba Club SG'); assert.ok(plain.text.includes(zh ? '1 名成员 ·' : '1 member ·')); assert.ok(!plain.calls.some(c => c.includes('evil')));
+    // 404 is also the answer for a club that is unlisted or not active, so it never says the club is gone; 429 is the hourly limit.
+    for (const answer of [() => missing, () => json({ error: 'Too many requests.' }, 429), () => broken, () => 'offline']) { const s1 = await open('club-unknown', at + CLUB, answer, { zh }); assert.equal(s1.h1, zh ? '朋友分享了一个俱乐部' : 'A friend shared a club'); assert.ok(inApp(s1)); }
+  });
+  for (const zh of [false, true]) test('W-10 owner invitation: a failing server still shows the code' + (zh ? ' (Chinese)' : ''), async () => {
+    for (const [why, answer] of [['500', () => broken], ['429', () => json({}, 429)], ['html', () => ({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })], ['offline', () => 'offline']]) {
+      const seen = await open('invite-' + why, '/invite.html?c=K7Q4MZ', answer, { zh });
+      assert.match(seen.text, /K7Q4 MZ/, why); assert.equal(seen.h1, zh ? '暂时无法查看邀请' : "We couldn't check your invitation", why); assert.ok(seen.text.indexOf(zh ? '请重试，或在 App 里输入邀请码。' : 'Try again, or type the code in the app.') < seen.text.indexOf('K7Q4 MZ'), 'the reason comes first'); assert.ok(seen.links.includes(zh ? '重试' : 'Try again'), why); assert.ok(seen.links.includes('pawconnect://invite?c=K7Q4MZ'), why); assert.ok(seen.text.includes(zh ? '从 App Store 下载' : 'Get PawConnect from the App Store'), why);
+    }
+    const silent = await open('invite-silent', '/invite.html?c=K7Q4MZ', () => 'slow', { zh, wait: 5400 });
+    assert.match(silent.text, /K7Q4 MZ/); assert.ok(silent.links.includes(zh ? '重试' : 'Try again'));
+    const again = await open('invite-again', '/invite.html?c=K7Q4MZ', (u, n) => n === 1 ? broken : invite, { zh }, async page => { await page.click('#retry'); await page.waitForTimeout(300); });
+    assert.equal(again.h1, zh ? '你在 PawConnect 的页面已准备好' : 'Your page on PawConnect is ready'); assert.ok(!/Try again, or|请重试，或/.test(again.text));
+    assert.match(again.text, /Happy Paws Grooming/); assert.match(again.text, /2027|2026/); assert.ok(!again.links.includes(zh ? '重试' : 'Try again'));
+    const none = await open('invite-404', '/invite.html?c=K7Q4MZ', () => missing, { zh }); assert.ok(!/K7Q4 MZ/.test(none.text)); assert.ok(!none.links.includes(zh ? '重试' : 'Try again'));
+  });
+
+  // W-07 point 6. Every visible piece of text against the colour really behind it.
+  const contrast = page => page.evaluate(() => {
+    document.querySelectorAll('details').forEach(d => { d.open = true; });
+    const parse = c => { const n = c.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] === undefined ? 1 : n[3]]; };
+    const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+    const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+    const bad = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let count = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode, e = node.parentElement;
+      if (!node.data.trim() || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.skip')) continue;
+      const layers = []; for (let x = e; x; x = x.parentElement) { const b = parse(getComputedStyle(x).backgroundColor); if (b[3]) layers.push(b); if (b[3] === 1) break; }
+      let back = [255, 255, 255, 1]; for (const l of layers.reverse()) back = over(l, back);
+      const text = over(parse(getComputedStyle(e).color), back), a = lum(text), b = lum(back), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      count++; if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} ${e.tagName}.${e.className} "${node.data.trim().slice(0, 30)}"`);
+    }
+    for (const e of document.querySelectorAll('input[placeholder],textarea[placeholder]')) {   // hints are not text nodes
+      if (!e.checkVisibility()) continue;
+      const a = lum(over(parse(getComputedStyle(e, '::placeholder').color), parse(getComputedStyle(e).backgroundColor))), b = lum(parse(getComputedStyle(e).backgroundColor)), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      count++; if (ratio < 4.5) bad.push(`${ratio.toFixed(2)} hint "${e.placeholder.slice(0, 30)}"`);
+    }
+    return { bad: [...new Set(bad)], count, back: getComputedStyle(document.body).backgroundColor };
+  });
+  both('A card with a picture: one solid button, readable, on the first screen', async (zh, at) => {
+    for (const [address, answer] of [[CLUB, () => club({ coverURL: MEDIA })], [POST, url => url.includes('/posts/') ? post : missing]]) await open('one-button', at + address, answer, { zh }, async page => {
+      const look = id => page.locator(id).evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color].join(' '); });
+      assert.equal(await look('#open'), 'rgb(190, 73, 58) rgb(255, 255, 255)'); assert.match(await look('#getMoment'), /^rgb\(255, 255, 255\) rgb\(41, 38, 45\)$/);
+      const get = await page.locator('#getMoment').boundingBox(); assert.ok(get.y + get.height <= 667, `${address}: "Get PawConnect" ends at ${get.y + get.height}`);
+    });
+  });
+  both('Report a problem: "On this page" is the same closed list as on Privacy', async (zh, at) => {
+    const seen = [];
+    for (const page of ['report-a-problem', 'privacy']) await open('toc', `${at}/${page}.html`, undefined, { zh }, async p => seen.push(await p.locator('.toc summary').evaluate(e => {
+      const c = getComputedStyle(e), nav = e.closest('.toc').getBoundingClientRect(); return [e.parentElement.open, c.paddingLeft, c.font, c.letterSpacing, c.color, nav.left, nav.height, e.textContent].join('|'); })));
+    assert.equal(seen[0], seen[1]); assert.match(seen[0], /^false\|/);
+  });
+  both('The header stays on one line at the ordinary text size', async (zh, at) => {
+    for (const width of [320, 360, 361, 375, 390, 430]) await open('header', at + '/support.html', undefined, { zh, width }, async page => {
+      const box = await page.locator('.pc-header').boundingBox(); assert.ok(box.height < 70, `${width}: ${box.height}`);
+    });
+  });
+  both('The language link is level with the logo, and never touches it at large text', async (zh, at) => {
+    for (const address of ['/share.html?k=group&code=aB3dE5gH7jK9', '/recovery.html?t=madeup']) for (const [width, scale] of [[375, 1], [320, 1], [375, 1.5], [320, 1.5], [320, 2]]) await open(`top-${width}-${scale}`, at + address, () => address.startsWith('/rec') ? pet() : missing, { zh, width }, async page => {
+      await page.evaluate(k => { for (const [e, size] of [...document.querySelectorAll('.top *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)])) e.style.setProperty('font-size', size * k + 'px', 'important'); }, scale);
+      const [logo, link] = [await page.locator('.brand').boundingBox(), await page.locator('#langlink').boundingBox()], level = Math.abs(logo.y + logo.height / 2 - link.y - link.height / 2) < 1;
+      assert.ok(level ? link.x - logo.x - logo.width >= 12 : scale > 1 && link.y >= logo.y + logo.height, `${address} ${width} ${scale}: ${JSON.stringify([logo, link])}`);
+    });
+  });
+  both('The finder\'s "Try again" keeps clear of the words above it', async (zh, at) => {
+    await open('finder-busy', at + '/recovery.html?t=madeup', () => broken, { zh }, async page => {
+      const [words, button] = [await page.locator('#errorText').boundingBox(), await page.locator('#retryButton').boundingBox()]; assert.ok(button.y - words.y - words.height >= 16, String(button.y - words.y - words.height));
+    });
+  });
+  both('Large text: Help, legal and group pages never scroll sideways', async (zh, at) => {
+    for (const address of ['/support.html', '/report-a-problem.html', '/privacy.html', '/terms.html', '/share.html?k=group&code=aB3dE5gH7jK9', '/invite.html?c=K7Q4MZ']) for (const [width, scale] of [[320, 1.2], [375, 1.35], [320, 2]])
+      await open('large-text', address.startsWith('/invite') ? address : at + address, address.startsWith('/invite') ? () => broken : undefined, { zh, width }, async page => { const cut = await page.evaluate(k => {   // open() fails the test if the page is wider than the screen
+        const all = [...document.querySelectorAll('body *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize), getComputedStyle(e).lineHeight]);
+        for (const [e, size, line] of all) { e.style.setProperty('font-size', size * k + 'px', 'important'); if (line !== 'normal') e.style.setProperty('line-height', (parseFloat(line) / size).toFixed(3), 'important'); }
+        const skip = document.querySelector('.skip'), title = [...document.querySelectorAll('h1')].find(e => e.checkVisibility()), words = document.createRange(); words.selectNodeContents(title);
+        const box = words.getBoundingClientRect(); return [box.left < 0 || box.right > innerWidth ? 'heading cut off' : '', skip && skip.getBoundingClientRect().bottom > 0 ? '"Skip to content" shows' : ''].filter(Boolean);
+      }, scale); assert.deepEqual(cut, [], `${address} ${width} ${scale}`); });
+  });
+  const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
+  for (const at of ['', '/zh']) {
+    for (const d of DOCS) states.push([d, `${at}/${d}.html`, () => missing, at]);
+    states.push(['finder-lost', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), at, async page => { await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me'); await page.click('#sendFound'); await page.waitForTimeout(200); }]);
+    states.push(['finder-backup-only', at + '/recovery.html?t=madeup', () => pet({ primaryPhone: '', lostModeEnabled: false, photoURL: '' }), at, async page => { await page.click('#foundButton'); await page.click('#sendFound'); }]);
+    states.push(['finder-no-location', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), at, async page => { await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me'); await page.check('#shareLocation'); await page.click('#sendFound'); await page.waitForFunction(() => document.querySelector('#foundStatus').textContent); }]);
+    states.push(['finder-off', at + '/recovery.html?t=madeup', () => missing, at]);
+    states.push(['finder-busy', at + '/recovery.html?t=madeup', () => broken, at]);
+  }
+  for (const [name, address, answer, at, act] of states) test(`W-07 ${name}${at ? ' (Chinese)' : ''}: Light and Dark`, async () => {
+    for (const dark of [false, true]) for (const width of [320, 375]) {
+      let found;
+      await open(`${name}${width === 320 ? '-320' : ''}`, address, answer, { zh: !!at, dark, width }, async page => { if (shots && act) await page.screenshot({ path: path.join(shots, `${name}${width === 320 ? '-320' : ''}-first${at ? '-zh' : ''}${dark ? '-dark' : ''}.png`) }); if (act) await act(page); found = await contrast(page); });
+      assert.equal(found.back, dark ? 'rgb(23, 18, 17)' : 'rgb(255, 248, 244)'); assert.ok(found.count > 3); assert.deepEqual(found.bad, [], `${dark ? 'dark' : 'light'} ${width}`);
+    }
+  });
+  test('W-07 the home, marketing and share pages stay light on a dark phone', async () => {
+    for (const address of ['/', '/zh/', '/pawai/', '/share.html?k=group&code=aB3dE5gH7jK9']) await open('light', address, () => 'offline', { dark: true, zh: address.startsWith('/zh') }, async page => {
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 248, 244)', address);
+      assert.equal(await page.evaluate(() => document.querySelectorAll('link[href*="app-pages.css"]').length), 0, address);
+    });
+  });
+  test('For business: the photo buttons can always be seen on a phone, and appear on hover or focus with a mouse', async () => {
+    for (const phone of [true, false]) {
+      const context = await browser.newContext(phone ? { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), page = await context.newPage();
+      try {
+        // The Photos page sits behind the shop's sign-in, so its markup (business.js, photos()) is put on a page with the real stylesheet.
+        await page.goto(base + '/404.html');
+        await page.setContent(`<link rel="stylesheet" href="${base}/business/business.css"><button id="away">x</button><div class="photos"><div class="photo"><div class="tools"><button>Make cover</button><button>Remove</button></div></div></div>
+          <div class="thumbs"><div class="photo"><div class="tools"><button>Remove</button></div></div></div>`, { waitUntil: 'load' });
+        await page.addStyleTag({ content: '.tools { transition: none !important; }' });
+        const seen = where => page.evaluate(w => getComputedStyle(document.querySelector(w + ' .tools')).opacity, where);
+        assert.equal(await seen('.photos'), phone ? '1' : '0'); assert.equal(await seen('.thumbs'), '1');
+        if (phone) continue;
+        await page.hover('.photos .photo'); assert.equal(await seen('.photos'), '1', 'hover');
+        await page.hover('#away'); assert.equal(await seen('.photos'), '0', 'pointer gone');
+        await page.focus('.photos .tools button'); assert.equal(await seen('.photos'), '1', 'keyboard');
+      } finally { await context.close(); }
+    }
+  });
+  test('Home on an upright screen: the still park lies exactly where the live one rests', async () => {
+    const context = await browser.newContext({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      for (const address of ['/?debug=1', '/zh/?debug=1']) {
+        await page.goto(base + address); await page.waitForFunction(() => window.__parkDebug, null, { timeout: 60000 });
+        for (const [width, height] of [[375, 667], [393, 659], [430, 839], [320, 568], [768, 1024]]) {
+          await page.setViewportSize({ width, height }); await page.waitForTimeout(600);
+          const off = await page.evaluate(() => {
+            const world = document.getElementById('world'), { left, right, top } = window.__parkDebug.camera, unit = (right - left) / world.clientWidth, style = getComputedStyle(world);
+            const [w, h] = style.backgroundSize.split(' ').map(parseFloat), [x, y] = style.backgroundPosition.split(' ').map(parseFloat), middle = .4623;   // the park's middle, in the camera's units
+            return [w - 23.2 / unit, h - 29.1 / unit, x - (-11.6 - left) / unit, y - (top - middle - 17) / unit].map(Math.round);
+          });
+          assert.ok(off.every(v => Math.abs(v) <= 2), `${address} ${width} x ${height}: ${off}`);
+        }
+        for (const height of [460, 480, 300]) {   // too short for that: the picture fills the screen
+          await page.setViewportSize({ width: 320, height }); await page.waitForTimeout(200);
+          assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('world')).backgroundSize), 'cover', `${address} 320 x ${height}`);
+        }
+      }
+    } finally { await context.close(); }
+  });
+  test('For business: the message bar shows only while it has something to say', async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 667 } }), page = await context.newPage();
+    try {
+      await page.route(u => u.origin !== base, route => route.abort());
+      await page.goto(base + '/business/');
+      const seen = () => page.evaluate(() => getComputedStyle(document.getElementById('toast')).opacity);
+      assert.equal(await seen(), '0');
+      await page.evaluate(() => { const bar = document.getElementById('toast'); bar.textContent = 'Saved.'; bar.classList.add('on'); });
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('toast')).opacity === '1', null, { timeout: 5000 });
+    } finally { await context.close(); }
+  });
+  both('a post made as a club or a business names that page, never the person who wrote it', async (zh, at) => {
+    const made = (kind, id = 'page123456') => json({ fields: { isDeleted: { booleanValue: false }, petId: s(''), ownerId: s('owner123'), authorKind: s('person'), asPage: { mapValue: { fields: { kind: s(kind), id: s(id) } } },
+      imageURLs: { arrayValue: { values: [s('https://pawconnect-upload.chinjunman99.workers.dev/x.webp')] } } } });
+    const by = name => zh ? `来自 ${name} 的瞬间` : `A moment from ${name}`, plain = zh ? 'PawConnect 上的一个瞬间' : 'A moment on PawConnect';
+    const person = json({ fields: { displayName: s('Staff Member'), username: s('staffmember') } });
+    const cases = [['club', { club: club() }, by('Shiba Club SG')], ['business', { place }, by('Happy Paws Grooming')], ['club', { club: missing }, plain], ['club', { club: json({}) }, plain], ['club', { club: 'offline' }, plain], ['club', { club: 'slow' }, plain], ['business', { place: denied }, plain], ['business', { place: broken }, plain], ['charity', {}, plain]];
+    for (const [kind, answers, words] of cases) {
+      const seen = await open('made-as-' + kind, at + POST, url => url.includes('/posts/') ? made(kind) : url.includes('/users/') ? person : url.includes('clubPublic') ? answers.club || missing : url.includes('/explorePages/page123456') ? answers.place || missing : missing, { zh },
+        page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+      assert.ok(seen.text.includes(words), kind + ': ' + seen.text.slice(0, 120)); assert.doesNotMatch(seen.text, /staff/i); assert.ok(!seen.calls.some(u => u.includes('/users/')), 'the person is not looked up');
+    }
+    const own = await open('made-as-self', at + POST, url => url.includes('/posts/') ? post : url.includes('/users/') ? json({ fields: { displayName: s('Sam') } }) : missing, { zh },
+      page => page.waitForFunction(() => document.documentElement.dataset.moment === 'shown' && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }));
+    assert.ok(own.text.includes(by('Sam')));
+  });
+  both('W-04 a pet, a person and a milestone show the name and picture of their preview', async (zh, at) => {
+    const words = zh ? { pet: '朋友向你分享了一只宠物', milestone: '朋友分享了一个里程碑' } : { pet: 'A friend shared a pet with you', milestone: 'A friend shared a milestone' };
+    // Waits for the card itself, not for a fixed time. "waiting" would mean that it only appeared because the page gave up on the picture.
+    const settled = async page => { await page.waitForFunction(() => document.documentElement.dataset.moment && getComputedStyle(document.getElementById('card')).opacity === '1', null, { timeout: 10000 }); assert.equal(await page.evaluate(() => document.documentElement.dataset.moment), 'shown'); };
+    for (const kind of ['pet', 'milestone']) {
+      const address = `${at}/share.html?k=${kind}&id=pet-mochi`, seen = await open('preview-' + kind, address + '&filled=Mochi%20on%20PawConnect', undefined, { zh }, settled);
+      assert.equal(seen.h1, 'Mochi on PawConnect'); assert.ok(seen.text.includes(words[kind])); assert.equal(seen.images, 2, 'the logo and the picture'); assert.ok(inApp(seen)); assert.ok(store(seen)); assert.equal(seen.calls.length, 1, 'only the picture is fetched');
+      const failed = await open('preview-no-photo', address + '&filled=Mochi%20on%20PawConnect', undefined, { zh, noPhoto: true }, settled);
+      assert.equal(failed.h1, 'Mochi on PawConnect'); assert.ok(inApp(failed));
+      const today = await open('preview-none', address, undefined, { zh }); assert.equal(today.h1, words[kind]); assert.equal(today.calls.length, 0);
+    }
+    const sam = await open('preview-person', at + '/share.html?k=profile&id=aB3dE5gH7jK9mN1pQ3rS5tU7vW9x&filled=Sam%20on%20PawConnect', undefined, { zh }, settled);   // no photo of their own
+    assert.equal(sam.h1, 'Sam on PawConnect'); assert.ok(!/ON PAWCONNECT|在 PAWCONNECT/.test(sam.text), 'not said twice'); assert.equal(sam.calls.length, 0); assert.ok(inApp(sam));
+  });
+  test('For business: "Make cover" and the change bar fit a phone', async () => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true }), page = await context.newPage();
+    try {
+      await page.goto(base + '/404.html');
+      for (const [width, words] of [[320, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['Make cover', 'Remove', 'You have changes', 'Discard', 'Save']], [375, ['设为封面', '移除', '你有未保存的修改', '放弃', '保存']]]) {
+        await page.setViewportSize({ width, height: 667 });
+        await page.setContent(`<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${base}/business/business.css"><div class="app" style="display:block"><div class="photos"><div class="photo"><div class="tools"><button>${words[0]}</button><button>${words[1]}</button></div></div><div class="photo"></div></div></div>
+          <div class="savebar on"><span>${words[2]}</span><button class="link">${words[3]}</button><button class="btn">${words[4]}</button></div>`, { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        const bad = await page.evaluate(() => { const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; };
+          const bar = document.querySelector('.savebar').getBoundingClientRect(), photo = document.querySelector('.photo').getBoundingClientRect();
+          return [...document.querySelectorAll('.tools button, .savebar > *')].filter(e => lines(e) > (e.tagName === 'SPAN' && innerWidth < 375 ? 2 : 1) ||   // the words may take two lines on the smallest phone
+             e.scrollWidth > e.clientWidth + 1 && e.clientWidth).map(e => e.textContent + ' breaks')
+            .concat(bar.left < 0 || bar.right > innerWidth ? ['bar off screen'] : [], [...document.querySelectorAll('.tools button')].some(e => e.getBoundingClientRect().left < photo.left) ? ['photo buttons cut off'] : []); });
+        if (shots) await page.screenshot({ path: path.join(shots, `business-bar-${width}-${words[4]}.png`) });
+        assert.deepEqual(bad, [], String(width));
+      }
+    } finally { await context.close(); }
+  });
+  test('The guides\' 3D town keeps moving when its first frames are stamped before the page set its clock', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 } }), page = await context.newPage(), errors = [];
+    try {
+      page.on('pageerror', e => errors.push(e.message)); await page.route(u => u.origin !== base, route => route.abort());
+      await page.addInitScript(() => { const real = requestAnimationFrame.bind(window); window.frames3d = 0; window.requestAnimationFrame = run => real(t => run(window.frames3d++ < 40 ? t - 5000 + window.frames3d : t)); });
+      await page.goto(base + '/guides/'); await page.waitForFunction(() => window.frames3d > 60, null, { timeout: 60000 });
+      await page.waitForTimeout(1500); assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
+});

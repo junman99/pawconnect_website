@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="PawConnect">
   <meta property="og:type" content="website">
   <meta property="og:title" content="加入我，一起用 PawConnect">
-  <meta property="og:description" content="宠物档案、日常护理，和一个懂你的社区。">
+  <meta property="og:description" content="把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。">
   <meta property="og:image" content="https://pawconnectsocial.com/assets/app-icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
@@ -25,18 +25,33 @@
        argument that tells the app what to open, and only from values it has validated. -->
   <meta name="apple-itunes-app" content="app-id=6760605721">
   <script>
-    (function () {
+    // The one list of what a shared link can open in the app. Safari's banner (here) and the "Open in PawConnect" button (below) both read it,
+    // so a kind can never be in one and missing from the other. A kind that is not here (walk, badge) has no page in the app.
+    window.pcShareLink = (function () {
+      var ID = /^[A-Za-z0-9_-]{6,128}$/;
+      // A post's id is a UUID (the app makes it), or Firestore's own 20 letters and digits. Any other shape is probably a link that was cut
+      // short. The server answers 403 for it, exactly as for a deleted post, so "odd" tells the page which of the two to say.
+      var WHOLE_POST = /^(?:[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[A-Za-z0-9]{20})$/;
+      var KINDS = {
+        post:      { opens: "post",      from: "id",   ok: ID, whole: WHOLE_POST },
+        zoomie:    { opens: "post",      from: "id",   ok: ID, whole: WHOLE_POST },
+        pet:       { opens: "pet",       from: "id",   ok: ID },
+        profile:   { opens: "profile",   from: "id",   ok: /^[A-Za-z0-9._]{1,30}$/ },
+        milestone: { opens: "milestone", from: "id",   ok: ID },
+        place:     { opens: "place",     from: "id",   ok: ID },
+        club:      { opens: "club",      from: "id",   ok: ID },
+        join:      { opens: "join",      from: "code", ok: /^[A-Za-z0-9-]{4,32}$/ },
+        group:     { opens: "group",     from: "code", ok: /^[A-Za-z0-9]{8,32}$/ }
+      };
       var p = new URLSearchParams(window.location.search);
       var kind = p.get("k") || "";
-      var id = p.get("id") || "";
-      var code = p.get("code") || "";
-      var scheme = null;
-      if ((kind === "post" || kind === "zoomie") && /^[A-Za-z0-9_-]{6,128}$/.test(id)) scheme = "pawconnect://post?id=" + encodeURIComponent(id);
-      else if ((kind === "pet" || kind === "milestone") && /^[A-Za-z0-9_-]{6,128}$/.test(id)) scheme = "pawconnect://" + kind + "?id=" + encodeURIComponent(id);
-      else if (kind === "profile" && /^[A-Za-z0-9._]{1,30}$/.test(id)) scheme = "pawconnect://profile?id=" + encodeURIComponent(id);
-      else if (kind === "join" && /^[A-Za-z0-9-]{4,32}$/.test(code)) scheme = "pawconnect://join?code=" + encodeURIComponent(code);
-      if (scheme) document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721, app-argument=" + scheme);
+      var rule = Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
+      var value = rule ? p.get(rule.from) || "" : "";
+      var valid = !!rule && rule.ok.test(value);
+      return { kinds: Object.keys(KINDS), kind: kind, opens: !!rule, valid: valid, odd: valid && !!rule.whole && !rule.whole.test(value), value: valid ? value : "",
+               app: valid ? "pawconnect://" + rule.opens + "?" + rule.from + "=" + encodeURIComponent(value) : "" };
     })();
+    if (window.pcShareLink.app) document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721, app-argument=" + window.pcShareLink.app);
   </script>
   <style>
     :root {
@@ -101,11 +116,6 @@
     }
     .storebadge { display: block; margin: 0 auto; width: fit-content; line-height: 0; border-radius: 9px; }
     .storebadge img { height: 52px; width: auto; }
-    .soon { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; height: 52px; margin: 12px auto 0; padding: 0 20px; border-radius: 9px; background: rgba(41, 38, 45, 0.08); box-shadow: inset 0 0 0 1px rgba(41, 38, 45, 0.18); color: var(--muted); }
-    .soon span { display: grid; text-align: left; line-height: 1; }
-    .soon small { font: 600 11px/1 var(--display); letter-spacing: 0.02em; }
-    .soon b { margin-top: 3px; font: 800 22px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
-    .soon sup { font-size: 0.5em; font-weight: 700; vertical-align: super; line-height: 0; }
     .button.secondary { margin-top: 18px; background: var(--button); color: var(--on-button); }
     .steps { margin: 26px 0 0; padding: 0; list-style: none; text-align: left; counter-reset: step; }
     .steps li {
@@ -141,10 +151,10 @@
     .card { transition: opacity 0.2s ease; }
     .card.pending { opacity: 0; }
     .card.is-moment { text-align: left; padding: 20px 20px 24px; }
-    .card.is-moment .faces, .card.is-moment .chip, .card.is-moment .features, .card.is-moment .storebadge, .card.is-moment .soon { display: none; }
+    .card.is-moment .faces, .card.is-moment .chip, .card.is-moment .features, .card.is-moment .storebadge { display: none; }
     .byline { margin: 0 0 12px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
     /* The buttons stay on the first screen of a phone: the photo is at most about half its height (a tall photo is cropped, not shrunk sideways). */
-    .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); width: 100%; }
+    .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); max-height: min(46svh, 420px); width: 100%; }
     .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .play { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(23, 18, 17, 0.5); display: grid; place-items: center; color: #fff; }
     .card.is-moment h1 { font-size: clamp(28px, 7.4vw, 34px); line-height: 1.1; }
@@ -156,14 +166,22 @@
     .shelf b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 2px; font-size: 13px; font-weight: 600; line-height: 1.25; }
     .shelf span { font-size: 13px; color: var(--muted, inherit); }
     .shelf-head { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted, inherit); text-align: left; }
-    .card.is-moment .button.secondary { margin-top: 0; background: var(--cta); color: var(--on-cta); }
-    .button.soft { margin-top: 10px; background: var(--peach); color: var(--ink); }
+    /* With a picture: it starts right under the header, and "Open in PawConnect" is the only solid button (white on BE493A is 5:1). */
+    .pc-share #card.is-moment { margin-top: 22px; }
+    .pc-share #card.is-moment #open { margin-top: 0; background: var(--kit-coral); color: #fff; box-shadow: none; }
+    @media (hover: hover) { .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); } }
+    /* The language link is level with the logo, and takes its own line when large text leaves no room. The paper colour keeps it off the picture. */
+    .pc-share .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 2px -22px 0; padding: 0 16px 0 22px; background: var(--paper); }
+    .pc-share .top .brand { margin: 0; }
+    .pc-share .top .toolbar { position: static; margin-left: auto; }
+    .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
+    .update { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--coral-dark); text-underline-offset: 3px; }
+    .update.hidden { display: none; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
     .langlink { position: static; }
     :root[data-theme="never"] { --bg: #171211; --peach: #2b2120; --card: #211a19; --ink: #f6ece7; --muted: #c8bab3; --line: #3a2f2c; --coral-dark: #ff9a8b; --button: #ff7f6e; --on-button: #231716; --cta: #ff7f6e; --on-cta: #231716; color-scheme: dark; }
-    :root[data-theme="never"] .soon { background: rgba(255, 248, 244, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 248, 244, 0.22); }
     
   </style>
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/share.html">
@@ -171,14 +189,13 @@
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
-<link rel="stylesheet" href="/assets/pc/pc.css?v=9">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=3">
-<link rel="stylesheet" href="/assets/pc/kit.css?v=6">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=10">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
+<link rel="stylesheet" href="/assets/pc/kit.css?v=9">
 </head>
 <body class="pc-landing pc-share">
   <main class="shell">
-    <div class="toolbar"><a class="langlink" href="/share.html" hreflang="en" lang="en" data-lang="en" id="langlink">EN</a><button type="button" class="theme" id="themebtn" aria-label="切换主题"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button></div>
-            <a class="brand" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="40" height="40"><span>PawConnect</span></a>
+    <div class="top"><a class="brand" href="/zh/"><img src="/assets/logo-primary.svg" alt="" width="40" height="40"><span>PawConnect</span></a><div class="toolbar"><a class="langlink" href="/share.html" hreflang="en" lang="en" data-lang="en" id="langlink">EN</a><button type="button" class="theme" id="themebtn" aria-label="切换主题"><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg></button></div></div>
 
     <section class="card" id="card">
       <div class="faces" aria-hidden="true">
@@ -192,14 +209,14 @@
       </div>
       <span class="chip" id="chip">PAWCONNECT</span>
       <h1 id="headline">和毛孩子的每一天，都在这里。</h1>
-      <p class="lead" id="lead">宠物档案、日常护理，和一个懂你的社区。</p>
+      <p class="lead" id="lead">把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。</p>
       <p class="shelf-head hidden" id="shelfHead"></p>
       <ul class="shelf hidden" id="shelf"></ul>
 
-      <a class="storebadge" id="get" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
-      <span class="soon" id="soon"><span><small>即将登陆</small> <b>Google Play</b></span></span>
+      <a class="storebadge" id="get" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
       <a class="button secondary" id="open" href="pawconnect://">打开 PawConnect</a>
-      <a class="button soft hidden" id="getMoment" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721"></a>
+      <a class="update hidden" id="update" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8">没有打开？更新 PawConnect</a>
+      <a class="button secondary hidden" id="getMoment" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"></a>
       <p class="note hidden" id="momentNote"></p>
 
       <ol class="steps hidden" id="steps">
@@ -218,7 +235,6 @@
 
     <footer>
       <a href="/zh/privacy.html">隐私</a><a href="/zh/terms.html">条款</a><a href="/zh/support.html">支持</a>
-      <p class="credit">Google Play 是 Google LLC 的商标。</p>
     </footer>
   </main>
 
@@ -238,43 +254,54 @@
     // could put words on an official-looking page (audit S17-009). The sharer's name is therefore not shown.
     (function () {
       var p = new URLSearchParams(window.location.search);
-      var kind = p.get("k") || "";
-      var id = p.get("id") || "";
-      var code = p.get("code") || "";
+      var link = window.pcShareLink;   // kind, id or code, and the app address, all checked in the head
+      var kind = link.kind, valid = link.valid;
       function $(name) { return document.getElementById(name); }
 
-      // Fixed copy per kind. "opens" kinds have a place in the app; walks and badges do not, so the page does not promise to open them.
+      // Fixed copy per kind. Walks and badges have no place in the app (pcShareLink.opens is false), so the page does not promise to open them.
       var copy = {
-        post:      { opens: true,  chip: "SHARED WITH YOU", head: "A friend shared a moment", lead: "Open it in PawConnect to see it, say hi, and meet the pets and people there." },
-        zoomie:    { opens: true,  chip: "ZOOMIE", head: "A friend shared a Zoomie", lead: "Open it in PawConnect, the home of pet videos and everyday moments." },
-        pet:       { opens: true,  chip: "MEET A NEW FRIEND", head: "A friend shared a pet with you", lead: "Open PawConnect to see their profile. If it is no longer shared, the app will say so." },
-        profile:   { opens: true,  chip: "ON PAWCONNECT", head: "A friend shared a profile with you", lead: "Open PawConnect to follow along. If the profile is no longer available, the app will say so." },
-        milestone: { opens: true,  chip: "A BIG DAY", head: "A friend shared a milestone", lead: "Open PawConnect to meet the pet behind it. Keep every special day in one place." },
-        walk:      { opens: false, chip: "TRACKED WALK", head: "A friend shared a walk", lead: "Walks stay inside PawConnect, so there is nothing to open here. Get the app to track your own walks, health and care." },
-        badge:     { opens: false, chip: "NEW BADGE", head: "A friend earned a badge", lead: "Earn badges for caring, sharing and showing up for your pets. Get PawConnect to start collecting." },
-        join:      { opens: true,  chip: "YOU'RE INVITED", head: "Care for a pet together", lead: "A friend invited you to share a pet on PawConnect." },
-        place:     { opens: true,  chip: "A PLACE FOR PETS", head: "A friend shared a place", lead: "Open it in PawConnect to see its menu, prices, hours and the pets who've been there." }
+        post:      { chip: "SHARED WITH YOU", head: "A friend shared a moment", lead: "Open it in PawConnect to see it, say hi, and meet the pets and people there." },
+        zoomie:    { chip: "ZOOMIE", head: "A friend shared a Zoomie", lead: "Open it in PawConnect, the home of pet videos and everyday moments." },
+        pet:       { chip: "MEET A NEW FRIEND", head: "A friend shared a pet with you", lead: "Open PawConnect to see their profile. If it is no longer shared, the app will say so." },
+        profile:   { chip: "ON PAWCONNECT", head: "A friend shared a profile with you", lead: "Open PawConnect to follow along. If the profile is no longer available, the app will say so." },
+        milestone: { chip: "A BIG DAY", head: "A friend shared a milestone", lead: "Open PawConnect to meet the pet behind it. Keep every special day in one place." },
+        walk:      { chip: "TRACKED WALK", head: "A friend shared a walk", lead: "Walks stay inside PawConnect, so there is nothing to open here. Get the app to track your own walks, health and care." },
+        badge:     { chip: "NEW BADGE", head: "A friend earned a badge", lead: "Earn badges for caring, sharing and showing up for your pets. Get PawConnect to start collecting." },
+        join:      { chip: "YOU'RE INVITED", head: "Care for a pet together", lead: "A friend invited you to share a pet on PawConnect." },
+        place:     { chip: "A PLACE FOR PETS", head: "A friend shared a place", lead: "Open it in PawConnect to see its menu, prices, hours and the pets who've been there." },
+        club:      { chip: "A CLUB FOR PETS", head: "A friend shared a club", lead: "Open it in PawConnect to see what the club is up to and join in." },
+        group:     { chip: "YOU'RE INVITED", head: "You're invited to a group chat on PawConnect", lead: "Open it in PawConnect to take a look before you join." }
       };
       var copyZh = {
-        post:      { opens: true,  chip: "朋友的分享", head: "朋友分享了一个瞬间", lead: "在 PawConnect 中打开来查看、打个招呼，认识那里的宠物和朋友。" },
-        zoomie:    { opens: true,  chip: "ZOOMIE", head: "朋友分享了一个 Zoomie", lead: "在 PawConnect 中打开，这里是宠物视频和日常瞬间的家。" },
-        pet:       { opens: true,  chip: "认识新朋友", head: "朋友向你分享了一只宠物", lead: "打开 PawConnect 查看它的档案。如果已不再共享，应用会告诉你。" },
-        profile:   { opens: true,  chip: "在 PAWCONNECT", head: "朋友向你分享了一个主页", lead: "打开 PawConnect 来关注。如果该主页已不可用，应用会告诉你。" },
-        milestone: { opens: true,  chip: "重要的一天", head: "朋友分享了一个里程碑", lead: "打开 PawConnect，认识它背后的宠物。把每个特别的日子都留在一处。" },
-        walk:      { opens: false, chip: "散步记录", head: "朋友分享了一次散步", lead: "散步记录只保存在 PawConnect 里，所以这里没有可打开的内容。获取应用，记录你自己的散步、健康与护理。" },
-        badge:     { opens: false, chip: "新徽章", head: "朋友获得了一枚徽章", lead: "为照顾、分享和陪伴宠物而获得徽章。获取 PawConnect，开始收集。" },
-        join:      { opens: true,  chip: "你受到邀请", head: "一起照顾一只宠物", lead: "朋友邀请你在 PawConnect 上共同照顾一只宠物。" },
-        place:     { opens: true,  chip: "宠物好去处", head: "朋友分享了一个地点", lead: "在 PawConnect 中打开，查看价目、营业时间和去过那里的宠物。" }
+        post:      { chip: "朋友的分享", head: "朋友分享了一个瞬间", lead: "在 PawConnect 中打开来查看、打个招呼，认识那里的宠物和朋友。" },
+        zoomie:    { chip: "ZOOMIE", head: "朋友分享了一个 Zoomie", lead: "在 PawConnect 中打开，这里是宠物视频和日常瞬间的家。" },
+        pet:       { chip: "认识新朋友", head: "朋友向你分享了一只宠物", lead: "打开 PawConnect 查看它的档案。如果已不再共享，应用会告诉你。" },
+        profile:   { chip: "在 PAWCONNECT", head: "朋友向你分享了一个主页", lead: "打开 PawConnect 来关注。如果该主页已不可用，应用会告诉你。" },
+        milestone: { chip: "重要的一天", head: "朋友分享了一个里程碑", lead: "打开 PawConnect，认识它背后的宠物。把每个特别的日子都留在一处。" },
+        walk:      { chip: "散步记录", head: "朋友分享了一次散步", lead: "散步记录只保存在 PawConnect 里，所以这里没有可打开的内容。获取应用，记录你自己的散步、健康与护理。" },
+        badge:     { chip: "新徽章", head: "朋友获得了一枚徽章", lead: "为照顾、分享和陪伴宠物而获得徽章。获取 PawConnect，开始收集。" },
+        join:      { chip: "你受到邀请", head: "一起照顾一只宠物", lead: "朋友邀请你在 PawConnect 上共同照顾一只宠物。" },
+        place:     { chip: "宠物好去处", head: "朋友分享了一个地点", lead: "在 PawConnect 中打开，查看价目、营业时间和去过那里的宠物。" },
+        club:      { chip: "宠物俱乐部", head: "朋友分享了一个俱乐部", lead: "在 PawConnect 中打开，看看俱乐部的动态，一起加入。" },
+        group:     { chip: "你受到邀请", head: "你被邀请加入 PawConnect 上的一个群聊", lead: "在 PawConnect 中打开，先看看再决定是否加入。" }
       };
       var UI = {
-        en: { incomplete: "This link looks incomplete, so it cannot open a specific item. You can still get PawConnect or open the app.", openIn: "Open in PawConnect", open: "Open PawConnect" },
-        zh: { incomplete: "此链接似乎不完整，无法打开具体内容。你仍可以获取 PawConnect 或直接打开应用。", openIn: "在 PawConnect 中打开", open: "打开 PawConnect" }
+        en: { brokenHead: "This link isn't complete", broken: "Ask for it again.", openIn: "Open in PawConnect", open: "Open PawConnect", get: "Get PawConnect",
+              tapAgain: "After installing, tap this link again.", more: "See more pets on PawConnect",
+              gone: { post: ["This post isn't here any more", "It was deleted, or its owner made it private."],
+                      zoomie: ["This Zoomie isn't here any more", "It was deleted, or its owner made it private."],
+                      place: ["This place isn't here any more", "It was taken off PawConnect."] } },
+        zh: { brokenHead: "此链接不完整", broken: "请让对方重新发送一次。", openIn: "在 PawConnect 中打开", open: "打开 PawConnect", get: "获取 PawConnect",
+              tapAgain: "安装后，请再次点击此链接。", more: "在 PawConnect 上认识更多宠物",
+              gone: { post: ["这条动态已不在这里", "它已被删除，或主人已将它设为私密。"],
+                      zoomie: ["这个 Zoomie 已不在这里", "它已被删除，或主人已将它设为私密。"],
+                      place: ["这个地点已不在这里", "它已从 PawConnect 移除。"] } }
       };
       var L = document.documentElement.lang.indexOf("zh") === 0 ? "zh" : "en";
       // CREATE2 step 4: "Invite a friend" in the app sends the inviter's profile with v=invite. Fixed words, chosen by a flag; nothing from the address is shown.
       if (kind === "profile" && p.get("v") === "invite") {
-        copy.profile = { opens: true, chip: "YOU'RE INVITED", head: "Join me on PawConnect", lead: "Meet my pets, share your own pet moments, and find places to explore together." };
-        copyZh.profile = { opens: true, chip: "你受到邀请", head: "和我一起用 PawConnect", lead: "来认识我的宠物，分享你自己的宠物瞬间，一起发现好去处。" };
+        copy.profile = { chip: "YOU'RE INVITED", head: "Join me on PawConnect", lead: "Meet my pets, share your own pet moments, and find places to explore together." };
+        copyZh.profile = { chip: "你受到邀请", head: "和我一起用 PawConnect", lead: "来认识我的宠物，分享你自己的宠物瞬间，一起发现好去处。" };
       }
       var c = Object.prototype.hasOwnProperty.call(L === "zh" ? copyZh : copy, kind) ? (L === "zh" ? copyZh : copy)[kind] : null;
       if (c) {
@@ -285,55 +312,165 @@
       }
 
       // Where the Open button goes: the item itself when the link carries a valid id or code, otherwise just the app.
-      var deep = "pawconnect://";
-      var valid = false;
-      if ((kind === "post" || kind === "zoomie") && /^[A-Za-z0-9_-]{6,128}$/.test(id)) {
-        deep = "pawconnect://post?id=" + encodeURIComponent(id); valid = true;
-      } else if ((kind === "pet" || kind === "milestone") && /^[A-Za-z0-9_-]{6,128}$/.test(id)) {
-        deep = "pawconnect://" + kind + "?id=" + encodeURIComponent(id); valid = true;
-      } else if (kind === "profile" && /^[A-Za-z0-9._]{1,30}$/.test(id)) {
-        deep = "pawconnect://profile?id=" + encodeURIComponent(id); valid = true;
-      } else if (kind === "place" && /^[A-Za-z0-9_-]{6,128}$/.test(id)) {
-        // EXPLORE10: one of our places (its public page is readable by id).
-        deep = "pawconnect://place?id=" + encodeURIComponent(id); valid = true;
-      } else if (kind === "join" && /^[A-Za-z0-9-]{4,32}$/.test(code)) {
-        deep = "pawconnect://join?code=" + encodeURIComponent(code); valid = true;
+      var broken = !!c && link.opens && !valid;
+      $("open").textContent = valid ? UI[L].openIn : UI[L].open;
+      $("open").setAttribute("href", link.app || "pawconnect://");
+      if (broken) showBroken();
+      // A known kind with a broken id or code: say so, and leave the app and the App Store one tap away.
+      function showBroken() {
+        $("chip").classList.add("hidden");
+        $("headline").textContent = UI[L].brokenHead;
+        $("lead").textContent = UI[L].broken;
+        $("open").textContent = UI[L].open;
+        $("open").setAttribute("href", "pawconnect://");
+        document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721");
+        document.title = UI[L].brokenHead + " | PawConnect";
+      }
+      if (kind === "join" && valid) {
         $("steps").classList.remove("hidden");
         $("features").classList.add("hidden");
         $("codeStep").classList.remove("hidden");
-        $("codeText").textContent = code;
+        $("codeText").textContent = link.value;
       }
-      // A known kind with a broken id is a plain card: install, or open the app as it is. An unknown kind keeps the generic card.
-      if (c && c.opens && !valid) $("lead").textContent = UI[L].incomplete;
-      $("open").textContent = (c && c.opens && valid) ? UI[L].openIn : UI[L].open;
-      $("open").setAttribute("href", deep);
+      // W-02: App Store 2.1 knows neither of these links, so its "Open" does nothing. Goes when the two join the association file.
+      if ((kind === "club" || kind === "group") && valid) $("update").classList.remove("hidden");
+      if ((kind === "club" || kind === "group") && valid) {
+        $("momentNote").textContent = UI[L].tapAgain;
+        $("momentNote").classList.remove("hidden");
+      }
+      if (kind === "group" && valid) {
+        // W-02: the group's name, photo and size are never shown: anyone holding a forwarded link would see them without signing in.
+        $("features").classList.add("hidden");
+      }
 
       // CREATE2 step 4: a shared post or Zoomie shows the moment itself. Posts are public in the app (a signed-out person reads one by id),
       // so the page reads the same document the app's guest view reads. Names come from the app's data, not the address, and are set as text.
-      // Anything missing, deleted or off our media host: the plain card above stays.
-      if ((kind === "post" || kind === "zoomie") && valid) showMoment(id);
-      if (kind === "place" && valid) showPlace(id);
+      // Clearly gone: showGone(). Anything else missing, slow or off our media host: the plain card above stays.
+      var FS = "https://firestore.googleapis.com/v1/projects/pawconnect-72d74/databases/(default)/documents/";
+      if ((kind === "post" || kind === "zoomie") && valid) showMoment(link.value);
+      if (kind === "place" && valid) showPlace(link.value);
+      if (kind === "club" && valid) showClub(link.value);
+      if ((kind === "pet" || kind === "profile" || kind === "milestone") && valid && document.documentElement.hasAttribute("data-preview")) showPreview();
+
+      // While the page asks what was shared, the card waits (unseen) so an invitation never flashes before "it isn't here any more".
+      // A slow answer never hides it for long.
+      function hold() {
+        var card = $("card"), shown = false;
+        card.classList.add("pending");
+        function reveal(state) { clearTimeout(timer); if (!shown) { shown = true; card.classList.remove("pending"); } document.documentElement.setAttribute("data-moment", state); }
+        var timer = setTimeout(function () { reveal("waiting"); }, 2500);
+        return reveal;
+      }
+
+      // One public document. Its error says whether the server was clear that it is gone ("gone") or not ("read": slow, busy, offline).
+      // For a post, the rules answer a signed-out reader "403 permission denied" when it was deleted, hidden, made private or never existed;
+      // a place answers 404. Locked reads for the whole website would also be a 403, so a 403 counts only if a harmless second read still works.
+      function read(path) {
+        return fetch(FS + path, { credentials: "omit", cache: "no-store" }).then(function (r) {
+          if (r.ok) return r.json();
+          if (r.status === 404) throw new Error("gone");
+          if (r.status !== 403) throw new Error("read");
+          return fetch(FS + "explorePages/website-read-check", { credentials: "omit", cache: "no-store" }).then(function (check) {
+            throw new Error(check.ok || check.status === 404 ? "gone" : "read");
+          });
+        });
+      }
+
+      // W-03: the server was clear that it is gone. No photo, no name, no "Open in PawConnect" (the app has nothing to show either).
+      function showGone() {
+        var words = UI[L].gone[kind];
+        ["chip", "features", "get", "open"].forEach(function (x) { $(x).classList.add("hidden"); });
+        $("headline").textContent = words[0];
+        $("lead").textContent = words[1];
+        $("momentNote").textContent = UI[L].more;
+        $("getMoment").textContent = UI[L].get;
+        $("getMoment").parentNode.insertBefore($("momentNote"), $("getMoment"));
+        $("momentNote").classList.remove("hidden");
+        $("getMoment").classList.remove("hidden");
+        document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721");
+        document.title = words[0] + " | PawConnect";
+      }
+
+      // P1-06: a shared club shows its name, picture, size and area from the public club answer. "Not found" there also means a club that is
+      // only unlisted, so it never says the club is gone: the plain card stays and the app decides.
+      function showClub(clubId) {
+        var reveal = hold();
+        fetch("https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPublic?clubId=" + encodeURIComponent(clubId), { credentials: "omit" })
+          .then(function (r) { if (!r.ok) throw new Error("read"); return r.json(); })
+          .then(function (answer) {
+            var club = (answer && answer.club) || {};
+            var clean = function (v, max) { var s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : ""; return s.length > max ? s.slice(0, max - 1) + "…" : s; };
+            var name = clean(club.name, 80);
+            if (!name) throw new Error("read");
+            var n = Number.isInteger(club.memberCount) && club.memberCount > 0 ? club.memberCount : 0;
+            var members = !n ? "" : L === "zh" ? n + " 名成员" : n.toLocaleString("en") + (n === 1 ? " member" : " members");
+            $("headline").textContent = name;
+            var line = [members, clean(club.area, 40)].filter(Boolean).join(" · ");
+            if (line) $("lead").textContent = line;
+            document.title = name + " | PawConnect";
+            var media = /^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//;
+            var photo = [club.coverURL, club.photoURL].filter(function (u) { return typeof u === "string" && media.test(u); })[0];
+            if (!photo) { reveal("shown"); return; }
+            // The picture takes the same place as a shared moment's, once it has loaded; a picture that fails leaves the plain card with the name.
+            var img = $("momentPhoto");
+            img.alt = "";
+            img.parentNode.style.aspectRatio = photo === club.coverURL ? "16 / 9" : "1";
+            img.onload = function () {
+              $("momentBy").textContent = L === "zh" ? "PawConnect 上的俱乐部" : "A club on PawConnect";
+              $("getMoment").textContent = UI[L].get;
+              ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+              $("card").classList.add("is-moment");
+              reveal("shown");
+            };
+            img.onerror = function () { reveal("shown"); };
+            img.src = photo;
+          })
+          .catch(function () { reveal("plain"); });
+      }
+
+      // W-04: a shared pet, person or milestone shows the name and picture its preview has in the chat. The server piece already wrote them into the
+      // page's own tags (.github/cloudflare/worker.mjs), so nothing more is asked. Without them the plain card stays.
+      function showPreview() {
+        var tag = function (name) { return document.querySelector('meta[property="og:' + name + '"]').getAttribute("content"); };
+        var said = $("headline").textContent, photo = tag("image"), reveal = hold();
+        $("headline").textContent = tag("title");
+        $("chip").classList.add("hidden");   // the heading already says "on PawConnect"
+        document.title = tag("title") + " | PawConnect";
+        if (!/^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//.test(photo)) { reveal("shown"); return; }
+        var img = $("momentPhoto");
+        img.alt = "";
+        img.parentNode.style.aspectRatio = "1";
+        img.onload = function () {
+          $("momentBy").textContent = said;
+          $("getMoment").textContent = UI[L].get;
+          ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+          $("card").classList.add("is-moment");
+          reveal("shown");
+        };
+        img.onerror = function () { reveal("shown"); };
+        img.src = photo;
+      }
 
       // EXPLORE10: a shared place shows its name, kind and area from its public page (explorePages/{id}); anything missing keeps the plain card.
       function showPlace(placeId) {
-        var FS = "https://firestore.googleapis.com/v1/projects/pawconnect-72d74/databases/(default)/documents/";
+        var reveal = hold();
         var kinds = { en: { vets: "Vet care", emergency: "Emergency vets", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet-friendly", parks: "Parks & runs", cafes: "Cafés & places", petShops: "Pet shops" },
                       zh: { vets: "兽医", emergency: "急诊兽医", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园与跑道", cafes: "咖啡馆与好去处", petShops: "宠物店" } }[L];
-        fetch(FS + "explorePages/" + encodeURIComponent(placeId), { credentials: "omit", cache: "no-store" })
-          .then(function (r) { if (!r.ok) throw new Error("read"); return r.json(); })
+        read("explorePages/" + encodeURIComponent(placeId))
           .then(function (doc) {
             var f = doc.fields || {};
             var clean = function (v, max) { var s = v && typeof v.stringValue === "string" ? v.stringValue.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : ""; return s.length > max ? s.slice(0, max - 1) + "…" : s; };
             var name = clean(f.name, 80);
-            if (!name) return;
+            if (!name) { reveal("plain"); return; }
             var cats = f.categories && f.categories.arrayValue && f.categories.arrayValue.values ? f.categories.arrayValue.values.map(function (x) { return x.stringValue; }) : [];
             var line = [kinds[cats[0]] || "", clean(f.areaName, 40) || clean(f.address, 80)].filter(Boolean).join(" · ");
             $("headline").textContent = name;
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
             showShelf(f);
+            reveal("shown");
           })
-          .catch(function () {});
+          .catch(function (error) { if (error.message === "gone") { showGone(); reveal("gone"); } else reveal("plain"); });
       }
 
       // WEBPRODUCTS1: up to six products with a photo, from the page's public products (only a claimed pet shop has any). Photos only from our
@@ -363,7 +500,6 @@
       }
 
       function showMoment(postId) {
-        var FS = "https://firestore.googleapis.com/v1/projects/pawconnect-72d74/databases/(default)/documents/";
         var MEDIA = "pawconnect-upload.chinjunman99.workers.dev";
         var M = {
           en: { by: function (n) { return "A moment from " + n; }, byPlain: "A moment on PawConnect", head: "Small adventures. Excellent company.",
@@ -372,14 +508,8 @@
                 get: "获取 PawConnect", note: "先看看这个瞬间。加入后就能送爪、评论和关注。刚安装好？回到这个页面，点击“在 PawConnect 中打开”。", alt: function (n) { return n ? "和 " + n + " 的瞬间" : "PawConnect 上的一个瞬间"; } }
         }[L];
         var card = $("card");
-        card.classList.add("pending");
-        var shown = false;
-        function reveal(state) { if (!shown) { shown = true; card.classList.remove("pending"); } document.documentElement.setAttribute("data-moment", state); }
-        var timer = setTimeout(function () { reveal("waiting"); }, 2500);   // a slow answer never hides the card for long
+        var reveal = hold();
 
-        function read(path) {
-          return fetch(FS + path, { credentials: "omit", cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("read"); return r.json(); });
-        }
         function field(doc, name) { return (doc && doc.fields && doc.fields[name]) || null; }
         function text(doc, name, max) {
           var v = field(doc, name);
@@ -394,16 +524,31 @@
           try { var x = new URL(u); return x.protocol === "https:" && x.hostname === MEDIA ? x.href : ""; } catch (e) { return ""; }
         }
         function safeId(x) { return /^[A-Za-z0-9_-]{1,128}$/.test(x) ? x : ""; }
+        // The public name of the club or business a post was made as; nothing (so "A moment on PawConnect") when it isn't public or can't be read.
+        function pageName(kind, id) {
+          var asked = !id ? Promise.resolve(null)
+            : kind === "business" ? read("explorePages/" + id)
+            : kind === "club" ? fetch("https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPublic?clubId=" + id, { credentials: "omit" })
+              .then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { return { fields: { name: { stringValue: a && a.club && a.club.name } } }; })
+            : Promise.resolve(null);
+          // The photo doesn't wait for a slow name.
+          var late = new Promise(function (done) { setTimeout(function () { done(""); }, 1500); });
+          return Promise.race([asked.then(function (doc) { return text(doc, "name", 80); }).catch(function () { return ""; }), late]);
+        }
 
         read("posts/" + encodeURIComponent(postId)).then(function (post) {
           var deleted = field(post, "isDeleted");
-          if (!deleted || deleted.booleanValue !== false) throw new Error("gone");
+          if (deleted && deleted.booleanValue === true) throw new Error("gone");
+          if (!deleted) throw new Error("read");
           var zoomie = !!(field(post, "isZoomie") && field(post, "isZoomie").booleanValue);
           var photo = ours(text(post, "thumbnailURL", 2048)) || ours(list(post, "imageURLs")[0] || "");
           if (!photo) throw new Error("no photo");
           var petIds = [text(post, "petId", 128)].concat(list(post, "taggedPetIds")).map(safeId)
             .filter(function (x, i, all) { return x && all.indexOf(x) === i; }).slice(0, 3);
           var owner = safeId(text(post, "ownerId", 128));
+          // A post made as a club or a business speaks as that page, as in the app: the person who wrote it is never looked up or named.
+          var asPage = field(post, "asPage");
+          var page = asPage ? { fields: (asPage.mapValue && asPage.mapValue.fields) || {} } : null;
           var place = "";
           var loc = field(post, "location");
           if (loc && loc.mapValue && loc.mapValue.fields && loc.mapValue.fields.name) {
@@ -414,32 +559,38 @@
           var aspect = first ? Number(first.doubleValue != null ? first.doubleValue : first.integerValue) : NaN;
           return Promise.all([
             Promise.all(petIds.map(function (pid) { return read("pets/" + pid).then(function (d) { return text(d, "name", 40); }, function () { return ""; }); })),
-            owner ? read("users/" + owner).then(function (d) { return text(d, "displayName", 50) || (text(d, "username", 30) ? "@" + text(d, "username", 30) : ""); }, function () { return ""; }) : Promise.resolve("")
+            page ? pageName(text(page, "kind", 20), safeId(text(page, "id", 128))) : owner ? read("users/" + owner).then(function (d) { return text(d, "displayName", 50) || (text(d, "username", 30) ? "@" + text(d, "username", 30) : ""); }, function () { return ""; }) : Promise.resolve("")
           ]).then(function (both) {
             var names = both[0].filter(Boolean).join(" + ");
             var who = both[1];
-            $("momentBy").textContent = who ? M.by(who) : M.byPlain;
+            // The card changes only once the photo has loaded; a photo that fails leaves the ordinary card.
             var img = $("momentPhoto");
-            img.alt = M.alt(names);
+            img.onerror = function () { reveal("plain"); };
+            img.onload = function () {
+              $("momentBy").textContent = who ? M.by(who) : M.byPlain;
+              img.alt = M.alt(names);
+              if (!zoomie && aspect > 0) img.parentNode.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, aspect)));
+              if (zoomie) $("momentPlay").classList.remove("hidden");
+              $("headline").textContent = M.head;
+              var line = [names, place].filter(Boolean).join(" · ");
+              $("lead").textContent = line;
+              if (!line) $("lead").classList.add("hidden");
+              $("getMoment").textContent = M.get;
+              $("momentNote").textContent = M.note;
+              $("moment").classList.remove("hidden");
+              $("getMoment").classList.remove("hidden");
+              $("momentNote").classList.remove("hidden");
+              $("steps").classList.add("hidden");
+              card.classList.add("is-moment");
+              document.title = (names || M.byPlain) + " | PawConnect";
+              reveal("shown");
+            };
             img.src = photo;
-            if (!zoomie && aspect > 0) img.parentNode.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, aspect)));
-            if (zoomie) $("momentPlay").classList.remove("hidden");
-            $("headline").textContent = M.head;
-            var line = [names, place].filter(Boolean).join(" · ");
-            $("lead").textContent = line;
-            if (!line) $("lead").classList.add("hidden");
-            $("getMoment").textContent = M.get;
-            $("momentNote").textContent = M.note;
-            $("moment").classList.remove("hidden");
-            $("getMoment").classList.remove("hidden");
-            $("momentNote").classList.remove("hidden");
-            $("steps").classList.add("hidden");
-            card.classList.add("is-moment");
-            document.title = (names || M.byPlain) + " | PawConnect";
-            var done = function () { clearTimeout(timer); reveal("shown"); };
-            img.onload = done; img.onerror = done;
           });
-        }).catch(function () { clearTimeout(timer); reveal("plain"); });
+        }).catch(function (error) {
+          if (error.message !== "gone") { reveal("plain"); return; }
+          if (link.odd) { showBroken(); reveal("broken"); } else { showGone(); reveal("gone"); }
+        });
       }
     })();
   </script>

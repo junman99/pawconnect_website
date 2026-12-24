@@ -119,7 +119,7 @@ function build(k) {
   function invalidate() { if (!frame) frame = requestAnimationFrame(tick); }
   function tick(now) {
     frame = 0;
-    const dt = Math.min((now - last) / 1000, .05); last = now;
+    const dt = Math.min(Math.max(now - last, 0) / 1000, .05); last = now;   // the first frame can be stamped before the page set "last"
     const still = reduced.matches;
     if (!still) time += dt;
     let busy = !still;
@@ -131,11 +131,30 @@ function build(k) {
     explorePins.forEach((p, i) => { p.g.position.y = p.y + (still ? 0 : Math.sin(time * 1.8 + i * 2) * .08); p.g.rotation.y = still ? 0 : time * .8; });
     if (!still) for (const mx of k.mixers) mx.update(dt);
     renderer.render(scene, camera);
-    pins.forEach((pin) => {
+    // Labels that would overlap (small phones) step aside: front labels keep their spot, the ones behind move the least
+    // distance up or sideways that clears every label already placed, so no label covers another.
+    const placed = [];
+    pins.map((pin) => {
       const p = k.toScreen(places[pin.dataset.place].pin, width, height);
-      const pw = (pin.offsetWidth || 120) / 2 + 6; p.x = Math.min(width - pw, Math.max(pw, p.x));
-      pin.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-      pin.classList.toggle('is-off', !p.on || (focusPlace && focusPlace !== pin.dataset.place));
+      return {pin, p, w: pin.offsetWidth || 120, h: pin.offsetHeight || 36, off: !p.on || (focusPlace && focusPlace !== pin.dataset.place)};
+    }).sort((a, b) => b.p.y - a.p.y).forEach(({pin, p, w, h, off}) => {
+      const pw = w / 2 + 6, clampX = (x) => Math.min(width - pw, Math.max(pw, x));
+      let x = clampX(p.x), y = p.y;
+      if (!off) {
+        const hits = (cx, cy) => placed.some((q) => Math.abs(cx - q.x) < (w + q.w) / 2 + 4 && Math.abs(cy - q.y) < (h + q.h) / 2 + 4);
+        if (hits(x, y)) {
+          let best = null;
+          for (let dy = 0; dy <= 120 && !best; dy += 6) for (const dx of [0, -24, 24, -48, 48, -72, 72]) {
+            const cx = clampX(x + dx), cy = y - dy;
+            if (!hits(cx, cy) && (!best || Math.hypot(cx - x, dy) < best.d)) best = {x: cx, y: cy, d: Math.hypot(cx - x, dy)};
+          }
+          if (best) { x = best.x; y = best.y; }
+        }
+        placed.push({x, y, w, h});
+      }
+      pin.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      pin.style.setProperty('--tail', Math.max(14 - w / 2, Math.min(w / 2 - 14, p.x - x)).toFixed(1) + 'px');   // the point still aims at the place
+      pin.classList.toggle('is-off', !!off);
     });
     if (biz) {
       if (cycling && visible) { cycleClock += dt; if (cycleClock > 6.5) showType((typeIndex + 1) % types.length, false); busy = true; }

@@ -13,12 +13,12 @@
 <meta name="description" content="Run your PawConnect page from your computer: menu and prices, photos, offers, hours and your numbers.">
 <link rel="icon" type="image/svg+xml" href="/assets/logo-primary.svg">
 <link rel="stylesheet" href="/typography.css?v=rounded-1">
-<link rel="stylesheet" href="/business/business.css?v=2">
-<link rel="stylesheet" href="/assets/pc/pc.css?v=9"><script defer src="/assets/pc/menu.js?v=1"></script>
+<link rel="stylesheet" href="/business/business.css?v=4">
+<link rel="stylesheet" href="/assets/pc/pc.css?v=10"><script defer src="/assets/pc/menu.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.min.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
-<link rel="stylesheet" href="/assets/world/town.css?v=8">
-<script type="module" src="/assets/world/town.js?v=8"></script>
-<link rel="stylesheet" href="/assets/pc/kit.css?v=6">
+<link rel="stylesheet" href="/assets/world/town.css?v=10">
+<script type="module" src="/assets/world/town.js?v=10"></script>
+<link rel="stylesheet" href="/assets/pc/kit.css?v=9">
 </head>
 <body>
 <header class="pc-header top"><div class="pc-wrap"><a class="pc-brand" href="/"><img src="/assets/logo-primary.svg" alt="" width="28" height="28">PawConnect</a><nav class="pc-nav" aria-label="Main"><a href="/pawai/">PawAI</a><a href="/pet-id/">Pet ID</a><a href="/explore/">Explore</a><a href="/community/">Community</a><a href="/guides/">Guides</a></nav><div class="pc-actions"><a class="pc-biz" href="/business/" aria-current="page" data-t="For business">For business</a><a class="pc-lang" href="#" id="bizlang" onclick="try{localStorage.setItem('pc-lang',document.documentElement.lang.indexOf('zh')===0?'en':'zh')}catch(e){};location.reload();return false">中文</a><a class="pill" href="#signin-card" id="toplogin" data-t="Sign in">Sign in</a><div class="me" id="me" hidden></div><button type="button" class="iconbtn" id="theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="currentColor"/></svg></button></div></div><nav class="pc-subnav" aria-label="Main"><a href="/pawai/">PawAI</a><a href="/pet-id/">Pet ID</a><a href="/explore/">Explore</a><a href="/community/">Community</a><a href="/guides/">Guides</a></nav></header>
@@ -60,7 +60,7 @@
     <li class="reveal"><b data-t="Bring in your menu">Bring in your menu</b><span data-t="Paste your website or snap your price list. We read the prices; you check them.">Paste your website or snap your price list. We read the prices; you check them.</span></li>
     <li class="reveal"><b data-t="Run it from anywhere">Run it from anywhere</b><span data-t="From the app, or on this website on your computer. Invite your team as managers.">From the app, or on this website on your computer. Invite your team as managers.</span></li>
   </ol>
-  <p class="lp-cta center"><a class="btn" href="https://apps.apple.com/us/app/pawconnect-social/id6760605721" data-t="Get PawConnect on the App Store">Get PawConnect on the App Store</a></p>
+  <p class="lp-cta center"><a class="btn" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_business&amp;mt=8" data-t="Get PawConnect on the App Store">Get PawConnect on the App Store</a></p>
 </section>
 
 <section class="lp-faq">
@@ -110,6 +110,6 @@
 <script>/* The page reads its language from the visitor's choice or phone (as business.js does): the Chinese footer for Chinese. */
 (function(){var zh;try{var l=localStorage.getItem("pc-lang");zh=l?l==="zh":/^zh/i.test(navigator.language||"")}catch(e){zh=/^zh/i.test(navigator.language||"")}
  var t=document.getElementById("pc-footer-zh");if(zh)document.querySelector(".pc-footer").replaceWith(t.content);t.remove()})();</script>
-<script src="/business/business.js?v=3"></script>
+<script src="/business/business.js?v=4"></script>
 </body>
 </html>

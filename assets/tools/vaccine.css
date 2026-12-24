@@ -27,7 +27,7 @@
 .vx-seg label{position:relative;display:block;cursor:pointer}
 .vx-seg input,.vx-check input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .vx-seg span{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:999px;font-weight:700;font-size:.95rem;color:var(--pc-ink);transition:background .15s,color .15s}
-.vx-seg label:hover span{background:var(--pc-peach)}
+@media (hover:hover){.vx-seg label:hover span{background:var(--pc-peach)}}
 .vx-seg input:checked+span{background:var(--pc-coral);color:#fff}
 .vx-seg input:focus-visible+span,.vx-check input:focus-visible+span::before{outline:2px solid var(--pc-coral);outline-offset:2px}
 .vx-check{position:relative;display:flex;align-items:flex-start;margin-top:12px;min-height:44px;padding-top:2px;cursor:pointer;font-size:.92rem;font-weight:600;line-height:1.4}
@@ -37,7 +37,7 @@
 .vx-foot{margin-top:auto;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-top:16px;border-top:1px solid #f0d9cf}
 .vx-foot p{margin:0;font-size:.8rem;line-height:1.45;color:var(--pc-quiet)}
 .vx-clear{flex:none;min-height:36px;padding:0 14px;border:1px solid #e2cbbf;border-radius:999px;background:#fff;color:var(--pc-ink);font:700 .84rem/1 var(--pc-text);cursor:pointer}
-.vx-clear:hover{border-color:var(--pc-coral);color:var(--pc-coral)}
+@media (hover:hover){.vx-clear:hover{border-color:var(--pc-coral);color:var(--pc-coral)}}
 
 /* The dates */
 .vx-out{padding:clamp(22px,2.8vw,36px) clamp(22px,3.2vw,44px);min-width:0}
@@ -73,9 +73,9 @@
 .vx-note{margin:14px 0 0;font-size:.88rem;line-height:1.5;color:#4d4549}
 .vx-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .vx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--pc-coral);background:var(--pc-coral);color:#fff;font:700 .95rem/1 var(--pc-text);cursor:pointer;transition:background .15s}
-.vx-btn:hover{background:#a63f31}
+@media (hover:hover){.vx-btn:hover{background:#a63f31}}
 .vx-btn.ghost{background:#fff;color:var(--pc-ink);border-color:var(--pc-line)}
-.vx-btn.ghost:hover{border-color:var(--pc-coral);color:var(--pc-coral);background:#fff}
+@media (hover:hover){.vx-btn.ghost:hover{border-color:var(--pc-coral);color:var(--pc-coral);background:#fff}}
 .vx-app{display:flex;align-items:center;gap:14px;margin-top:24px;padding:14px 16px;border-radius:20px;background:var(--pc-peach)}
 .vx-app img{flex:none;width:44px;height:44px;border-radius:12px}
 .vx-app p{margin:0;font-size:.88rem;line-height:1.45;color:#4d4549}
