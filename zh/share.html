@@ -492,8 +492,8 @@
       // EXPLORE10: a shared place shows its name, kind and area from its public page (explorePages/{id}); anything missing keeps the plain card.
       function showPlace(placeId) {
         var reveal = hold();
-        var kinds = { en: { vets: "Vet care", emergency: "Emergency vet", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet-friendly", parks: "Park", cafes: "Cafés & places", petShops: "Pet shop" },
-                      zh: { vets: "兽医", emergency: "急诊兽医", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园与跑道", cafes: "咖啡馆与好去处", petShops: "宠物店" } }[L];
+        var kinds = { en: { vets: "Vet care", emergency: "Emergency vet", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet-friendly", parks: "Park", cafes: "Food and drink", food: "Food and drink", petShops: "Pet shop", stays: "Place to stay", shops: "Shop or mall" },
+                      zh: { vets: "兽医", emergency: "急诊兽医", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园", cafes: "餐饮", food: "餐饮", petShops: "宠物店", stays: "住宿", shops: "商店或商场" } }[L];
         read("explorePages/" + encodeURIComponent(placeId))
           .then(function (doc) {
             var f = doc.fields || {};
