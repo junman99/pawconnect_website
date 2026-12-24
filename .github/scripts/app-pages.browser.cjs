@@ -172,7 +172,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       for (const after of [120, 180, 240, 320]) {
         const page = await context.newPage(), answer = sharedAnswer(shared({ photos: ['p1', 'p2', 'p3', 'p4'] })); let fail; const late = new Promise(ok => { fail = ok; });
         await page.route(u => u.origin !== base, async r => { if (r.request().url().endsWith('/p2')) { await late; return r.fulfill(missing); } return r.fulfill(answer(r.request().url())); });
-        await page.goto(base + POST); await at1(page, '1/4'); setTimeout(fail, after);
+        await page.goto(base + POST, { waitUntil: 'commit' }); await at1(page, '1/4'); setTimeout(fail, after);
         if (finger) await page.evaluate(() => { const e = document.querySelector('.strip'); e.scrollTo({ left: 2 * e.clientWidth, behavior: 'smooth' }); });
         else for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next photo' }).click();
         await page.waitForFunction(() => document.querySelectorAll('.strip img').length === 3); await page.waitForTimeout(1200);
