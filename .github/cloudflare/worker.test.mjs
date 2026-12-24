@@ -38,10 +38,10 @@ test('any answer but a clear one, or none in time, sends the page as it is', asy
   // The wait asked for: longer for a message app that reads the link for a card. Messages names itself like Facebook and Twitter.
   const waits = [], timeout = AbortSignal.timeout; t.mock.method(AbortSignal, 'timeout', ms => { waits.push(ms); return timeout.call(AbortSignal, 1); });
   const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
-  for (const agent of [safari, null, safari + ' facebookexternalhit/1.1 Facebot Twitterbot/1.0', 'WhatsApp/2.24.8 i']) {
+  for (const agent of [safari, null, safari + ' facebookexternalhit/1.1 Facebot Twitterbot/1.0', 'WhatsApp/2.24.8 i', 'Pinterest/0.2 (+https://www.pinterest.com/bot.html)', safari + ' [Pinterest/iOS]']) {
     const on = setTimeout(() => {}, 5000); assert.equal(await worker.fetch(new Request(link, agent ? { headers: { 'user-agent': agent } } : {}), env), page); clearTimeout(on);
   }
-  assert.deepEqual(waits, [1200, 1200, 5000, 5000]);
+  assert.deepEqual(waits, [1200, 1200, 5000, 5000, 5000, 1200]);
   assert.deepEqual([...new Set(files)], ['/share'], 'the file is read without a redirect');
   t.mock.method(globalThis, 'fetch', async () => assert.fail('our server is not asked'));
   assert.equal(await worker.fetch(new Request(link, { method: 'POST' }), env), page);

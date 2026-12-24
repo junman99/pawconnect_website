@@ -12,7 +12,7 @@ const ID = /^[A-Za-z0-9_-]{6,200}$/;
 // A person opening the link waits 1.2 seconds at most. A message app reading it for a card gets 5: after a quiet spell our server needs longer to wake
 // up (seen on the test copy, 24 Dec 2026), and the app keeps the first card it reads, so a plain one would stay in the chat.
 const WAIT = 1200, WAIT_FOR_CARD = 5000;
-const CARD_READER = /facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|line-poker|kakaotalk-scrap|viber|pinterest|redditbot/i;
+const CARD_READER = /facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|line-poker|kakaotalk-scrap|viber|pinterestbot|pinterest\/0\.|redditbot|snap url preview/i;   // not "pinterest" alone: its own browser says [Pinterest/iOS], and that is a person
 
 /** The question for our server, or null when this address has no preview of its own. */
 export function question(url) {
