@@ -1,6 +1,7 @@
 // The interactive park in the homepage hero (Three.js r185, WebGL 2).
 // Tap a place on the map: the camera eases to it, trees in the way fade, and one callout card follows the subject.
-// People and dogs are rigged CC0 models by Quaternius (/assets/home/park/LICENSE.txt); everything else is drawn here.
+// People and dogs are rigged CC0 models by Quaternius (/assets/home/park/LICENSE.txt), lamps, lilies, the fountain garden and
+// parasols are CC0 models by Quaternius and Kenney (props.js); everything else is drawn here.
 const world = document.querySelector('#world');
 const callout = document.querySelector('#marker');
 const calloutTitle = document.querySelector('#walker-state');
@@ -159,6 +160,33 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const fill = new T.DirectionalLight('#e6eefc', .42);
   fill.position.set(8, 7, -7); scene.add(fill);
 
+  // ---------- Richer light (Dec 2026): ?look=old shows the park as it was before ----------
+  const rich = new URLSearchParams(location.search).get('look') !== 'old';
+  const richSat = rich ? 1.18 : 1;
+  if (rich) {
+    // A sky to light the park from all sides, drawn here (nothing to download): blue overhead, warm haze at the horizon,
+    // grass-green bounce from below and a bright sun. Rough surfaces pick up its colours softly. Made once at load.
+    const pmrem = new T.PMREMGenerator(renderer);
+    const env = new T.Scene();
+    env.add(new T.Mesh(new T.SphereGeometry(10, 32, 16), new T.ShaderMaterial({side:T.BackSide, depthWrite:false,
+      uniforms:{top:{value:new T.Color('#8fbbe8')}, horizon:{value:new T.Color('#fff0dc')}, below:{value:new T.Color('#7f9a5c')}},
+      vertexShader:'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader:'uniform vec3 top, horizon, below; varying vec3 vDir; void main(){ float h = vDir.y; gl_FragColor = vec4(h > 0.0 ? mix(horizon, top, pow(h, .55)) : mix(horizon, below, pow(-h, .35)), 1.0); }'})));
+    const disc = new T.Mesh(new T.SphereGeometry(.7, 16, 8), new T.MeshBasicMaterial({color:new T.Color('#fff1d6').multiplyScalar(40)}));
+    disc.position.copy(sun.position).normalize().multiplyScalar(8); env.add(disc);
+    scene.environment = pmrem.fromScene(env, .02).texture; pmrem.dispose();
+    // That render used up the pending shadow draw: ask for it again. (A shadow radius blanks PCF shadows here: leave it.)
+    renderer.shadowMap.needsUpdate = true;
+    // Added on top of the sun, sky and fill that lightFor() sets for the visitor's time of day.
+    scene.environmentIntensity = .35;
+    // Colour grade on every pixel, inside the existing tone-mapping step (no extra pass): a touch more colour and contrast.
+    T.ShaderChunk.tonemapping_fragment += `
+#if defined( TONE_MAPPING )
+{ float lum = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = max(mix(vec3(lum), gl_FragColor.rgb, 1.12), 0.0);
+  gl_FragColor.rgb = gl_FragColor.rgb * gl_FragColor.rgb * (3.0 - 2.0 * gl_FragColor.rgb) * .35 + gl_FragColor.rgb * .65; }
+#endif`;
+  }
+
   // Detail matched to the camera: at this distance more segments only cost the phone (Dec 2026: 24x16 spheres were 80% of the triangles).
   const unitSphere = new T.SphereGeometry(1, 12, 9);
   const unitCylinder = new T.CylinderGeometry(1, 1, 1, 28);
@@ -170,7 +198,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     if (!roundedBoxes.has(radius)) roundedBoxes.set(radius, new RoundedBoxGeometry(1, 1, 1, 3, radius));
     return roundedBoxes.get(radius);
   };
-  const material = (color, extras = {}) => new T.MeshStandardMaterial({color, roughness:.8, ...extras});
+  const richen = c => { if (richSat === 1) return c; const col = new T.Color(c), hsl = {}; col.getHSL(hsl); col.setHSL(hsl.h, Math.min(1, hsl.s * richSat), hsl.l * (hsl.s > .12 ? .96 : 1)); return col; };
+  const material = (color, extras = {}) => new T.MeshStandardMaterial({color:richen(color), roughness:.8, ...extras});
   let textureSeed = 7622;
   const noise = () => ((textureSeed = (Math.imul(textureSeed, 1664525) + 1013904223) >>> 0) / 4294967296);
   function grain(base, flecks, count) {
@@ -196,7 +225,7 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     result.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return result;
   }
-  const turf = grain('#a3ab80', ['#929c71', '#b7b98a', '#9aa274', '#8a9870'], 7600);
+  const turf = rich ? grain('#93ab68', ['#7f9a57', '#adbd74', '#88a35e', '#71904f', '#9fb46a'], 9000) : grain('#a3ab80', ['#929c71', '#b7b98a', '#9aa274', '#8a9870'], 7600);
   turf.repeat.set(7, 5);
   const gravel = grain('#ead9bf', ['#f4e7d2', '#d9c3a3', '#e2cfb2', '#cdb797'], 6200);
   const m = {
@@ -296,6 +325,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   for (const curve of exits) { pathSurface(curve, .5, .022, m.edge); pathSurface(curve, .45, .03, m.path, true); }
   // Places that ground details must keep clear of: paths, pond, lawns, terrace, pavilion.
   const keepClear = [[-2.9, 2.37, 2.7, 1.8], [6.14, 1.9, 2.9, 1.7], [-7.22, -.35, 1.9, 1.35], [1.3, -2.9, 1.5, 1.4]];
+  const plaza = {x:-1.35, z:-1.25, r:1.2};   // the fountain garden (props.js)
+  if (rich) keepClear.push([plaza.x, plaza.z, plaza.r + .25, plaza.r + .25]);
   const clearOf = (x, z, pad = 0) => {
     if (Math.abs(x) > 30 || Math.abs(z) > 24) return false;
     for (const [px, pz, w] of pathSamples) if ((px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2) return false;
@@ -312,9 +343,11 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const padMats = [material('#6e8f58'), material('#7d9c62'), material('#5f7f50')];
   const lilyFlower = new T.ConeGeometry(.032, .028, 7); lilyFlower.translate(0, .014, 0);
   const lilyPads = [[-1.3, .64, .13], [-1.12, .78, .09], [-1.45, .86, .07], [1.12, -.31, .11], [1.32, -.13, .08], [.98, -.5, .07], [-1.72, .31, .1], [-1.55, .12, .07], [.3, .95, .08], [.45, 1.05, .06]];
+  // Hand-made pieces that artist models may replace (props.js) are baked in their own groups, so they can be hidden.
+  const padsKit = group(pond);
   lilyPads.forEach(([x, z, size], i) => {
-    const pad = mesh(padGeometry, padMats[i % 3], pond, x, .079, z); pad.scale.setScalar(size); pad.rotation.y = random() * 6.3; pad.castShadow = false;
-    if (i % 3 === 0) { const f = mesh(lilyFlower, m.bloom[i % 2], pond, x + .02, .08, z); f.rotation.x = Math.PI; f.position.y = .108; f.castShadow = false; }
+    const pad = mesh(padGeometry, padMats[i % 3], padsKit, x, .079, z); pad.scale.setScalar(size); pad.rotation.y = random() * 6.3; pad.castShadow = false;
+    if (i % 3 === 0) { const f = mesh(lilyFlower, m.bloom[i % 2], padsKit, x + .02, .08, z); f.rotation.x = Math.PI; f.position.y = .108; f.castShadow = false; }
   });
   // Reeds and bulrushes where the bank is low.
   const rush = material('#6b4e3a');
@@ -387,6 +420,18 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
       if (near || spots.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 2.2)) continue;
       spots.push([x, z, .85 + random() * .55]);
     }
+    // A fuller wood (its own random numbers, so nothing else in the park moves); the extra trees are pictures too.
+    if (rich) {
+      let s2 = 5531; const r2 = () => ((s2 = (Math.imul(s2, 1664525) + 1013904223) >>> 0) / 4294967296);
+      for (let tries = 0, added = 0; tries < 6000 && added < 170; tries++) {
+        const x = (r2() - .5) * 60, z = (r2() - .5) * 46;
+        if ((x / 12.2) ** 2 + (z / 8.1) ** 2 < 1) continue;
+        let near = false;
+        for (const [px, pz] of pathSamples) if ((px - x) ** 2 + (pz - z) ** 2 < 1.0) { near = true; break; }
+        if (near || spots.some(([sx, sz]) => (sx - x) ** 2 + (sz - z) ** 2 < 1.3)) continue;
+        spots.push([x, z, .75 + r2() * .6]); added++;
+      }
+    }
     const trunks = new T.InstancedMesh(unitCapsule, m.bark, spots.length);
     const crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), wind.apply(new T.MeshStandardMaterial({roughness:.8}), {instanced:true, strength:.05}), spots.length * 5);
     const shade = ['#6f8c66', '#87a173', '#a0b486', '#7b9a6f', '#b4c294'].map(c => new T.Color(c));
@@ -436,12 +481,14 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   }
   bench(-6.93, -.45, .28); bench(2.67, 2.50, -.35); bench(-3.45, -2.42, .34); bench(6.42, -2.21, .17);
   const lampSpots = [[-7.33, 2.72], [-.33, 3.99], [8.82, .74], [3.48, -4.39], [-5.65, -3.35], [-9.28, -.44], [5.3, 4.3], [-2.6, -4.6]];
+  const lampsKit = group(garden), binsKit = group(garden);
   for (const [x, z] of lampSpots) {
-    drum(m.iron, garden, x, .6, z, .032, 1.2, .032);
-    drum(m.iron, garden, x, .06, z, .08, .1, .08);
-    ball(m.pillar, garden, x, 1.24, z, .085, .095, .085);
+    drum(m.iron, lampsKit, x, .6, z, .032, 1.2, .032);
+    drum(m.iron, lampsKit, x, .06, z, .08, .1, .08);
+    ball(m.pillar, lampsKit, x, 1.24, z, .085, .095, .085);
   }
-  for (const [x, z] of [[2.0, 2.85], [-7.6, -.95], [5.9, -2.0]]) { drum(m.iron, garden, x, .2, z, .1, .4, .1); drum(m.iron, garden, x, .41, z, .11, .03, .11); }
+  const binSpots = [[2.0, 2.85], [-7.6, -.95], [5.9, -2.0]];
+  for (const [x, z] of binSpots) { drum(m.iron, binsKit, x, .2, z, .1, .4, .1); drum(m.iron, binsKit, x, .41, z, .11, .03, .11); }
 
   // ---------- Pavilion and PawAI ----------
   const pavilion = group(garden, 1.3, .03, -3.14);
@@ -566,7 +613,10 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const leafy3 = new Set([...m.leaves, m.frond, ...m.bloom, blossom, blossomPink]);
   for (const item of trees) item.parts = bake(item.group, {sway:o => leafy3.has(o.material) ? 1 : 0});
   const inTree = new Set(trees.map(item => item.group));
-  bake(garden, {skip:o => o === umbrella || o.material === m.water || inTree.has(o.parent) || trees.some(item => item.parts.includes(o))});
+  const kits = {lamps:lampsKit, bins:binsKit, pads:padsKit, fountain};
+  for (const kit of Object.values(kits)) bake(kit, {skip:o => o === umbrella || o.material === m.water});
+  const kitSet = new Set(Object.values(kits));
+  bake(garden, {skip:o => kitSet.has(o.parent) || o === umbrella || o.material === m.water || inTree.has(o.parent) || trees.some(item => item.parts.includes(o))});
   // Butterflies over the beds.
   const butterflies = [];
   for (let i = 0; i < 6; i++) {
@@ -757,7 +807,8 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
     return since >= -7 && since < 15;
   };
   const cnyParam = new URLSearchParams(location.search).get('cny');
-  if (cnyParam !== null ? cnyParam !== '0' : lunarSeason()) {
+  const cnyOn = cnyParam !== null ? cnyParam !== '0' : lunarSeason();
+  if (cnyOn) {
     import('./cny.js?v=6').then(({addLunarNewYear}) => {
       cny = addLunarNewYear(T, {scene, garden, phone, reduced, bake, material, mergeGeometries, people, reshadow, lampSpots, words, relabel:() => labels()});
       cny.update(time); dirty = true; wake();
@@ -768,10 +819,15 @@ function run(T, {GLTFLoader, MeshoptDecoder, RoundedBoxGeometry, SkeletonUtils, 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Real plants replace the simple shapes once their models arrive (nature.js); the park goes live after both, or at 10 s.
   let plantDetail = null;   // near trees: pictures in the wide view, models close up (nature.js)
-  const natureReady = xmasReady.then(() => import('./nature.js?v=19'))
-    .then(({upgradeNature}) => upgradeNature(T, {dress:xmas && xmas.dress, loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
+  const natureReady = xmasReady.then(() => import('./nature.js?v=20'))
+    .then(({upgradeNature}) => upgradeNature(T, {rich:rich && !xmas && !cnyOn, clearOf, pathSamples, dress:xmas && xmas.dress, loader, scene, trees, forest, beds:{spots:bedSpots, flowers, leafy}, tufts, pebbles, pond:{x:-2.9, z:2.37, rx:2.44, rz:1.56, offPath:(x, z, pad) => !pathSamples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + pad) ** 2)}, wind, sun, hemi:sky, renderer, camera,
       done:({detail}) => { plantDetail = detail; reshadow(); dirty = true; wake(); }}))
     .catch(error => console.warn('Kept the simple plants', error));
+  // Artist-made furniture (props.js) after the plants.
+  if (rich) natureReady.then(() => import('./props.js?v=1'))
+    .then(({upgradeProps}) => upgradeProps(T, {plaza:xmas || cnyOn ? null : plaza, loader, scene, mergeGeometries, kits, lampSpots, binSpots, lilyPads, pond:{x:-2.9, y:.032, z:2.37}, lampHeads, lampPools, dress:xmas && xmas.dress, reshadow}))
+    .then(() => { dirty = true; wake(); })
+    .catch(error => console.warn('Kept the simple furniture', error));
   function prepare(gltf, height, colors, clone = false) {
     if (!gltf.userData.baseHeight) { const b = new T.Box3().setFromObject(gltf.scene); gltf.userData.baseHeight = b.max.y - b.min.y; }
     const inner = clone ? SkeletonUtils.clone(gltf.scene) : gltf.scene;

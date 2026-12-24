@@ -21,3 +21,6 @@ Cats (Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/
   cat-ginger.glb  "Cat" by elkiotbear           https://poly.pizza/m/ovFy5UldDq
   cat-white.glb   "cat loaf" by Hiroyuki Kajiwara (hk)  https://poly.pizza/m/5qGO_C5GvAB
 Changes: normals smoothed, compressed with EXT_meshopt_compression, idle clip renamed; sizes and placement set in park.js.
+
+Park furniture (lamps, water lilies, fountain garden, parasols, signposts): props.glb, CC0 models by Quaternius and Kenney,
+listed with sources and changes in props-LICENSE.txt.

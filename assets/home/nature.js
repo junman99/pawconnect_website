@@ -86,6 +86,35 @@ export async function upgradeNature(T, park) {
       if (random() < .45) { const [gx, gz] = onBank(deg + 3, .16 + random() * .1); if (pond.offPath(gx, gz, .12)) put(random() < .6 ? 'Grass_Large' : 'Flower_4_Clump', gx, gz, random() < .6 ? .22 + random() * .1 : .2, random() * 6.3, .015); }
     }
   }
+  // Richer look (park.js, not in December or at New Year): wildflower patches on the open lawns and flowering shrubs
+  // in short runs along the paths.
+  if (park.rich) {
+    let s3 = 7717; const r3 = () => ((s3 = (Math.imul(s3, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const {clearOf, pathSamples} = park;
+    for (let tries = 0, made = 0; tries < 900 && made < 30; tries++) {
+      const x = (r3() - .5) * 34, z = (r3() - .5) * 24;
+      if (!clearOf(x, z, .55)) continue;
+      made++;
+      const n = 3 + Math.floor(r3() * 4), spread = .35 + r3() * .4;
+      for (let k = 0; k < n; k++) {
+        const a = r3() * 6.3, d = Math.sqrt(r3()) * spread, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d * .8;
+        if (!clearOf(fx, fz, .2)) continue;
+        const pick = ['Flower_4_Clump', 'Grass_Large', 'Flower_4_Clump'][k % 3];
+        put(pick, fx, fz, pick === 'Grass_Large' ? .18 + r3() * .1 : .16 + r3() * .1, r3() * 6.3, .015);
+      }
+    }
+    // Shrubs: every so often along a path edge, a run of three or four.
+    for (let i = 0, shrubs = 0; i < pathSamples.length && shrubs < 18; i += 61) {
+      const [px, pz, w] = pathSamples[i], next = pathSamples[Math.min(i + 1, pathSamples.length - 1)];
+      const tx = next[0] - px, tz = next[1] - pz, len = Math.hypot(tx, tz) || 1, nx = -tz / len, nz = tx / len;
+      const side = r3() < .5 ? -1 : 1, runs = 2 + Math.floor(r3() * 2);
+      for (let k = 0; k < runs; k++) {
+        const along = (k - runs / 2) * .26, x = px + nx * side * (w + .2) + tx / len * along, z = pz + nz * side * (w + .2) + tz / len * along;
+        if (Math.abs(x) > 16 || Math.abs(z) > 11 || !clearOf(x, z, .08)) continue;
+        put('Bush_Flowers', x, z, .22 + r3() * .07, r3() * 6.3); shrubs++;
+      }
+    }
+  }
   // Rocks dotted on the lawn (the spots the simple park kept for pebbles).
   for (const [x, z, size] of pebbles) put(random() < .5 ? 'Rock_1' : 'Rock_2', x, z, size, random() * 6.3, -.02);
   const dummy = new T.Object3D();
