@@ -164,6 +164,33 @@
     .play span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #29262dcc; }
     .play:focus-visible { outline: 3px solid var(--coral-dark); outline-offset: -3px; }
     .no-film { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px; background: #171211e6; color: #fff; font-size: 15px; line-height: 1.35; text-align: center; pointer-events: none; }
+    /* SR-4: all photos of a post in one frame, the shape of the tallest, so nothing below moves. A lower photo stands in the middle. */
+    .pc-share .card.is-moment .photo { margin-bottom: 16px; }
+    .strip { position: absolute; inset: 0; isolation: isolate; display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .strip::-webkit-scrollbar { display: none; }
+    .strip:focus-visible { outline: 3px solid var(--coral-dark); outline-offset: -3px; }
+    .strip figure { position: relative; flex: 0 0 100%; height: 100%; margin: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: var(--kit-peach); }
+    .strip figure::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--kit-line); border-radius: 20px; }
+    .strip img { position: absolute; z-index: 1; inset: 0; margin: auto; color: transparent; }   /* its description isn't drawn while it loads */
+    .count { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: .3em .75em; border-radius: 999px; background: #29262dcc; color: #fff; font: 600 .8125rem/1.3 var(--kit-text); font-variant-numeric: tabular-nums; pointer-events: none; }
+    .step { position: absolute; top: 50%; display: none; place-items: center; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: #29262dcc; color: #fff; cursor: pointer; }
+    .step:focus-visible { outline: 3px solid var(--coral-dark); outline-offset: 2px; }
+    .step.back { left: 12px; } .step.next { right: 12px; }
+    @media (hover: hover) and (pointer: fine) { .step.can { display: grid; } }
+    .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* The person's own words, in reading letters: Bricolage is our voice, not theirs. One line stands in the middle, more start at the left. */
+    .said { width: fit-content; max-width: 100%; margin: 0 auto 20px; text-align: left; }
+    .said.short { text-align: center; }
+    .words { margin: 0 0 6px; color: var(--ink); font: 400 1.0625rem/1.45 var(--kit-text); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .said.short .words { text-align: center; }
+    .pc-share .said .words:focus { outline: none; }   /* focus lands here once "more" is gone, for screen readers */
+    .words.cut { cursor: pointer; }
+    .words button { padding: 0; border: 0; background: none; color: var(--kit-quiet); font: 600 1em/1.45 var(--kit-text); cursor: pointer; }
+    .pc-share .card.is-moment .said .lead { margin: 0; font-size: .9375rem; line-height: 1.4; white-space: pre-line; }
+    /* A Zoomie saved without a still: a quiet surface that says what a tap does. */
+    .pc-share .photo.bare { background: var(--kit-peach); box-shadow: inset 0 0 0 1px var(--kit-line); }
+    .play b { display: none; }
+    .bare .play b { display: block; position: absolute; left: 0; right: 0; top: calc(50% + 46px); padding: 0 12px; text-align: center; color: var(--ink); font: 600 .9375rem/1.3 var(--kit-text); }
     .card.is-moment h1 { font-size: clamp(28px, 7.4vw, 34px); line-height: 1.1; }
     .card.is-moment .lead { margin: 0 0 22px; font-size: 16px; overflow-wrap: anywhere; }
     /* WEBPRODUCTS1 (10 Dec 2026): a shared pet shop shows up to six of its products (its public page, explorePages/{id}.products), as the app's shop shelf. */
@@ -212,7 +239,7 @@
       </div>
       <div class="hidden" id="moment">
         <p class="byline" id="momentBy"></p>
-        <div class="photo"><img id="momentPhoto" alt=""><button type="button" class="play hidden" id="momentPlay"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button><div role="status"><p class="no-film hidden" id="noFilm"></p></div></div>
+        <div class="photo"><img id="momentPhoto" alt=""><button type="button" class="play hidden" id="momentPlay"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><b aria-hidden="true" id="playWord"></b></button><div role="status"><p class="no-film hidden" id="noFilm"></p></div></div>
       </div>
       <span class="chip" id="chip">PAWCONNECT</span>
       <h1 id="headline">和毛孩子的每一天，都在这里。</h1>
@@ -369,6 +396,11 @@
         return reveal;
       }
 
+      // SR-4: our two media addresses, for every picture and video on this page. Anything else is left out.
+      function ours(u) {
+        try { var x = new URL(u); return x.protocol === "https:" && !x.username && u.length <= 2048 && (x.hostname === "media.pawconnectsocial.com" || x.hostname === "pawconnect-upload.chinjunman99.workers.dev") ? x.href : ""; } catch (e) { return ""; }
+      }
+
       // One public document. Its error says whether the server was clear that it is gone ("gone") or not ("read": slow, busy, offline).
       // For a post, the rules answer a signed-out reader "403 permission denied" when it was deleted, hidden, made private or never existed;
       // a place answers 404. Locked reads for the whole website would also be a 403, so a 403 counts only if a harmless second read still works.
@@ -415,8 +447,7 @@
             var line = [members, clean(club.area, 40)].filter(Boolean).join(" · ");
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
-            var media = /^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//;
-            var photo = [club.coverURL, club.photoURL].filter(function (u) { return typeof u === "string" && media.test(u); })[0];
+            var photo = [club.coverURL, club.photoURL].filter(ours)[0];
             if (!photo) { reveal("shown"); return; }
             // The picture takes the same place as a shared moment's, once it has loaded; a picture that fails leaves the plain card with the name.
             var img = $("momentPhoto");
@@ -443,7 +474,7 @@
         $("headline").textContent = tag("title");
         $("chip").classList.add("hidden");   // the heading already says "on PawConnect"
         document.title = tag("title") + " | PawConnect";
-        if (!/^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//.test(photo)) { reveal("shown"); return; }
+        if (!ours(photo)) { reveal("shown"); return; }
         var img = $("momentPhoto");
         img.alt = "";
         img.parentNode.style.aspectRatio = "1";
@@ -461,8 +492,8 @@
       // EXPLORE10: a shared place shows its name, kind and area from its public page (explorePages/{id}); anything missing keeps the plain card.
       function showPlace(placeId) {
         var reveal = hold();
-        var kinds = { en: { vets: "Vet care", emergency: "Emergency vets", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet-friendly", parks: "Parks & runs", cafes: "Cafés & places", petShops: "Pet shops" },
-                      zh: { vets: "兽医", emergency: "急诊兽医", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园与跑道", cafes: "咖啡馆与好去处", petShops: "宠物店" } }[L];
+        var kinds = { en: { vets: "Vet care", emergency: "Emergency vet", grooming: "Grooming", boarding: "Boarding", petFriendly: "Pet-friendly", parks: "Park", cafes: "Food and drink", food: "Food and drink", petShops: "Pet shop", stays: "Place to stay", shops: "Shop or mall" },
+                      zh: { vets: "兽医", emergency: "急诊兽医", grooming: "美容", boarding: "寄养", petFriendly: "宠物友好", parks: "公园", cafes: "餐饮", food: "餐饮", petShops: "宠物店", stays: "住宿", shops: "商店或商场" } }[L];
         read("explorePages/" + encodeURIComponent(placeId))
           .then(function (doc) {
             var f = doc.fields || {};
@@ -475,7 +506,24 @@
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
             showShelf(f);
-            reveal("shown");
+            // SR-4: its first own photo, the ones the owner or our team added. Never postPhoto (a visitor's post) or sitePhoto (someone else's website).
+            var photo = (f.photos && f.photos.arrayValue && f.photos.arrayValue.values || []).map(function (v) {
+              var one = v.mapValue && v.mapValue.fields || {};
+              return ours(v.stringValue || (one.url && one.url.stringValue) || (one.photoURL && one.photoURL.stringValue) || "");
+            }).filter(Boolean)[0];
+            if (!photo) { reveal("shown"); return; }
+            var img = $("momentPhoto");
+            img.alt = "";
+            img.parentNode.style.aspectRatio = "16 / 9";
+            img.onload = function () {
+              $("momentBy").textContent = L === "zh" ? "PawConnect 上的地点" : "A place on PawConnect";
+              $("getMoment").textContent = UI[L].get;
+              ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+              $("card").classList.add("is-moment");
+              reveal("shown");
+            };
+            img.onerror = function () { reveal("shown"); };
+            img.src = photo;
           })
           .catch(function (error) { if (error.message === "gone") { showGone(); reveal("gone"); } else reveal("plain"); });
       }
@@ -484,14 +532,13 @@
       // media host, words set as text; a product without a name, a price or a photo is left out.
       function showShelf(f) {
         var list = f.products && f.products.arrayValue && f.products.arrayValue.values ? f.products.arrayValue.values : [];
-        var media = /^https:\/\/(media\.pawconnectsocial\.com|pawconnect-upload\.chinjunman99\.workers\.dev)\//;
         var market = f.marketId && typeof f.marketId.stringValue === "string" ? f.marketId.stringValue : "";
         var symbol = /^my/.test(market) ? "RM" : "S$";
         var items = list.map(function (v) { var p = (v.mapValue && v.mapValue.fields) || {};
             var minor = p.amountMinor ? Number(p.amountMinor.integerValue || p.amountMinor.doubleValue) : 0;
             var photo = p.photoURL && typeof p.photoURL.stringValue === "string" ? p.photoURL.stringValue : "";
             var name = p.name && typeof p.name.stringValue === "string" ? p.name.stringValue.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
-            return { name: name.length > 60 ? name.slice(0, 59) + "…" : name, minor: minor, photo: media.test(photo) && photo.length <= 400 ? photo : "" }; })
+            return { name: name.length > 60 ? name.slice(0, 59) + "…" : name, minor: minor, photo: photo.length <= 400 ? ours(photo) : "" }; })
           .filter(function (p) { return p.name && p.minor > 0 && p.photo; }).slice(0, 6);
         if (!items.length) return;
         var shelf = $("shelf");
@@ -507,12 +554,13 @@
       }
 
       function showMoment(postId) {
-        var MEDIA = "pawconnect-upload.chinjunman99.workers.dev";
         var M = {
-          en: { by: function (n) { return "A moment from " + n; }, byPlain: "A moment on PawConnect", head: "Small adventures. Excellent company.",
+          en: { by: function (n) { return "A moment from " + n; }, byPlain: "A moment on PawConnect", rest: function (n) { return " +\u00a0" + n + "\u00a0more"; }, more: "more",
+                nth: function (i, n) { return "Photo " + i + " of " + n; }, back: "Previous photo", next: "Next photo",
                 get: "Get PawConnect", note: "See the moment. Join to paw, comment and follow. Just installed? Come back to this page and tap Open in PawConnect.", alt: function (n) { return n ? "A moment with " + n : "A moment on PawConnect"; },
                 play: "Play the video", noFilm: "This video can't play here. Open it in PawConnect." },
-          zh: { by: function (n) { return "来自 " + n + " 的瞬间"; }, byPlain: "PawConnect 上的一个瞬间", head: "小小冒险，最好的陪伴。",
+          zh: { by: function (n) { return "来自 " + n + " 的瞬间"; }, byPlain: "PawConnect 上的一个瞬间", rest: function (n) { return " 还有\u00a0" + n + "\u00a0只"; }, more: "更多",
+                nth: function (i, n) { return "第 " + i + " 张照片，共 " + n + " 张"; }, back: "上一张照片", next: "下一张照片",
                 get: "获取 PawConnect", note: "先看看这个瞬间。加入后就能送爪、评论和关注。刚安装好？回到这个页面，点击“在 PawConnect 中打开”。", alt: function (n) { return n ? "和 " + n + " 的瞬间" : "PawConnect 上的一个瞬间"; },
                 play: "播放视频", noFilm: "这个视频无法在这里播放。请在 PawConnect 中打开。" }
         }[L];
@@ -529,20 +577,18 @@
           var v = field(doc, name);
           return v && v.arrayValue && v.arrayValue.values ? v.arrayValue.values.map(function (x) { return x.stringValue || ""; }) : [];
         }
-        function ours(u) {
-          try { var x = new URL(u); return x.protocol === "https:" && x.hostname === MEDIA ? x.href : ""; } catch (e) { return ""; }
-        }
         function safeId(x) { return /^[A-Za-z0-9_-]{1,128}$/.test(x) ? x : ""; }
         // The Zoomie plays on the page, with its sound, once someone taps it. Nothing of the video is fetched before that.
         function playable(film, photo, alt) {
           var button = $("momentPlay"), box = button.parentNode;
           button.setAttribute("aria-label", M.play);
+          $("playWord").textContent = M.play;   // seen only on a Zoomie without a still
           button.classList.remove("hidden");
           button.onclick = function () {
             var video = document.createElement("video");
             video.controls = true;
             video.playsInline = true;
-            video.poster = photo;
+            if (photo) video.poster = photo;
             video.setAttribute("aria-label", alt);
             video.onerror = function () {
               video.remove();
@@ -561,6 +607,143 @@
             if (started) started.catch(function () {});   // the player's own buttons are there; a file it can't play comes in onerror
           };
         }
+        // SR-4: every photo of a post, in its order, moved sideways by the browser's own scrolling. The first is on the page already; each next one is
+        // asked for when the one before it is shown. A photo that doesn't load is left out, and the count follows.
+        function gallery(first, photos, frame) {
+          var box = first.parentNode, strip = document.createElement("div"), count = document.createElement("span"), told = document.createElement("span");
+          var calm = window.matchMedia("(prefers-reduced-motion: reduce)"), at = 0, goal = 0, wide = 0, held = false, pages = [];
+          strip.className = "strip"; count.className = "count"; told.className = "spoken";
+          count.setAttribute("aria-hidden", "true"); told.setAttribute("role", "status");
+          function fit(img, own) {   // whole, in the middle; an old extreme photo keeps the app's limits
+            own = shapeOf(own) || shapeOf(img.naturalWidth / img.naturalHeight) || frame;
+            var same = Math.abs(own / frame - 1) <= 0.03;
+            img.style.width = same || own > frame ? "100%" : own / frame * 100 + "%";
+            img.style.height = same || own < frame ? "100%" : frame / own * 100 + "%";
+          }
+          function add(img, photo) {
+            var page = { figure: document.createElement("figure"), img: img, url: photo.url, own: photo.own };
+            pages.push(page); strip.appendChild(page.figure); page.figure.appendChild(img);
+          }
+          function load(i) {
+            var page = pages[i];
+            if (!page || !page.url) return;
+            page.img.onload = function () { fit(page.img, page.own); };
+            page.img.onerror = function () { leaveOut(page); };
+            page.img.src = page.url; page.url = "";
+          }
+          function leaveOut(page) {
+            var i = pages.indexOf(page), left = strip.scrollLeft;
+            pages.splice(i, 1); page.figure.remove();
+            if (i < at) { at--; strip.scrollLeft = left - strip.clientWidth; }
+            goal = at = Math.min(at, pages.length - 1);
+            show(); rest();
+          }
+          // Once nothing moves and no finger is down, a photo stands in the frame, never two halves: one left out while sliding can stop the slide halfway.
+          function rest() {
+            clearTimeout(resting);
+            resting = setTimeout(function () {
+              if (held) return;
+              goal = at;
+              var to = at * strip.clientWidth;
+              if (Math.abs(strip.scrollLeft - to) > 1) strip.scrollTo({ left: to, behavior: calm.matches ? "auto" : "smooth" });
+            }, 150);
+          }
+          function show() {
+            var n = pages.length;
+            pages.forEach(function (page, i) { page.img.alt = n > 1 ? M.nth(i + 1, n) : M.byPlain; });
+            count.textContent = at + 1 + "/" + n;
+            count.classList.toggle("hidden", n < 2);
+            var had = document.activeElement;
+            back.classList.toggle("can", at > 0); next.classList.toggle("can", at < n - 1);
+            if (had === back && !at) next.focus({ preventScroll: true });
+            if (had === next && at === n - 1) back.focus({ preventScroll: true });
+            load(at); load(at + 1);
+          }
+          function step(by) {
+            var to = Math.max(0, Math.min(pages.length - 1, goal + by));
+            if (to === goal) return;
+            goal = to;
+            strip.scrollTo({ left: to * strip.clientWidth, behavior: calm.matches ? "auto" : "smooth" });
+            told.textContent = M.nth(to + 1, pages.length);
+          }
+          function arrow(name, by, path) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "step " + name; b.setAttribute("aria-label", M[name]);
+            b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + path + '"/></svg>';
+            b.onclick = function () { step(by); };
+            return b;
+          }
+          var back = arrow("back", -1, "M15 5l-7 7 7 7"), next = arrow("next", 1, "M9 5l7 7-7 7"), resting;
+          first.onload = first.onerror = null;
+          add(first, { url: "", own: photos[0].own });
+          fit(first, photos[0].own);
+          photos.slice(1).forEach(function (photo) { add(document.createElement("img"), photo); });
+          box.insertBefore(strip, box.firstChild);
+          [count, told, back, next].forEach(function (e) { box.appendChild(e); });
+          // A turned phone or a resized window keeps the photo that was shown.
+          function settle() {
+            var now = strip.clientWidth;
+            if (now === wide) return !now;
+            wide = now; strip.scrollLeft = at * now;
+            return true;
+          }
+          strip.addEventListener("scroll", function () {
+            if (settle()) return;
+            var i = Math.max(0, Math.min(pages.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)));
+            if (i !== at) { at = i; show(); }
+            rest();
+          }, { passive: true });
+          strip.addEventListener("touchstart", function () { held = true; }, { passive: true });
+          ["touchend", "touchcancel"].forEach(function (x) { strip.addEventListener(x, function (e) { held = e.touches.length > 0; rest(); }, { passive: true }); });
+          if (window.ResizeObserver) new ResizeObserver(settle).observe(strip); else window.addEventListener("resize", settle);
+          document.addEventListener("keydown", function (e) {
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || pages.length < 2) return;
+            e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
+          });
+          settle(); show();
+        }
+        // The app's own limits: a photo in the feed is 3:4 at the tallest and 1.91:1 at the widest. 0 when there is no shape.
+        function shapeOf(ratio) { return ratio > 0 && isFinite(ratio) ? Math.min(1.91, Math.max(0.75, ratio)) : 0; }
+
+        // SR-4: what the person wrote, as plain text with its line breaks. Never links: nobody can use our page to send people elsewhere. Marks that turn
+        // text around go, as for names.
+        function said(doc) {
+          var v = field(doc, "caption");
+          var s = v && typeof v.stringValue === "string" ? v.stringValue.replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\t/g, " ").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim() : "";
+          return s.length > 5000 ? s.slice(0, 4999) + "…" : s;
+        }
+        function showWords(words, names, place, width) {
+          var block = document.createElement("div"), p = document.createElement("p"), lead = $("lead"), open = false;
+          block.className = "said"; p.className = "words"; p.dir = "auto";
+          lead.parentNode.insertBefore(block, lead); block.appendChild(p); block.appendChild(lead);
+          var letters = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(words), function (x) { return x.segment; }) : Array.from(words);
+          var more = document.createElement("button");
+          more.type = "button"; more.textContent = M.more; more.setAttribute("aria-expanded", "false");
+          p.onclick = function () { if (!open && p.classList.contains("cut")) { open = true; p.tabIndex = -1; p.focus({ preventScroll: true }); lay(); } };
+          function lines(e) { return e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight); }
+          function cut(n) {
+            var s = letters.slice(0, n).join(""), space = s.search(/\s\S*$/);
+            if (/\S/.test(letters[n] || " ") && space > 0 && s.length - space < 20) s = s.slice(0, space);   // between words, where there are any
+            p.textContent = s.replace(/[\s.,;:，。、；：…]+$/, "") + "… ";
+            p.appendChild(more);
+          }
+          function lay() {
+            block.style.maxWidth = "min(100%, " + Math.max(320, width()) + "px)";   // as wide as the photo above it, but readable on a phone on its side
+            p.classList.remove("cut"); p.textContent = words;
+            if (!open && lines(p) > 4.2) {   // four lines, and the fourth ends in "… more"
+              var low = 1, high = letters.length;
+              while (low < high) { var mid = Math.ceil((low + high) / 2); cut(mid); if (lines(p) > 4.2) high = mid - 1; else low = mid; }
+              cut(low); p.classList.add("cut");
+            }
+            block.classList.toggle("short", lines(p) < 1.5);
+            lead.textContent = [names, place].filter(Boolean).join(" · ");
+            lead.classList.toggle("hidden", !names && !place);
+            if (names && place && lines(lead) > 1.5) lead.textContent = names + "\n" + place;   // no room: the place takes its own line
+          }
+          lay();
+          var was = window.innerWidth;
+          window.addEventListener("resize", function () { if (window.innerWidth !== was) { was = window.innerWidth; lay(); } });
+        }
         // The public name of the club or business a post was made as; nothing (so "A moment on PawConnect") when it isn't public or can't be read.
         function pageName(kind, id) {
           var asked = !id ? Promise.resolve(null)
@@ -578,10 +761,21 @@
           if (deleted && deleted.booleanValue === true) throw new Error("gone");
           if (!deleted) throw new Error("read");
           var zoomie = !!(field(post, "isZoomie") && field(post, "isZoomie").booleanValue);
-          var photo = ours(text(post, "thumbnailURL", 2048)) || ours(list(post, "imageURLs")[0] || "");
-          if (!photo) throw new Error("no photo");
+          var film = zoomie ? ours(text(post, "videoURL", 2048)) : "";
+          var ratios = field(post, "imageAspectRatios");
+          ratios = ratios && ratios.arrayValue && ratios.arrayValue.values || [];
+          var photos = list(post, "imageURLs").map(function (u, i) {
+            var r = ratios[i] || {};
+            return { url: ours(u), own: Number(r.doubleValue != null ? r.doubleValue : r.integerValue) };
+          }).filter(function (x) { return x.url; });
+          var still = ours(text(post, "thumbnailURL", 2048));
+          if (zoomie) photos = still ? [{ url: still }] : photos.slice(0, 1);
+          else if (!photos.length && still) photos = [{ url: still }];
+          if (!photos.length && !film) throw new Error("no photo");
           var petIds = [text(post, "petId", 128)].concat(list(post, "taggedPetIds")).map(safeId)
-            .filter(function (x, i, all) { return x && all.indexOf(x) === i; }).slice(0, 3);
+            .filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+          var rest = Math.max(0, petIds.length - 3);
+          petIds = petIds.slice(0, 3);
           var owner = safeId(text(post, "ownerId", 128));
           // A post made as a club or a business speaks as that page, as in the app: the person who wrote it is never looked up or named.
           var asPage = field(post, "asPage");
@@ -591,44 +785,56 @@
           if (loc && loc.mapValue && loc.mapValue.fields && loc.mapValue.fields.name) {
             place = text({ fields: loc.mapValue.fields }, "name", 60);
           }
-          var r = field(post, "imageAspectRatios");
-          var first = r && r.arrayValue && r.arrayValue.values && r.arrayValue.values[0];
-          var aspect = first ? Number(first.doubleValue != null ? first.doubleValue : first.integerValue) : NaN;
           return Promise.all([
             Promise.all(petIds.map(function (pid) { return read("pets/" + pid).then(function (d) { return text(d, "name", 40); }, function () { return ""; }); })),
             page ? pageName(text(page, "kind", 20), safeId(text(page, "id", 128))) : owner ? read("users/" + owner).then(function (d) { return text(d, "displayName", 50) || (text(d, "username", 30) ? "@" + text(d, "username", 30) : ""); }, function () { return ""; }) : Promise.resolve("")
           ]).then(function (both) {
-            var names = both[0].filter(Boolean).join(" + ");
-            var who = both[1];
-            // The card changes only once the photo has loaded; a photo that fails leaves the ordinary card.
-            var img = $("momentPhoto");
-            img.onerror = function () { reveal("plain"); };
-            img.onload = function () {
+            var names = both[0].filter(Boolean).join(" +\u00a0");   // a plus stays with the name after it
+            if (names && rest) names += M.rest(rest);
+            var who = both[1], words = said(post), img = $("momentPhoto"), box = img.parentNode;
+            // The card changes only once the first photo has loaded. One that fails makes room for the next; when none loads, the ordinary card stays,
+            // or, for a Zoomie, a quiet surface to play it on.
+            function lead() {
+              if (photos.length) { img.src = photos[0].url; return; }
+              if (!film) { reveal("plain"); return; }
+              img.onload = img.onerror = null; img.classList.add("hidden");
+              box.classList.add("bare");
+              show();
+            }
+            img.onerror = function () { photos.shift(); lead(); };
+            img.onload = show;
+            function show() {
+              img.onload = img.onerror = null;
               $("momentBy").textContent = who ? M.by(who) : M.byPlain;
               img.alt = M.alt(names);
-              // The app's own limits: a photo in the feed is 3:4 at the tallest and 1.91:1 at the widest, a Zoomie is upright.
-              var shape = zoomie ? img.naturalWidth / img.naturalHeight || 0.5625 : aspect > 0 ? aspect : img.naturalWidth / img.naturalHeight || 0.8;
-              img.parentNode.classList.add("whole");
-              img.parentNode.style.setProperty("--shape", String(Math.min(1.91, Math.max(zoomie ? 0.5 : 0.75, shape))));
-              if (zoomie) {
-                var film = ours(text(post, "videoURL", 2048));
-                if (film) playable(film, photo, img.alt);
-              }
-              $("headline").textContent = M.head;
-              var line = [names, place].filter(Boolean).join(" · ");
-              $("lead").textContent = line;
-              if (!line) $("lead").classList.add("hidden");
+              // One frame for all photos, the shape of the tallest, so nothing under it moves. A Zoomie keeps its still's own shape.
+              var natural = img.naturalWidth / img.naturalHeight;
+              var shapes = photos.map(function (x) { return shapeOf(x.own); }).filter(Boolean);
+              var frame = zoomie ? Math.min(1.91, Math.max(0.5, natural || 0.5625)) : shapes.length ? Math.min.apply(null, shapes) : shapeOf(natural) || 0.8;
+              box.classList.add("whole");
+              box.style.setProperty("--shape", String(frame));
+              if (film) playable(film, photos.length ? photos[0].url : "", img.alt);
               $("getMoment").textContent = M.get;
               $("momentNote").textContent = M.note;
-              $("moment").classList.remove("hidden");
-              $("getMoment").classList.remove("hidden");
-              $("momentNote").classList.remove("hidden");
+              ["moment", "getMoment", "momentNote"].forEach(function (x) { $(x).classList.remove("hidden"); });
               $("steps").classList.add("hidden");
               card.classList.add("is-moment");
+              if (photos.length > 1) gallery(img, photos, frame);
+              // The person's own words lead; without them the pets' names do. Nothing of ours fills a gap.
+              if (words) showWords(words, names, place, function () { return box.offsetWidth; });
+              else {
+                $("headline").textContent = names || place;
+                $("lead").textContent = names ? place : "";
+                $("lead").classList.toggle("hidden", !names || !place);
+              }
+              if (words || (!names && !place)) {   // the line above the photo is the page's heading then
+                $("headline").classList.add("hidden");
+                $("momentBy").setAttribute("role", "heading"); $("momentBy").setAttribute("aria-level", "1");
+              }
               document.title = (names || M.byPlain) + " | PawConnect";
               reveal("shown");
-            };
-            img.src = photo;
+            }
+            lead();
           });
         }).catch(function (error) {
           if (error.message !== "gone") { reveal("plain"); return; }
