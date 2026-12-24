@@ -99,10 +99,12 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('A shared Zoomie keeps its own shape and plays on the page, once tapped', async (zh, at) => {
     for (const width of [320, 375, 440]) {
       const seen = await open('zoomie-' + width, at + ZOOMIE, zoomieAnswer({ contentType: 'video/webm', body: FILM }), { zh, width }, async page => {
-        const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - 9 / 16) < 0.01, 'shape ' + box.width + 'x' + box.height); assert.ok(box.height <= 0.8 * 667 + 1 && box.height > 400, 'height ' + box.height);
+        const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - 9 / 16) < 0.01, 'shape ' + box.width + 'x' + box.height); assert.ok(box.height <= 0.74 * 667 + 1 && box.height > 400, 'height ' + box.height);
+        assert.equal(await page.locator('#momentPlay').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'no veil over the picture'); assert.ok((await page.locator('#headline').boundingBox()).y < 667 - 20, 'the headline shows there is more');
+        if (shots) await page.screenshot({ path: path.join(shots, `zoomie-before-${width}${zh ? '-zh' : ''}.png`) });
         assert.equal(await page.locator('video').count(), 0, 'nothing of the video is fetched before the tap');
         await page.getByRole('button', { name: zh ? '播放视频' : 'Play the video' }).click(); await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0 && !v.error; });
-        assert.deepEqual(await page.evaluate(() => { const v = document.querySelector('video'); return [v.controls, v.playsInline, v.muted, v.getBoundingClientRect().height === v.parentNode.getBoundingClientRect().height]; }), [true, true, false, true]);
+        assert.deepEqual(await page.evaluate(() => { const v = document.querySelector('video'); return [v.controls, v.playsInline, v.muted, v.getBoundingClientRect().height >= v.parentNode.getBoundingClientRect().height]; }), [true, true, false, true]);
         assert.equal(await page.isVisible('#momentPlay'), false);
       });
       assert.equal(seen.calls.filter(u => u.endsWith('film.mp4')).length > 0, true); assert.ok(inApp(seen));
@@ -111,7 +113,13 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('A Zoomie that cannot play says so, and keeps its picture', async (zh, at) => {
     for (const film of [{ contentType: 'video/mp4', body: 'not a video' }, missing, 'offline']) await open('zoomie-fails', at + ZOOMIE, zoomieAnswer(film), { zh }, async page => {
       await page.click('#momentPlay'); await page.locator('#noFilm:not(.hidden)').waitFor(); assert.equal(await page.innerText('#noFilm'), zh ? '这个视频无法在这里播放。请在 PawConnect 中打开。' : "This video can't play here. Open it in PawConnect.");
-      assert.equal(await page.locator('video').count(), 0); assert.ok(await page.isVisible('#momentPhoto')); assert.ok(await page.isVisible('#momentPlay'), 'can be tried again');
+      assert.equal(await page.locator('video').count(), 0); const said = await page.locator('#noFilm').boundingBox(), photo = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(said.y + said.height - photo.y - photo.height) < 1 && said.y + said.height <= 667, 'said on the picture'); assert.ok(await page.isVisible('#momentPhoto')); assert.ok(await page.isVisible('#momentPlay'), 'can be tried again'); assert.equal(await page.evaluate(() => document.activeElement.id), 'momentPlay');
+    });
+  });
+  both('A shared photo is shown whole, in the shape the app gives it', async (zh, at) => {
+    const photo = ratio => json({ fields: { isDeleted: { booleanValue: false }, petId: s('pet12345'), ownerId: s('owner123'), imageURLs: { arrayValue: { values: [s(HOST + 'still')] } }, ...(ratio && { imageAspectRatios: { arrayValue: { values: [{ doubleValue: ratio }] } } }) } });
+    for (const [ratio, shape] of [[0.75, 0.8], [1, 1], [1.5, 1.5], [3, 1.91], [null, 0.8]]) for (const width of [320, 440]) await open(`photo-${ratio}-${width}`, at + POST, url => url.endsWith('/still') ? STILL : url.includes('/posts/') ? photo(ratio) : missing, { zh, width }, async page => {
+      const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - shape) < 0.01, `${ratio}: ${box.width}x${box.height}`); assert.equal(await page.isVisible('#momentPlay'), false);
     });
   });
   both('No play button when there is no video of ours to play', async (zh, at) => {

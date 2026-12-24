@@ -156,13 +156,14 @@
     /* The buttons stay on the first screen of a phone: the photo is at most about half its height (a tall photo is cropped, not shrunk sideways). */
     .photo { position: relative; margin: 0 0 22px; overflow: hidden; border-radius: 18px; background: var(--peach); aspect-ratio: 4 / 5; max-height: min(46vh, 420px); max-height: min(46svh, 420px); width: 100%; }
     .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    /* A Zoomie keeps its own shape, as in the app: as wide as the card, or as tall as four fifths of the screen, whichever comes first. */
-    .photo.zoomie { aspect-ratio: var(--shape); width: min(100%, calc(min(80vh, 720px) * var(--shape))); width: min(100%, calc(min(80svh, 720px) * var(--shape))); max-height: none; margin-left: auto; margin-right: auto; }
-    .photo video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #171211; }
+    /* A shared post or Zoomie is shown whole, in the shape it has in the app: as wide as the card, or 74% of the screen tall if that comes first, so
+       the player's buttons and the top of the headline are on the first screen. */
+    .photo.whole { aspect-ratio: var(--shape); width: min(100%, calc(min(74vh, 720px) * var(--shape))); width: min(100%, calc(min(74svh, 720px) * var(--shape))); max-height: none; margin-left: auto; margin-right: auto; }
+    .photo video { position: absolute; inset: -1px; display: block; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; background: #171211; }
     .play { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: none; display: grid; place-items: center; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .play span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(23, 18, 17, 0.5); }
+    .play span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #29262dcc; }
     .play:focus-visible { outline: 3px solid var(--coral-dark); outline-offset: -3px; }
-    .no-film { margin: -10px 0 18px; font-size: 14px; color: var(--muted); }
+    .no-film { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px; background: #171211e6; color: #fff; font-size: 15px; line-height: 1.35; text-align: center; pointer-events: none; }
     .card.is-moment h1 { font-size: clamp(28px, 7.4vw, 34px); line-height: 1.1; }
     .card.is-moment .lead { margin: 0 0 22px; font-size: 16px; overflow-wrap: anywhere; }
     /* WEBPRODUCTS1 (10 Dec 2026): a shared pet shop shows up to six of its products (its public page, explorePages/{id}.products), as the app's shop shelf. */
@@ -196,7 +197,7 @@
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
 </head>
 <body class="pc-landing pc-share">
@@ -211,8 +212,7 @@
       </div>
       <div class="hidden" id="moment">
         <p class="byline" id="momentBy"></p>
-        <div class="photo"><img id="momentPhoto" alt=""><button type="button" class="play hidden" id="momentPlay"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button></div>
-        <div role="status"><p class="no-film hidden" id="noFilm"></p></div>
+        <div class="photo"><img id="momentPhoto" alt=""><button type="button" class="play hidden" id="momentPlay"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span></button><div role="status"><p class="no-film hidden" id="noFilm"></p></div></div>
       </div>
       <span class="chip" id="chip">PAWCONNECT</span>
       <h1 id="headline">和毛孩子的每一天，都在这里。</h1>
@@ -549,6 +549,8 @@
               button.classList.remove("hidden");
               $("noFilm").textContent = M.noFilm;
               $("noFilm").classList.remove("hidden");
+              button.focus({ preventScroll: true });
+              $("noFilm").scrollIntoView({ block: "nearest" });
             };
             $("noFilm").classList.add("hidden");
             button.classList.add("hidden");
@@ -604,10 +606,11 @@
             img.onload = function () {
               $("momentBy").textContent = who ? M.by(who) : M.byPlain;
               img.alt = M.alt(names);
-              if (!zoomie && aspect > 0) img.parentNode.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, aspect)));
+              // The app's own limits: a photo is 4:5 at the tallest and 1.91:1 at the widest, a Zoomie is upright.
+              var shape = zoomie ? img.naturalWidth / img.naturalHeight || 0.5625 : aspect > 0 ? aspect : img.naturalWidth / img.naturalHeight || 0.8;
+              img.parentNode.classList.add("whole");
+              img.parentNode.style.setProperty("--shape", String(Math.min(1.91, Math.max(zoomie ? 0.5 : 0.8, shape))));
               if (zoomie) {
-                img.parentNode.classList.add("zoomie");
-                img.parentNode.style.setProperty("--shape", String(Math.min(1.91, Math.max(0.5, img.naturalWidth / img.naturalHeight || 0.5625))));
                 var film = ours(text(post, "videoURL", 2048));
                 if (film) playable(film, photo, img.alt);
               }
