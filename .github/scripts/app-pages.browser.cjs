@@ -442,6 +442,13 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       await page.click('#helpbadge'); await away(page); await back(page); assert.deepEqual(await end(page), help, 'also after the App Store');
     });
   });
+  both('SR-4 13 Safari drops the page while the person is away, and loads it again', async (zh, at) => {
+    for (const [address, tap, help] of [[POST, '#noapp', said(zh).back], [CLUB, '#noapp', said(zh).back], [CLUB, '#open', said(zh).older], [GROUP, '#open', said(zh).older], [POST, '#open', '']]) await open('dropped', at + address, () => broken, { zh }, async page => {
+      await stay(page); await page.click(tap); await page.waitForTimeout(200); await away(page); await page.reload(); await page.waitForTimeout(300);
+      assert.equal((await end(page)).help, help, address + tap);
+      await page.reload(); await page.waitForTimeout(300); assert.deepEqual(await end(page), quietEnd, 'then reloaded by hand');
+    });
+  });
   both('SR-4 13 a computer and Android have no button; an iPad does, also when it says it is a Mac', async (zh, at) => {
     for (const [agent, touch] of [[MAC, false], [ANDROID, true]]) for (const address of [POST, CLUB]) await open(touch ? 'android' : 'computer', at + address, () => broken, { zh, agent, touch }, async page => {
       assert.deepEqual(await end(page), { open: false, line: true, badge: false, help: said(zh).phone, old: false }); assert.equal(await page.innerText('#noapp'), said(zh).see); assert.equal(await page.isVisible('.hint'), false);

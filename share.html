@@ -390,7 +390,7 @@
       // The page can't know whether the app is there. So it waits: still in front 1.5 seconds after the tap means that nothing opened, and then the line
       // under the button helps. It never sends anyone to the App Store by itself: they may still be reading Safari's "Open in PawConnect?".
       function oneButton() {
-        var words = UI[L], opened = "", timer, key = "pc-open";
+        var words = UI[L], opened = "", timer, closing = false, key = "pc-open";
         var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
         // W-02: App Store 2.1 opens on a club or a group and shows nothing. Only this page can say "update", so there the help also waits for them when
         // they come back. Goes when 2.1 is no longer in use.
@@ -413,19 +413,26 @@
         $("card").classList.add("one");
         if (!iphone) { $("open").classList.add("hidden"); show("elsewhere"); return { off: off }; }
         show("line");
-        // Reloaded by hand, it starts again; brought back by Safari, it goes on where it was.
+        // Reloaded by hand, it starts again. Safari may also drop the page while the person is in the app or the App Store and load it again, and that can
+        // look the same: then the page was hidden first without being left ("pagehide"), and it goes on where it was.
         var came = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
-        try { if (came.type === "reload") sessionStorage.removeItem(key); var was = (sessionStorage.getItem(key) || "").split(" "); if (was[1] === link.app) { opened = was[0]; returned(); } } catch (e) {}
+        try { if (came.type === "reload" && !sessionStorage.getItem(key + "-away")) sessionStorage.removeItem(key); sessionStorage.removeItem(key + "-away"); var was = (sessionStorage.getItem(key) || "").split(" "); if (was[1] === link.app) { opened = was[0]; returned(); } } catch (e) {}
         $("open").addEventListener("click", tapped);
         ["noapp", "helpbadge"].forEach(function (x) { $(x).addEventListener("click", function () { clearTimeout(timer); if (!(older && opened === "tap")) keep("store"); }); });
         document.addEventListener("visibilitychange", seen);
         window.addEventListener("pageshow", seen);
+        window.addEventListener("pagehide", function () { closing = true; });
         function tapped() {
           keep("tap");
           clearTimeout(timer);
           timer = setTimeout(function () { if (document.visibilityState === "visible") show("none"); }, 1500);
         }
-        function seen() { if (document.visibilityState === "hidden") left(); else returned(); }
+        function seen() {
+          var away = document.visibilityState === "hidden";
+          if (!away) closing = false;
+          try { if (away && !closing) sessionStorage.setItem(key + "-away", "1"); else if (!away) sessionStorage.removeItem(key + "-away"); } catch (e) {}
+          if (away) left(); else returned();
+        }
         // It turned out to be gone or incomplete: the page's other end takes over.
         function off() {
           clearTimeout(timer);
