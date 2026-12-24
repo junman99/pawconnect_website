@@ -34,9 +34,11 @@ const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Sh
   lostModeEnabled: true, lostSince: Date.now() - 5 * 3600e3, lastSeen: 'Bishan Park, near the pond', allowFinderLocation: true, ...more });
 const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
 
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350, noPhoto = false } = {}, act) {
-  const context = await browser.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350, noPhoto = false, agent = IPHONE, touch = true } = {}, act) {
+  const context = await browser.newContext({ viewport: { width, height: 667 }, userAgent: agent, isMobile: touch, hasTouch: touch, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   try {
     const page = await context.newPage(), errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -62,6 +64,7 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
     return { ...seen, calls };
   } finally { await context.close(); }
 }
+const quiet = zh => zh ? '还没有应用？ 免费获取' : "Don't have the app? Get it free";
 const inApp = seen => seen.links.some(l => l.startsWith('pawconnect:'));
 const store = seen => seen.links.some(l => l.includes('apps.apple.com'));
 const both = (name, run) => { for (const zh of [false, true]) test(name + (zh ? " (Chinese)" : ""), () => run(zh, zh ? '/zh' : '')); };
@@ -257,7 +260,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   });
   both('A shared post whose photo fails keeps the ordinary card', async (zh, at) => {
     const seen = await open('photo-fails', at + POST, url => url.includes('/posts/') ? post : missing, { zh, noPhoto: true });
-    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 2, 'only the logo and the App Store badge'); assert.ok(inApp(seen));
+    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 1, 'only the logo'); assert.ok(inApp(seen));
   });
   both('W-07 PawAI\'s privacy link opens at the PawAI part', async (zh, at) => {
     for (const hash of zh ? ['pawai-assistant', 's6'] : ['pawai-assistant']) await open('pawai', `${at}/privacy.html#${hash}`, undefined, { zh }, async page => {
@@ -390,17 +393,74 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     await open('group-320', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh, width: 320 });
     const seen = await open('group', at + '/share.html?k=group&code=aB3dE5gH7jK9', undefined, { zh });
     assert.equal(seen.h1, zh ? '你被邀请加入 PawConnect 上的一个群聊' : "You're invited to a group chat on PawConnect");
-    assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
+    assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(quiet(zh)));
     assert.equal(seen.calls.length, 0, 'asks the server nothing');
   });
-  both('W-02 "Nothing opened?" is on the club and group cards only', async (zh, at) => {
-    const words = zh ? '没有打开？更新 PawConnect' : 'Nothing opened? Update PawConnect', group = '/share.html?k=group&code=aB3dE5gH7jK9';
-    for (const [address, there] of [[CLUB, true], [group, true], [POST, false], [PLACE, false], ['/share.html?k=join&code=K7M4QX2P', false], ['/share.html?k=club&id=!', false], ['/share.html?k=group&code=!', false], ['/share.html', false]])
-      await open('update-line', at + address, () => broken, { zh, width: 320 }, async page => {
-        const line = page.locator('#update'); assert.equal(await line.isVisible(), there, address); if (!there) return;
-        assert.equal(await line.innerText(), words); assert.match(await line.getAttribute('href'), /apps\.apple\.com/);
-        const [button, below] = [await page.locator('#open').boundingBox(), await line.boundingBox()]; assert.ok(below.y >= button.y + button.height && below.height >= 44, 'under the button, easy to tap');
+  // SR-4, point 13. `away` and `back` are what Safari tells the page when the app, or another tab, comes in front.
+  const GROUP = '/share.html?k=group&code=aB3dE5gH7jK9', WHO = '/share.html?k=profile&id=user123456', said = zh => zh
+    ? { none: '没有打开？先获取应用，再回到这里，重新点击按钮。', older: '没有打开？先获取或更新应用，再回到这里，重新点击按钮。', back: '装好了？点击按钮，在应用中查看。', phone: 'PawConnect 是 iPhone 应用。请在 iPhone 上打开此链接。', see: '在 App Store 查看' }
+    : { none: 'Nothing opened? Get the app, then come back and tap the button again.', older: 'Nothing opened? Get or update the app, then come back and tap the button again.', back: 'Installed it? Tap the button to see this in the app.', phone: 'PawConnect is an iPhone app. Open this link on your iPhone.', see: 'See it on the App Store' };
+  const turn = (page, state) => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, state);
+  const away = page => turn(page, 'hidden'), back = page => turn(page, 'visible');
+  const end = page => page.evaluate(() => { const on = id => document.getElementById(id).checkVisibility() && document.getElementById(id).getBoundingClientRect().height > 0; return { open: on('open'), line: on('noapp'), badge: on('helpbadge'), help: document.getElementById('help').innerText, old: on('get') || on('getMoment') || on('momentNote') }; });
+  const stay = page => page.evaluate(() => addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); }));   // the tap counts, but nothing opens
+  const quietEnd = { open: true, line: true, badge: false, help: '', old: false };
+  both('SR-4 13 every page a friend can look at ends in one button and one line', async (zh, at) => {
+    for (const address of [POST, POST.replace('=post', '=zoomie'), '/share.html?k=pet&id=pet12345', WHO, '/share.html?k=milestone&id=pet12345', PLACE, CLUB, GROUP]) for (const answer of ['slow', broken])
+      await open('one-end', at + address, () => answer, { zh, width: 320 }, async page => {
+        assert.deepEqual(await end(page), quietEnd, address);
+        const line = page.locator('#noapp'); assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), quiet(zh)); assert.match(await line.getAttribute('href'), zh ? /apps\.apple\.com.*pc_web_share_zh/ : /apps\.apple\.com.*pc_web_share&/);
+        const [button, below] = [await page.locator('#open').boundingBox(), await line.boundingBox()]; assert.ok(Math.abs(below.y - button.y - button.height - 4) < 1 && below.height >= 44 && button.height >= 44, 'just under the button, easy to tap');
       });
+    for (const address of ['/share.html?k=join&code=K7M4QX2P', '/share.html?k=walk&id=walk12345', '/share.html?k=club&id=!', '/share.html?k=group&code=!', '/share.html'])
+      await open('other-end', at + address, () => broken, { zh }, async page => { const e = await end(page); assert.ok(!e.line && !e.badge && !e.help && await page.isVisible('#get'), address); });
+  });
+  both('SR-4 13 nothing opened: the help comes 1.5 seconds after the tap, the button stays, and it goes when the page is left', async (zh, at) => {
+    await open('nothing-opened', at + POST, url => url.includes('/posts/') ? post : missing, { zh }, async page => {
+      await stay(page); const before = await page.locator('#open').boundingBox(), y = () => page.evaluate(() => scrollY), top = await y(), from = page.url();
+      await page.click('#open'); await page.waitForTimeout(1000); assert.deepEqual(await end(page), quietEnd, 'not yet');
+      await page.waitForTimeout(900); assert.deepEqual(await end(page), { open: true, line: false, badge: true, help: said(zh).none, old: false });
+      const after = await page.locator('#open').boundingBox(); assert.ok(Math.abs(after.y + await y() - before.y - top) < 1, 'the button moved'); assert.equal(await page.getAttribute('#help', 'role'), 'status');
+      await page.waitForTimeout(2500); assert.equal(page.url(), from, 'never sent to the App Store');
+      await away(page); await back(page); assert.deepEqual(await end(page), quietEnd, 'after leaving');
+      await page.click('#open'); await page.waitForTimeout(300); await away(page); await page.waitForTimeout(1500); await back(page); assert.deepEqual(await end(page), quietEnd, 'the app opened: no help');
+    });
+  });
+  both('SR-4 13 back from the App Store', async (zh, at) => {
+    for (const address of [POST, CLUB]) await open('installed', at + address, () => broken, { zh }, async page => {
+      await stay(page); await page.click('#noapp'); await away(page); await back(page); const e = await end(page); assert.equal(e.help, said(zh).back, address); assert.ok(e.open && !e.badge && !e.line);
+      await page.goto('about:blank'); await page.goBack(); await page.waitForTimeout(300); assert.equal((await end(page)).help, said(zh).back, 'Safari let the page go meanwhile');
+      await page.reload(); await page.waitForTimeout(300); assert.deepEqual(await end(page), quietEnd, 'reloaded by hand');
+    });
+  });
+  both('SR-4 13 club and group: the help is there on every return after a tap', async (zh, at) => {
+    for (const address of [CLUB, GROUP]) await open('older-app', at + address, () => broken, { zh }, async page => {
+      const help = { open: true, line: false, badge: true, help: said(zh).older, old: false };
+      await stay(page); await away(page); await back(page); assert.deepEqual(await end(page), quietEnd, 'nobody tapped');
+      await page.click('#open'); await page.waitForTimeout(200); await away(page); await back(page); assert.deepEqual(await end(page), help, address);
+      await away(page); await back(page); assert.deepEqual(await end(page), help, 'it stays');
+      await page.click('#helpbadge'); await away(page); await back(page); assert.deepEqual(await end(page), help, 'also after the App Store');
+    });
+  });
+  both('SR-4 13 Safari drops the page while the person is away, and loads it again', async (zh, at) => {
+    for (const [address, tap, help] of [[POST, '#noapp', said(zh).back], [CLUB, '#noapp', said(zh).back], [CLUB, '#open', said(zh).older], [GROUP, '#open', said(zh).older], [POST, '#open', '']]) await open('dropped', at + address, () => broken, { zh }, async page => {
+      await stay(page); await page.click(tap); await page.waitForTimeout(200); await away(page); await page.reload(); await page.waitForTimeout(300);
+      assert.equal((await end(page)).help, help, address + tap);
+      await page.reload(); await page.waitForTimeout(300); assert.deepEqual(await end(page), quietEnd, 'then reloaded by hand');
+    });
+  });
+  both('SR-4 13 a computer and Android have no button; an iPad does, also when it says it is a Mac', async (zh, at) => {
+    for (const [agent, touch] of [[MAC, false], [ANDROID, true]]) for (const address of [POST, CLUB]) await open(touch ? 'android' : 'computer', at + address, () => broken, { zh, agent, touch }, async page => {
+      assert.deepEqual(await end(page), { open: false, line: true, badge: false, help: said(zh).phone, old: false }); assert.equal(await page.innerText('#noapp'), said(zh).see); assert.equal(await page.isVisible('.hint'), false);
+      const [say, see] = [await page.locator('#help').boundingBox(), await page.locator('#noapp').boundingBox()]; assert.ok(see.y >= say.y + say.height, 'the sentence first');
+    });
+    await open('ipad', at + POST, () => broken, { zh, agent: MAC }, async page => {
+      const points = await page.evaluate(() => navigator.maxTouchPoints); if (points > 1) return assert.deepEqual(await end(page), quietEnd);
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 })); await page.reload(); await page.waitForTimeout(300); assert.deepEqual(await end(page), quietEnd);
+    });
+  });
+  both('SR-4 13 gone after a tap: no help, no button', async (zh, at) => {
+    await open('gone-late', at + PLACE, () => missing, { zh }, async page => { const e = await end(page); assert.ok(!e.open && !e.line && !e.badge && !e.help && await page.isVisible('#getMoment')); });
   });
   both('W-02 join a pet: the code and the steps', async (zh, at) => {
     const seen = await open('join', at + '/share.html?k=join&code=K7M4QX2P', undefined, { zh });
@@ -410,7 +470,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const seen = await open('club', at + CLUB, () => club({ coverURL: MEDIA }), { zh });
     assert.equal(seen.h1, 'Shiba Club SG'); assert.ok(seen.text.includes(zh ? '1284 名成员 · Bishan' : '1,284 members · Bishan')); assert.ok(seen.links.includes('pawconnect://club?id=club123456')); assert.ok(store(seen)); assert.ok(seen.images >= 1);
     const plain = await open('club-no-picture', at + CLUB, () => club({ photoURL: 'https://evil.example/x.webp', memberCount: 1 }), { zh });
-    assert.ok(plain.text.includes(zh ? '安装后，请再次点击此链接。' : 'After installing, tap this link again.'));
+    assert.ok(plain.text.includes(quiet(zh)));
     assert.equal(plain.h1, 'Shiba Club SG'); assert.ok(plain.text.includes(zh ? '1 名成员 ·' : '1 member ·')); assert.ok(!plain.calls.some(c => c.includes('evil')));
     // 404 is also the answer for a club that is unlisted or not active, so it never says the club is gone; 429 is the hourly limit.
     for (const answer of [() => missing, () => json({ error: 'Too many requests.' }, 429), () => broken, () => 'offline']) { const s1 = await open('club-unknown', at + CLUB, answer, { zh }); assert.equal(s1.h1, zh ? '朋友分享了一个俱乐部' : 'A friend shared a club'); assert.ok(inApp(s1)); }
@@ -450,11 +510,11 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     }
     return { bad: [...new Set(bad)], count, back: getComputedStyle(document.body).backgroundColor };
   });
-  both('A card with a picture: one solid button, readable, on the first screen', async (zh, at) => {
+  both('A card with a picture: one button and its line, readable, on the first screen', async (zh, at) => {
     for (const [address, answer] of [[CLUB, () => club({ coverURL: MEDIA })], [POST, url => url.includes('/posts/') ? post : missing]]) await open('one-button', at + address, answer, { zh }, async page => {
       const look = id => page.locator(id).evaluate(e => { const c = getComputedStyle(e); return [c.backgroundColor, c.color].join(' '); });
-      assert.equal(await look('#open'), 'rgb(190, 73, 58) rgb(255, 255, 255)'); assert.match(await look('#getMoment'), /^rgb\(255, 255, 255\) rgb\(41, 38, 45\)$/);
-      const get = await page.locator('#getMoment').boundingBox(); assert.ok(get.y + get.height <= 667, `${address}: "Get PawConnect" ends at ${get.y + get.height}`);
+      assert.equal(await look('#open'), 'rgb(190, 73, 58) rgb(255, 255, 255)');
+      const line = await page.locator('#noapp').boundingBox(); assert.ok(line.y + line.height <= 667, `${address}: the line ends at ${line.y + line.height}`);
     });
   });
   both('Report a problem: "On this page" is the same closed list as on Privacy', async (zh, at) => {

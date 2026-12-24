@@ -56,6 +56,9 @@
   .btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 999px; font-size: 17px; font-weight: 700; text-decoration: none; }
   .primary { background: #fff; color: #120a0d; }
   .secondary { background: rgba(255,255,255,.08); color: #fff; border: .5px solid rgba(255,255,255,.14); }
+  .pc-invite .actions .badge { display: block; margin: 0; padding: 0; line-height: 0; }
+  .badge img { width: auto; height: 44px; }
+  .pc-invite .actions #open { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }   /* as tall as the badge beside it */
   .fine { color: rgba(255,255,255,.5); font-size: 13px; text-align: center; line-height: 1.4; }
   .problem { text-align: center; color: rgba(255,255,255,.8); font-size: 16px; line-height: 1.45; padding: 40px 8px; }
   [hidden] { display: none !important; }
@@ -92,7 +95,7 @@
     <li id="s2">Then tap Open in PawConnect, or type the code in the app.</li>
   </ol>
   <div class="actions">
-    <a class="btn primary" id="get" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_invite&amp;mt=8">Get PawConnect</a>
+    <a class="badge" id="store" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_invite&amp;mt=8"><img src="/assets/badges/app-store-en.svg" alt="Download on the App Store" width="132" height="44"></a>
     <a class="btn secondary" id="open" href="pawconnect://invite">Open in PawConnect</a>
     <button class="btn secondary" id="retry" type="button" hidden>Try again</button>
     <p class="fine" id="fine">Only for the owner of this place. It works once.</p>
@@ -104,7 +107,7 @@
   var T = zh ? {
     eyebrow: "专属邀请", title: "你在 PawConnect 的页面已准备好", seal: "✓ 店主邀请", kcode: "邀请码", kuntil: "有效期至",
     s1: "从 App Store 下载 PawConnect。", s2: "然后点“在 PawConnect 中打开”，或在 App 里输入邀请码。",
-    get: "下载 PawConnect", open: "在 PawConnect 中打开", retry: "重试", yours: "你的邀请码", fineAny: "仅限这个地方的店主，只能使用一次。", fine: function (n) { return "仅限 " + n + " 的店主，只能使用一次。"; },
+    open: "在 PawConnect 中打开", retry: "重试", yours: "你的邀请码", fineAny: "仅限这个地方的店主，只能使用一次。", fine: function (n) { return "仅限 " + n + " 的店主，只能使用一次。"; },
     pitchArea: function (a, n) { return a + " 附近的宠物主人已经在这里找到 " + n + "。接管页面，展示你的价目表、照片和优惠。"; },
     pitch: function (n) { return "宠物主人已经在这里找到 " + n + "。接管页面，展示你的价目表、照片和优惠。"; },
     problemTitle: "无法打开这个邀请", missing: "找不到此邀请。请检查链接，或回复我们的消息索取新的邀请。",
@@ -126,7 +129,8 @@
   var $ = function (id) { return document.getElementById(id); };
   if (zh) {
     document.documentElement.lang = "zh-Hans";
-    ["eyebrow", "title", "seal", "kcode", "kuntil", "s1", "s2", "get", "open", "retry"].forEach(function (k) { $(k).textContent = T[k]; });
+    ["eyebrow", "title", "seal", "kcode", "kuntil", "s1", "s2", "open", "retry"].forEach(function (k) { $(k).textContent = T[k]; });
+    $("store").firstChild.src = "/assets/badges/app-store-zh.svg"; $("store").firstChild.alt = "在 App Store 下载";
     document.title = T.eyebrow + " | PawConnect";
     $("fine").textContent = "仅限这个地方的店主，只能使用一次。";
   }
@@ -172,7 +176,7 @@
         $("pitch").textContent = v.area ? T.pitchArea(v.area, v.name) : T.pitch(v.name);
         $("card").hidden = false; $("pitch").hidden = false;
         // An invitation that has ended or was already used says so in the headline, without its code or a past date.
-        function over(title, text) { $("title").textContent = title; $("pitch").textContent = text; $("facts").hidden = true; $("rule").hidden = true; $("steps").hidden = true; $("get").hidden = true; $("open").hidden = true; $("fine").hidden = true; }
+        function over(title, text) { $("title").textContent = title; $("pitch").textContent = text; $("facts").hidden = true; $("rule").hidden = true; $("steps").hidden = true; $("store").hidden = true; $("open").hidden = true; $("fine").hidden = true; }
         if (v.taken || v.state === "used") over(T.takenTitle, T.taken);
         else if (v.expiresAt && v.expiresAt < Date.now()) over(T.endedTitle, T.ended);
       })
