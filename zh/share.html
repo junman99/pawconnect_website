@@ -200,17 +200,24 @@
     .shelf b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 2px; font-size: 13px; font-weight: 600; line-height: 1.25; }
     .shelf span { font-size: 13px; color: var(--muted, inherit); }
     .shelf-head { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted, inherit); text-align: left; }
-    /* With a picture: it starts right under the header, and "Open in PawConnect" is the only solid button (white on BE493A is 5:1). */
+    /* With a picture: it starts right under the header, and "Open in PawConnect" is the only button (white on BE493A is 5:1). */
     .pc-share #card.is-moment { margin-top: 22px; }
-    .pc-share #card.is-moment #open { margin-top: 0; background: var(--kit-coral); color: #fff; box-shadow: none; }
-    @media (hover: hover) { .pc-share #card.is-moment #open:hover { background: var(--kit-coral-dark); } }
+    .pc-share #card.one #open { margin-top: 0; padding-top: 10px; padding-bottom: 10px; background: var(--kit-coral); color: #fff; box-shadow: none; }
+    @media (hover: hover) { .pc-share #card.one #open:hover { background: var(--kit-coral-dark); } }
+    /* SR-4, point 13: one button, and under it one quiet line, which turns into help once someone needs it. The button never moves. */
+    .card.one .storebadge, .card.one .hint { display: none; }
+    .noapp { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: .35em; width: fit-content; min-height: 44px; margin: 4px auto 0; color: var(--kit-quiet); font: 400 .9375rem/1.4 var(--kit-text); text-align: center; text-decoration: none; }
+    .noapp b { color: var(--kit-coral); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+    .help { max-width: 20em; margin: 16px auto 0; color: var(--ink); font: 400 .9375rem/1.45 var(--kit-text); text-align: center; text-wrap: balance; }
+    .help:empty { margin: 0; }   /* it stays on the page, so a screen reader hears it change */
+    #open.hidden ~ .help { margin-top: 0; }
+    .helpbadge { display: block; width: fit-content; margin: 12px auto 0; line-height: 0; }
+    .helpbadge img { width: auto; height: 44px; }
     /* The language link is level with the logo, and takes its own line when large text leaves no room. The paper colour keeps it off the picture. */
     .pc-share .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 2px -22px 0; padding: 0 16px 0 22px; background: var(--paper); }
     .pc-share .top .brand { margin: 0; }
     .pc-share .top .toolbar { position: static; margin-left: auto; }
     .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
-    .update { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--coral-dark); text-underline-offset: 3px; }
-    .update.hidden { display: none; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
@@ -249,7 +256,9 @@
 
       <a class="storebadge" id="get" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="156" height="52"></a>
       <a class="button secondary" id="open" href="pawconnect://">打开 PawConnect</a>
-      <a class="update hidden" id="update" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8">没有打开？更新 PawConnect</a>
+      <a class="noapp hidden" id="noapp" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"></a>
+      <p class="help" id="help" role="status"></p>
+      <a class="helpbadge hidden" id="helpbadge" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"><img src="/assets/badges/app-store-zh.svg" alt="在 App Store 下载" width="132" height="44"></a>
       <a class="button secondary hidden" id="getMoment" href="https://apps.apple.com/app/apple-store/id6760605721?pt=128403909&amp;ct=pc_web_share_zh&amp;mt=8"></a>
       <p class="note hidden" id="momentNote"></p>
 
@@ -321,12 +330,16 @@
       };
       var UI = {
         en: { brokenHead: "This link isn't complete", broken: "Ask for it again.", openIn: "Open in PawConnect", open: "Open PawConnect", get: "Get PawConnect",
-              tapAgain: "After installing, tap this link again.", more: "See more pets on PawConnect",
+              ask: "Don't have the app?", free: "Get it free", none: "Nothing opened? Get the app, then come back and tap the button again.",
+              noneOrOld: "Nothing opened? Get or update the app, then come back and tap the button again.", back: "Installed it? Tap the button to see this in the app.",
+              iphone: "PawConnect is an iPhone app. Open this link on your iPhone.", see: "See it on the App Store", more: "See more pets on PawConnect",
               gone: { post: ["This post isn't here any more", "It was deleted, or its owner made it private."],
                       zoomie: ["This Zoomie isn't here any more", "It was deleted, or its owner made it private."],
                       place: ["This place isn't here any more", "It was taken off PawConnect."] } },
         zh: { brokenHead: "此链接不完整", broken: "请让对方重新发送一次。", openIn: "在 PawConnect 中打开", open: "打开 PawConnect", get: "获取 PawConnect",
-              tapAgain: "安装后，请再次点击此链接。", more: "在 PawConnect 上认识更多宠物",
+              ask: "还没有应用？", free: "免费获取", none: "没有打开？先获取应用，再回到这里，重新点击按钮。",
+              noneOrOld: "没有打开？先获取或更新应用，再回到这里，重新点击按钮。", back: "装好了？点击按钮，在应用中查看。",
+              iphone: "PawConnect 是 iPhone 应用。请在 iPhone 上打开此链接。", see: "在 App Store 查看", more: "在 PawConnect 上认识更多宠物",
               gone: { post: ["这条动态已不在这里", "它已被删除，或主人已将它设为私密。"],
                       zoomie: ["这个 Zoomie 已不在这里", "它已被删除，或主人已将它设为私密。"],
                       place: ["这个地点已不在这里", "它已从 PawConnect 移除。"] } }
@@ -352,6 +365,7 @@
       if (broken) showBroken();
       // A known kind with a broken id or code: say so, and leave the app and the App Store one tap away.
       function showBroken() {
+        if (end) end.off();
         $("chip").classList.add("hidden");
         $("headline").textContent = UI[L].brokenHead;
         $("lead").textContent = UI[L].broken;
@@ -366,15 +380,61 @@
         $("codeStep").classList.remove("hidden");
         $("codeText").textContent = link.value;
       }
-      // W-02: App Store 2.1 knows neither of these links, so its "Open" does nothing. Goes when the two join the association file.
-      if ((kind === "club" || kind === "group") && valid) $("update").classList.remove("hidden");
-      if ((kind === "club" || kind === "group") && valid) {
-        $("momentNote").textContent = UI[L].tapAgain;
-        $("momentNote").classList.remove("hidden");
-      }
+      // SR-4, point 13: everything a friend can look at ends in one button. An invitation with steps, walks, badges and incomplete links keep their own end.
+      var end = valid && kind !== "join" ? oneButton() : null;
       if (kind === "group" && valid) {
         // W-02: the group's name, photo and size are never shown: anyone holding a forwarded link would see them without signing in.
         $("features").classList.add("hidden");
+      }
+
+      // The page can't know whether the app is there. So it waits: still in front 1.5 seconds after the tap means that nothing opened, and then the line
+      // under the button helps. It never sends anyone to the App Store by itself: they may still be reading Safari's "Open in PawConnect?".
+      function oneButton() {
+        var words = UI[L], opened = "", timer, key = "pc-open";
+        var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
+        // W-02: App Store 2.1 opens on a club or a group and shows nothing. Only this page can say "update", so there the help also waits for them when
+        // they come back. Goes when 2.1 is no longer in use.
+        var older = kind === "club" || kind === "group";
+        function keep(what) { opened = what; try { sessionStorage.setItem(key, what + " " + link.app); } catch (e) {} }   // Safari may load the page anew while they are away
+        function show(state) {
+          var line = $("noapp"), b = document.createElement("b");
+          line.textContent = "";
+          if (state !== "elsewhere") { var ask = document.createElement("span"); ask.textContent = words.ask; line.appendChild(ask); }
+          b.textContent = state === "elsewhere" ? words.see : words.free;
+          line.appendChild(b);
+          line.classList.toggle("hidden", state === "none" || state === "back");
+          $("helpbadge").classList.toggle("hidden", state !== "none");
+          var help = { none: older ? words.noneOrOld : words.none, back: words.back, elsewhere: words.iphone }[state] || "";
+          if ($("help").textContent !== help) $("help").textContent = help;
+          if (state === "elsewhere") $("help").parentNode.insertBefore($("help"), line);
+        }
+        function returned() { if (opened === "tap" && older) show("none"); else if (opened === "store") show("back"); }
+        function left() { clearTimeout(timer); if (opened === "tap" && !older) show("line"); }
+        $("card").classList.add("one");
+        if (!iphone) { $("open").classList.add("hidden"); show("elsewhere"); return { off: off }; }
+        show("line");
+        // Reloaded by hand, it starts again; brought back by Safari, it goes on where it was.
+        var came = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+        try { if (came.type === "reload") sessionStorage.removeItem(key); var was = (sessionStorage.getItem(key) || "").split(" "); if (was[1] === link.app) { opened = was[0]; returned(); } } catch (e) {}
+        $("open").addEventListener("click", tapped);
+        ["noapp", "helpbadge"].forEach(function (x) { $(x).addEventListener("click", function () { clearTimeout(timer); if (!(older && opened === "tap")) keep("store"); }); });
+        document.addEventListener("visibilitychange", seen);
+        window.addEventListener("pageshow", seen);
+        function tapped() {
+          keep("tap");
+          clearTimeout(timer);
+          timer = setTimeout(function () { if (document.visibilityState === "visible") show("none"); }, 1500);
+        }
+        function seen() { if (document.visibilityState === "hidden") left(); else returned(); }
+        // It turned out to be gone or incomplete: the page's other end takes over.
+        function off() {
+          clearTimeout(timer);
+          document.removeEventListener("visibilitychange", seen); window.removeEventListener("pageshow", seen); $("open").removeEventListener("click", tapped);
+          ["noapp", "helpbadge"].forEach(function (x) { $(x).classList.add("hidden"); });
+          $("help").textContent = "";
+          $("card").classList.remove("one"); $("open").classList.remove("hidden");
+        }
+        return { off: off };
       }
 
       // CREATE2 step 4: a shared post or Zoomie shows the moment itself. Posts are public in the app (a signed-out person reads one by id),
@@ -418,6 +478,7 @@
       // W-03: the server was clear that it is gone. No photo, no name, no "Open in PawConnect" (the app has nothing to show either).
       function showGone() {
         var words = UI[L].gone[kind];
+        end.off();
         ["chip", "features", "get", "open"].forEach(function (x) { $(x).classList.add("hidden"); });
         $("headline").textContent = words[0];
         $("lead").textContent = words[1];
@@ -455,8 +516,7 @@
             img.parentNode.style.aspectRatio = photo === club.coverURL ? "16 / 9" : "1";
             img.onload = function () {
               $("momentBy").textContent = L === "zh" ? "PawConnect 上的俱乐部" : "A club on PawConnect";
-              $("getMoment").textContent = UI[L].get;
-              ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+              $("moment").classList.remove("hidden");
               $("card").classList.add("is-moment");
               reveal("shown");
             };
@@ -480,8 +540,7 @@
         img.parentNode.style.aspectRatio = "1";
         img.onload = function () {
           $("momentBy").textContent = said;
-          $("getMoment").textContent = UI[L].get;
-          ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+          $("moment").classList.remove("hidden");
           $("card").classList.add("is-moment");
           reveal("shown");
         };
@@ -517,8 +576,7 @@
             img.parentNode.style.aspectRatio = "16 / 9";
             img.onload = function () {
               $("momentBy").textContent = L === "zh" ? "PawConnect 上的地点" : "A place on PawConnect";
-              $("getMoment").textContent = UI[L].get;
-              ["moment", "getMoment"].forEach(function (x) { $(x).classList.remove("hidden"); });
+              $("moment").classList.remove("hidden");
               $("card").classList.add("is-moment");
               reveal("shown");
             };
@@ -557,11 +615,11 @@
         var M = {
           en: { by: function (n) { return "A moment from " + n; }, byPlain: "A moment on PawConnect", rest: function (n) { return " +\u00a0" + n + "\u00a0more"; }, more: "more",
                 nth: function (i, n) { return "Photo " + i + " of " + n; }, back: "Previous photo", next: "Next photo",
-                get: "Get PawConnect", note: "See the moment. Join to paw, comment and follow. Just installed? Come back to this page and tap Open in PawConnect.", alt: function (n) { return n ? "A moment with " + n : "A moment on PawConnect"; },
+                alt: function (n) { return n ? "A moment with " + n : "A moment on PawConnect"; },
                 play: "Play the video", noFilm: "This video can't play here. Open it in PawConnect." },
           zh: { by: function (n) { return "来自 " + n + " 的瞬间"; }, byPlain: "PawConnect 上的一个瞬间", rest: function (n) { return " 还有\u00a0" + n + "\u00a0只"; }, more: "更多",
                 nth: function (i, n) { return "第 " + i + " 张照片，共 " + n + " 张"; }, back: "上一张照片", next: "下一张照片",
-                get: "获取 PawConnect", note: "先看看这个瞬间。加入后就能送爪、评论和关注。刚安装好？回到这个页面，点击“在 PawConnect 中打开”。", alt: function (n) { return n ? "和 " + n + " 的瞬间" : "PawConnect 上的一个瞬间"; },
+                alt: function (n) { return n ? "和 " + n + " 的瞬间" : "PawConnect 上的一个瞬间"; },
                 play: "播放视频", noFilm: "这个视频无法在这里播放。请在 PawConnect 中打开。" }
         }[L];
         var card = $("card");
@@ -814,10 +872,7 @@
               box.classList.add("whole");
               box.style.setProperty("--shape", String(frame));
               if (film) playable(film, photos.length ? photos[0].url : "", img.alt);
-              $("getMoment").textContent = M.get;
-              $("momentNote").textContent = M.note;
-              ["moment", "getMoment", "momentNote"].forEach(function (x) { $(x).classList.remove("hidden"); });
-              $("steps").classList.add("hidden");
+              $("moment").classList.remove("hidden");
               card.classList.add("is-moment");
               if (photos.length > 1) gallery(img, photos, frame);
               // The person's own words lead; without them the pets' names do. Nothing of ours fills a gap.
