@@ -166,6 +166,21 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     await open('photos-two-left-one', at + POST, sharedAnswer(shared({ photos: ['p1', 'p2'] }), { p2: missing }), { zh }, async page => { await page.waitForFunction(() => document.querySelectorAll('.strip img').length === 1); assert.equal(await page.isVisible('.count'), false); });
     const none = await open('photos-none', at + POST, sharedAnswer(shared({ words: WORDS }), { p1: missing, p2: missing, p3: missing, p4: missing }), { zh }); assert.ok(!none.text.includes('Sunday')); assert.equal(none.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment');
   });
+  for (const finger of [true, false]) test('SR-4 a photo that fails while the strip slides never leaves two halves, ' + (finger ? 'on a phone' : 'with a mouse'), async () => {
+    const context = await browser.newContext(finger ? { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
+    try {
+      for (const after of [120, 180, 240, 320]) {
+        const page = await context.newPage(), answer = sharedAnswer(shared({ photos: ['p1', 'p2', 'p3', 'p4'] })); let fail; const late = new Promise(ok => { fail = ok; });
+        await page.route(u => u.origin !== base, async r => { if (r.request().url().endsWith('/p2')) { await late; return r.fulfill(missing); } return r.fulfill(answer(r.request().url())); });
+        await page.goto(base + POST); await at1(page, '1/4'); setTimeout(fail, after);
+        if (finger) await page.evaluate(() => { const e = document.querySelector('.strip'); e.scrollTo({ left: 2 * e.clientWidth, behavior: 'smooth' }); });
+        else for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next photo' }).click();
+        await page.waitForFunction(() => document.querySelectorAll('.strip img').length === 3); await page.waitForTimeout(1200);
+        const [rest, count] = await page.evaluate(() => { const e = document.querySelector('.strip'); return [e.scrollLeft / e.clientWidth, document.querySelector('.count').textContent]; });
+        assert.ok(Math.abs(rest - Math.round(rest)) < 0.01, `${after} ms: rests at ${rest}`); assert.equal(count, Math.round(rest) + 1 + '/3'); await page.close();
+      }
+    } finally { await context.close(); }
+  });
   both('SR-4 without saved shapes the first photo gives the frame, and a taller one is whole inside it', async (zh, at) => {
     await open('photos-old', at + POST, sharedAnswer(shared({ photos: ['p4', 'p1'], shapes: null })), { zh }, async page => {
       const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - 1) < 0.01); await swipe(page, 1); await at1(page, '2/2');
@@ -177,6 +192,8 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     assert.ok(seen.text.includes(zh ? 'Biscuit + Mocha + Cloud 还有 1 只' : 'Biscuit + Mocha + Cloud + 1 more'), seen.text);
     const code = '<img src=x onerror="window.ran=1"><script>window.ran=1</script>\nhttps://example.com @someone #tag\n\u202eabc';
     await open('words-code', at + POST, sharedAnswer(shared({ words: code })), { zh }, async page => { assert.equal(await page.locator('.words').evaluate(e => e.textContent), code.replace('\u202e', '')); assert.equal(await page.evaluate(() => window.ran), undefined); assert.equal(await page.locator('.words a, .words img').count(), 0); });
+    await open('words-tab', at + POST, sharedAnswer(shared({ words: 'a\tb' })), { zh }, async page => { assert.equal(await page.innerText('.words'), 'a b'); });
+    await open('words-on-its-side', at + POST, sharedAnswer(shared({ words: WORDS })), { zh }, async page => { await page.setViewportSize({ width: 667, height: 320 }); await page.waitForTimeout(200); assert.ok((await page.locator('.words').boundingBox()).width > 250); });
     for (const [name, words] of [['long', 'Biscuit went back to the bed. '.repeat(70) + 'The end.'], ['lines', 'One\n\nTwo\n\nThree\n\nFour'], ['one-word', 'w'.repeat(2000)], ['emoji', '🐶👨‍👩‍👧‍👦'.repeat(200)], ['tags', '#sundayrollcall '.repeat(60).trim()], ['arabic', 'كلب سعيد في الحديقة '.repeat(30).trim()], ['chinese', '周日点名。Biscuit 占了床，Mocha 占了沙发。'.repeat(20)]])
       for (const width of [320, 440]) await open(`words-${name}-${width}`, at + POST, sharedAnswer(shared({ words })), { zh, width }, async page => {
         const lines = () => page.locator('.words').evaluate(e => Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight))), more = page.getByRole('button', { name: zh ? '更多' : 'more', exact: true });
@@ -209,6 +226,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       const seen = await open('place-photo', at + PLACE, answer({ photos }), { zh }, async page => { const box = await page.locator('.photo').boundingBox(), name = await page.locator('#headline').boundingBox(); assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.02 && box.y < name.y); });
       assert.equal(asked(seen.calls).length, 1); assert.ok(seen.text.includes(zh ? 'PawConnect 上的地点' : 'A place on PawConnect'));
     }
+    for (const [kind, en, cn] of [['petShops', 'Pet shop ·', '宠物店 ·'], ['emergency', 'Emergency vet ·', '急诊兽医 ·'], ['parks', 'Park ·', '公园与跑道 ·']]) { const seen = await open('place-kind', at + PLACE, answer({ categories: strings([kind]) }), { zh }); assert.ok(seen.text.includes(zh ? cn : en), seen.text); }
     for (const more of [{}, { postPhoto: s(HOST + 'p1'), sitePhoto: s(HOST + 'p2') }]) { const seen = await open('place-no-photo', at + PLACE, answer(more), { zh }, async page => { assert.equal(await page.isVisible('.photo'), false); }); assert.equal(asked(seen.calls).length, 0); assert.equal(seen.h1, 'Lucky House Boarding'); }
     const failed = await open('place-photo-fails', at + PLACE, url => url.includes('/explorePages/') ? page1({ photos: strings([HOST + 'p1']) }) : missing, { zh }); assert.equal(failed.h1, 'Lucky House Boarding'); assert.ok(!failed.text.includes('A place on PawConnect'));
   });
