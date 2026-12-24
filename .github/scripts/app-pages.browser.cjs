@@ -90,6 +90,44 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     for (const address of [POST, ZOOMIE]) { const seen = await open('found-post', at + address, answer, { zh }); assert.match(seen.text, /Biscuit/); assert.match(seen.text, /Alex/); assert.ok(seen.images >= 1); assert.ok(inApp(seen)); }
     const seen = await open('found-place', at + PLACE, answer, { zh }); assert.equal(seen.h1, 'Happy Paws Grooming'); assert.ok(inApp(seen)); assert.match(seen.banner, /place\?id=place12345/);
   });
+  // One second of a 9:16 video, and its first picture: made up, and small enough to keep here.
+  const FILM = Buffer.from('GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJiEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggJM7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYihJEMqOCmPZ5yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgibCBJLqBQJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYihJEMqOCmPZ2fIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnVAp+eBAKPCgQAAgJADAJ0BKiQAQAAARwiFhYiFhIgCAgJ1qgP4A/oCBzt54s8zHl4A/vvo///p99mDOOf/T8H/62A2QBTf9aAAo5aBAMgA0QEAARAQABgAGFgv9AAIlAAAo5aBAZAA0QEAARAQABgAGFgv9AAIlAAAo5aBAlgA0QEAARAQABgAGFgv9AAIlAAAo5aBAyAA0QEAARAQABgAGFgv9AAIlAAAHFO7a5G7j7OBALeK94EB8YIBn/CBAw==', 'base64');
+  const STILL = { contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280"><rect width="720" height="1280" fill="#5b7f5a"/><circle cx="60" cy="1200" r="50" fill="#fff"/><circle cx="660" cy="80" r="50" fill="#fff"/></svg>' };
+  const HOST = 'https://pawconnect-upload.chinjunman99.workers.dev/reels/owner123/';
+  const zoomie = (more = {}) => json({ fields: { isDeleted: { booleanValue: false }, isZoomie: { booleanValue: true }, petId: s('pet12345'), ownerId: s('owner123'), thumbnailURL: s(HOST + 'still'), videoURL: s(HOST + 'film.mp4'), ...more } });
+  const zoomieAnswer = (film, more) => url => url.endsWith('/still') ? STILL : url.endsWith('film.mp4') ? film : url.includes('/posts/') ? zoomie(more) : url.includes('/pets/') ? json({ fields: { name: s('Biscuit') } }) : json({ fields: { displayName: s('Alex') } });
+  both('A shared Zoomie keeps its own shape and plays on the page, once tapped', async (zh, at) => {
+    for (const width of [320, 375, 440]) {
+      const seen = await open('zoomie-' + width, at + ZOOMIE, zoomieAnswer({ contentType: 'video/webm', body: FILM }), { zh, width }, async page => {
+        const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - 9 / 16) < 0.01, 'shape ' + box.width + 'x' + box.height); assert.ok(box.height <= 0.74 * 667 + 1 && box.height > 400, 'height ' + box.height);
+        assert.equal(await page.locator('#momentPlay').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'no veil over the picture'); assert.ok((await page.locator('#headline').boundingBox()).y < 667 - 20, 'the headline shows there is more');
+        if (shots) await page.screenshot({ path: path.join(shots, `zoomie-before-${width}${zh ? '-zh' : ''}.png`) });
+        assert.equal(await page.locator('video').count(), 0, 'nothing of the video is fetched before the tap');
+        await page.getByRole('button', { name: zh ? '播放视频' : 'Play the video' }).click(); await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0 && !v.error; });
+        assert.deepEqual(await page.evaluate(() => { const v = document.querySelector('video'); return [v.controls, v.playsInline, v.muted, v.getBoundingClientRect().height >= v.parentNode.getBoundingClientRect().height]; }), [true, true, false, true]);
+        assert.equal(await page.isVisible('#momentPlay'), false);
+        assert.equal(await page.locator('video').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'WL-20: the picture shows through until the film starts'); assert.ok(await page.isVisible('#momentPhoto'));
+      });
+      assert.equal(seen.calls.filter(u => u.endsWith('film.mp4')).length > 0, true); assert.ok(inApp(seen));
+    }
+  });
+  both('A Zoomie that cannot play says so, and keeps its picture', async (zh, at) => {
+    for (const film of [{ contentType: 'video/mp4', body: 'not a video' }, missing, 'offline']) await open('zoomie-fails', at + ZOOMIE, zoomieAnswer(film), { zh }, async page => {
+      await page.click('#momentPlay'); await page.locator('#noFilm:not(.hidden)').waitFor(); assert.equal(await page.innerText('#noFilm'), zh ? '这个视频无法在这里播放。请在 PawConnect 中打开。' : "This video can't play here. Open it in PawConnect.");
+      assert.equal(await page.locator('video').count(), 0); const said = await page.locator('#noFilm').boundingBox(), photo = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(said.y + said.height - photo.y - photo.height) < 1 && said.y + said.height <= 667, 'said on the picture'); assert.ok(await page.isVisible('#momentPhoto')); assert.ok(await page.isVisible('#momentPlay'), 'can be tried again'); assert.equal(await page.evaluate(() => document.activeElement.id), 'momentPlay');
+    });
+  });
+  both('A shared photo is shown whole, in the shape the app gives it', async (zh, at) => {
+    const photo = ratio => json({ fields: { isDeleted: { booleanValue: false }, petId: s('pet12345'), ownerId: s('owner123'), imageURLs: { arrayValue: { values: [s(HOST + 'still')] } }, ...(ratio && { imageAspectRatios: { arrayValue: { values: [{ doubleValue: ratio }] } } }) } });
+    for (const [ratio, shape] of [[0.6, 0.75], [0.75, 0.75], [0.8, 0.8], [1, 1], [1.5, 1.5], [3, 1.91], [null, 0.75]]) for (const width of [320, 440]) await open(`photo-${ratio}-${width}`, at + POST, url => url.endsWith('/still') ? STILL : url.includes('/posts/') ? photo(ratio) : missing, { zh, width }, async page => {
+      const box = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(box.width / box.height - shape) < 0.01, `${ratio}: ${box.width}x${box.height}`); assert.equal(await page.isVisible('#momentPlay'), false);
+    });
+  });
+  both('No play button when there is no video of ours to play', async (zh, at) => {
+    for (const more of [{ videoURL: s('https://example.com/film.mp4') }, { videoURL: undefined }]) await open('zoomie-no-film', at + ZOOMIE, zoomieAnswer(missing, more), { zh }, async page => {
+      assert.ok(await page.isVisible('#momentPhoto')); assert.equal(await page.isVisible('#momentPlay'), false);
+    });
+  });
   both('W-03 a broken link says so for every kind the app opens', async (zh, at) => {
       await open('broken-320', at + '/share.html?k=post', undefined, { zh, width: 320 });
     for (const kind of ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place', 'club', 'join', 'group']) {

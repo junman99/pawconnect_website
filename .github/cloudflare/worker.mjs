@@ -9,7 +9,10 @@
 const PAGES = { '/share.html': '', '/zh/share.html': 'zh', '/recovery.html': '', '/zh/recovery.html': 'zh' };
 const SHARED = ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place'];   // join, group, club, walk and badge links are never asked about
 const ID = /^[A-Za-z0-9_-]{6,200}$/;
-const WAIT = 1200;
+// A person opening the link waits 1.2 seconds at most. A message app reading it for a card gets 5: after a quiet spell our server needs longer to wake
+// up (seen on the test copy, 24 Dec 2026), and the app keeps the first card it reads, so a plain one would stay in the chat.
+const WAIT = 1200, WAIT_FOR_CARD = 5000;
+const CARD_READER = /facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|line-poker|kakaotalk-scrap|viber|pinterestbot|pinterest\/0\.|redditbot|snap url preview/i;   // not "pinterest" alone: its own browser says [Pinterest/iOS], and that is a person
 
 /** The question for our server, or null when this address has no preview of its own. */
 export function question(url) {
@@ -20,11 +23,11 @@ export function question(url) {
   return new URLSearchParams({ k: kind, id, ...(PAGES[url.pathname] && { l: PAGES[url.pathname] }) });
 }
 
-async function preview({ API, LINK_PREVIEW_KEY }, asked) {
+async function preview({ API, LINK_PREVIEW_KEY }, asked, wait) {
   if (!LINK_PREVIEW_KEY) return null;   // the server refuses without it
   try {
     // Cloudflare doesn't keep JSON unless told to; -1 is never.
-    const answer = await fetch(`${API}/linkPreview?${asked}`, { headers: { 'x-preview-key': LINK_PREVIEW_KEY }, redirect: 'manual', signal: AbortSignal.timeout(WAIT),
+    const answer = await fetch(`${API}/linkPreview?${asked}`, { headers: { 'x-preview-key': LINK_PREVIEW_KEY }, redirect: 'manual', signal: AbortSignal.timeout(wait),
       cf: { cacheEverything: true, cacheTtlByStatus: { '200': 300, '404': 60, '400-403': -1, '405-599': -1 } } });
     if (answer.status !== 200) return null;
     const { title, image } = await answer.json();
@@ -67,7 +70,7 @@ export default {
     // Without the browser's "only if it changed": the file may be the same while the name, the photo or "Lost" is not.
     const plain = new Request(file, request);
     for (const name of ['If-None-Match', 'If-Modified-Since']) plain.headers.delete(name);
-    const [page, found] = await Promise.all([env.ASSETS.fetch(plain), preview(env, asked)]);
+    const [page, found] = await Promise.all([env.ASSETS.fetch(plain), preview(env, asked, CARD_READER.test(request.headers.get('User-Agent')) ? WAIT_FOR_CARD : WAIT)]);
     if (!found || page.status !== 200) return page;
 
     // Set as attributes and text, never as HTML, so a name can't add anything to the page.
