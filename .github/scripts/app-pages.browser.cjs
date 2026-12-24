@@ -260,7 +260,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   });
   both('A shared post whose photo fails keeps the ordinary card', async (zh, at) => {
     const seen = await open('photo-fails', at + POST, url => url.includes('/posts/') ? post : missing, { zh, noPhoto: true });
-    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 2, 'only the logo and the App Store badge'); assert.ok(inApp(seen));
+    assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 1, 'only the logo'); assert.ok(inApp(seen));
   });
   both('W-07 PawAI\'s privacy link opens at the PawAI part', async (zh, at) => {
     for (const hash of zh ? ['pawai-assistant', 's6'] : ['pawai-assistant']) await open('pawai', `${at}/privacy.html#${hash}`, undefined, { zh }, async page => {
