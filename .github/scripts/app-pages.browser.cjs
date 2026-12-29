@@ -535,6 +535,9 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(quiet(zh)));
     assert.equal(seen.calls.length, 0, 'asks the server nothing');
   });
+  both('A change of language keeps what was shared', async (zh, at) => {
+    for (const address of [CLUB, PLACE, '/share.html?k=join&code=K7M4QX2P']) await open('language', at + address, () => broken, { zh }, async page => { await page.click('#langlink'); await page.waitForURL(u => u.pathname + u.search === (zh ? '' : '/zh') + address); });
+  });
   // SR-4, point 13. `away` and `back` are what Safari tells the page when the app, or another tab, comes in front.
   const GROUP = '/share.html?k=group&code=aB3dE5gH7jK9', WHO = '/share.html?k=profile&id=user123456', said = zh => zh
     ? { none: '没有打开？先获取应用，再回到这里，重新点击按钮。', older: '没有打开？先获取或更新应用，再回到这里，重新点击按钮。', back: '装好了？点击按钮，在应用中查看。', phone: 'PawConnect 是 iPhone 应用。请在 iPhone 上打开此链接。', see: '在 App Store 查看' }
