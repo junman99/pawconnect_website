@@ -662,7 +662,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       });
   });
   both('EV-1 a name in Chinese is set whole in the phone’s font, on a page in either language', async (zh, at) => {
-    const font = page => page.evaluate(() => { const c = getComputedStyle(document.getElementById('headline')); return [c.fontFamily.split(',')[0], c.fontWeight, c.letterSpacing]; }), phones = ['system-ui', '650', 'normal'];
+    const font = page => page.evaluate(() => { const c = getComputedStyle(document.getElementById('headline')); return [c.fontFamily.split(',')[0], c.fontWeight, c.letterSpacing, (parseFloat(c.lineHeight) / parseFloat(c.fontSize)).toFixed(2)]; }), phones = ['system-ui', '650', 'normal', '1.12'];
     const is = async (address, answer, h1, more = {}) => { let got; const seen = await open('font', at + address, answer, { zh, ...more }, async page => { got = await font(page); }); assert.equal(seen.h1, h1); return got; };
     for (const name of ['周日海边散步', 'East Coast 海边散步']) {
       assert.deepEqual(await is(EVENT, eventAnswer(happening({ title: name })), name, onDay()), phones);
