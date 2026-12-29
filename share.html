@@ -224,6 +224,7 @@
     .facts p { margin: 0 0 4px; white-space: pre-line; }
     .facts .when { color: var(--ink); font-weight: 600; white-space: normal; }
     .facts .when.past, .facts .when s { color: var(--kit-quiet); font-weight: 400; }
+    #headline .keep { display: inline-block; max-width: 100%; }
     .when s, .when s .days { text-decoration: line-through; text-decoration-thickness: 1.5px; }
     .when span { white-space: nowrap; }   /* a line never breaks inside a time */
     .when .days { display: inline-block; max-width: 100%; white-space: normal; }
@@ -250,7 +251,7 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/share.html">
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}});document.addEventListener("DOMContentLoaded",function(){var a=document.getElementById("langlink");if(a)a.search=location.search})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
 <link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
@@ -397,7 +398,9 @@
       var c = Object.prototype.hasOwnProperty.call(L === "zh" ? copyZh : copy, kind) ? (L === "zh" ? copyZh : copy)[kind] : null;
       if (c) {
         $("chip").textContent = c.chip;
-        $("headline").textContent = c.head;
+        var parts = kind === "badge" && /^(.*)(“.*”)(.*)$/.exec(c.head);   // in Chinese a badge's name stays in one piece where there is room
+        $("headline").textContent = parts ? parts[1] : c.head;
+        if (parts) { var name = document.createElement("span"); name.className = "keep"; name.textContent = parts[2]; $("headline").append(name, parts[3]); }
         $("lead").textContent = c.lead;
         document.title = c.head + " | PawConnect";
       }
@@ -691,30 +694,39 @@
         var a = read(start, zone), b = end ? read(end, zone) : null, year = a.year !== read(Date.now(), zone).year || (!!b && b.year !== a.year);
         function day(t) {
           var w = days[new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay()];
-          return zh ? (year ? t.year + " 年 " : "") + t.month + " 月 " + t.day + " 日周" + w : w + " " + t.day + " " + months[t.month - 1] + (year ? " " + t.year : "");
+          return zh ? t.month + " 月 " + t.day + " 日周" + w : w + " " + t.day + " " + months[t.month - 1] + (year ? " " + t.year : "");
         }
         function half(t) { return zh ? (t.hour < 5 ? "凌晨" : t.hour < 12 ? "上午" : t.hour < 18 ? "下午" : "晚上") : t.hour < 12 ? "AM" : "PM"; }
         function clock(t, plain) { var c = (t.hour % 12 || 12) + ":" + t.minute; return plain ? c : zh ? half(t) + " " + c : c + " " + half(t); }
         function piece(words, into) { var x = document.createElement("span"); x.textContent = words; (into || box).appendChild(x); return x; }
         function gap(into) { (into || box).appendChild(zh ? document.createElement("wbr") : document.createTextNode(" ")); }
-        // Pieces that stay together where there is room, and otherwise break between them.
-        function together(first, second) { var x = document.createElement("span"); x.className = "days"; box.appendChild(x); piece(first, x); gap(x); piece(second, x); }
+        // Pieces that stay together where there is room, and otherwise break between them. In Chinese a year, and the end after 至, may take their own line.
+        function group(into) { var x = piece("", into); x.className = "days"; return x; }
+        function space(into) { into.appendChild(document.createTextNode(" ")); }
+        function date(t, end, into) {
+          if (!zh || !year) { piece(day(t) + end, into); return; }
+          var x = group(into); piece(t.year + " 年", x); space(x); piece(day(t) + end, x);
+        }
+        function together(t, words) { var x = group(); if (t.year) date(t, zh ? "" : ",", x); else piece(t, x); gap(x); piece(words, x); }
         var away = read(start).all !== a.all || (!!end && read(end).all !== b.all), tail = away && !zh ? "," : "", to = zh ? " 至" : " to";
         if (b && (b.day !== a.day || b.month !== a.month || b.year !== a.year)) {
-          together(day(a) + (zh ? "" : ","), clock(a) + to);
-          if (zh) box.appendChild(document.createTextNode(" ")); else gap();
-          together(day(b) + (zh ? "" : ","), clock(b) + tail);
+          together(a, clock(a) + to);
+          space(box);
+          together(b, clock(b) + tail);
         } else {
-          piece(day(a) + (zh ? "，" : ","));
+          date(a, zh ? "，" : ",");
           gap();
           if (!b) piece(clock(a) + tail);
-          else if (half(a) === half(b)) piece(zh ? clock(a) + to + " " + clock(b, true) : clock(a, true) + to + " " + clock(b) + tail);
+          else if (half(a) === half(b)) {
+            if (zh) { var x = group(); piece(clock(a) + to, x); space(x); piece(clock(b, true), x); }
+            else piece(clock(a, true) + to + " " + clock(b) + tail);
+          }
           else together(clock(a) + to, clock(b) + tail);
         }
         if (!away) return;
         var city = zone.split("/").pop().replace(/_/g, " ");
         gap();
-        piece(zh ? "（" + ({ "Asia/Singapore": "新加坡", "Asia/Kuala_Lumpur": "吉隆坡" }[zone] || city) + "时间）" : city + " time");
+        piece(zh ? "（" + ({ "Asia/Singapore": "新加坡", "Asia/Kuala_Lumpur": "吉隆坡" }[zone] || city + " ") + "时间）" : city + " time").className = "days";   // a long city may break
       }
 
       // W-04: a shared pet, person or milestone shows the name and picture its preview has in the chat. The server piece already wrote them into the

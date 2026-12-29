@@ -66,10 +66,10 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
       return { path: location.pathname, text: document.body.innerText.replace(/\s+/g, ' '), h1: [...document.querySelectorAll('h1')].filter(shown).map(e => e.innerText.replace(/\s+/g, ' ')).join('|'),
         links: [...document.querySelectorAll('main a[href], main button')].filter(shown).map(e => e.getAttribute('href') || e.innerText), title: document.title,
         images: [...document.querySelectorAll('main img')].filter(shown).length, banner: document.querySelector('meta[name=apple-itunes-app]')?.content || '',
-        over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        over: document.documentElement.scrollWidth };
     });
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}${zh ? '-zh' : ''}${dark ? '-dark' : ''}.png`) }); }
-    assert.deepEqual(errors, [], name); assert.ok(seen.over <= 0, name + ' scrolls sideways');
+    assert.deepEqual(errors, [], name); assert.ok(seen.over <= width, `${name} scrolls sideways: ${seen.over} of ${width}`);   // the width asked for: Chrome's phone mode widens its own when a page is too wide
     return { ...seen, calls };
   } finally { await context.close(); }
 }
@@ -551,6 +551,14 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('A change of language keeps what was shared', async (zh, at) => {
     for (const address of [CLUB, PLACE, '/share.html?k=join&code=K7M4QX2P']) await open('language', at + address, () => broken, { zh }, async page => { await page.click('#langlink'); await page.waitForURL(u => u.pathname + u.search === (zh ? '' : '/zh') + address); });
   });
+  both('The language link carries what was shared before it is tapped, so a held link opens it too', async (zh, at) => {
+    for (const address of [CLUB, PLACE, TAG]) await open('language-held', at + address, url => url.includes('getPetRecovery') ? pet() : broken, { zh, wait: 100 }, async page => assert.ok((await page.evaluate(() => document.getElementById('langlink').href)).endsWith((zh ? '' : '/zh') + address)));
+  });
+  both('AB-5 a badge’s name stays in one piece where there is room', async (zh, at) => {
+    for (const more of ['&b=walks&n=100', '&b=walks&n=100&u=mei', '&b=paws&n=25&u=mei_tan', '&b=posts&n=1']) for (const width of [320, 375]) await open('badge-piece-' + width, at + '/share.html?k=badge' + more, () => missing, { zh, width, wait: 60 }, async page => {
+      const n = await page.evaluate(() => { const h = document.getElementById('headline'), k = h.querySelector('.keep'); if (!k) return null; const g = document.createRange(); g.selectNodeContents(k); return new Set([...g.getClientRects()].map(b => Math.round(b.top))).size; }); assert.equal(n, zh ? 1 : null, more);
+    });
+  });
   // AB-5, 8: the badge comes from a fixed list; a link shared before, or one with anything else in it, keeps today's page.
   both('AB-5 a badge’s link says what was earned', async (zh, at) => {
     const link = '/share.html?k=badge&utm_source=app_share&utm_medium=badge', today = zh ? '朋友获得了一枚徽章' : 'A friend earned a badge';
@@ -602,7 +610,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       t(sg('16T09:00'), sg('17T17:00'), 'Sat 16 Jan, 9:00 AM to Sun 17 Jan, 5:00 PM', '1 月 16 日周六上午 9:00 至 1 月 17 日周日下午 5:00'), t(sg('10T08:00'), sg('10T10:00'), 'Sun 10 Jan 2027, 8:00 to 10:00 AM', '2027 年 1 月 10 日周日，上午 8:00 至 10:00', { day: Date.parse('2026-12-29T00:00:00Z') }),
       t(sg('10T19:00'), sg('10T20:30'), 'Sun 10 Jan, 7:00 to 8:30 PM, Singapore time', '1 月 10 日周日，晚上 7:00 至 8:30（新加坡时间）', { zone: 'Europe/London' }), t(sg('10T19:00'), sg('10T20:30'), 'Sun 10 Jan, 7:00 to 8:30 PM', '1 月 10 日周日，晚上 7:00 至 8:30', { zone: 'Asia/Kuala_Lumpur' }),
       t(sg('10T19:00'), null, 'Sun 10 Jan, 7:00 PM', '1 月 10 日周日，晚上 7:00', { event: { zone: null } }), t(sg('10T19:00'), null, 'Sun 10 Jan, 7:00 PM', '1 月 10 日周日，晚上 7:00', { event: { zone: 'Not/A_Zone' } }), t(sg('10T00:30'), null, 'Sun 10 Jan, 12:30 AM', '1 月 10 日周日，凌晨 12:30'), t(sg('10T12:00'), null, 'Sun 10 Jan, 12:00 PM', '1 月 10 日周日，下午 12:00'),
-      t(sg('11T03:00'), null, 'Sun 10 Jan, 2:00 PM, New York time', '1 月 10 日周日，下午 2:00（New York时间）', { event: { zone: 'America/New_York' } })];
+      t(sg('11T03:00'), null, 'Sun 10 Jan, 2:00 PM, New York time', '1 月 10 日周日，下午 2:00（New York 时间）', { event: { zone: 'America/New_York' } })];
     for (const c of cases) await open('event-time', at + EVENT, eventAnswer(happening(c.event)), { zh, day: c.day, zone: c.zone, width: 375 }, async page => { assert.equal((await facts(page)).when.replace(/\s*\n\s*/g, zh ? '' : ' ').replace(/至\s*/g, '至 '), c.when); });
   });
   both('SR-5 who is going, in the club’s own words', async (zh, at) => {
@@ -639,6 +647,16 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
           for (let n; (n = x.nextNode());) for (const m of n.data.matchAll(/(凌晨|上午|下午|晚上) \d+:\d+|\d+:\d+ (AM|PM)/g)) if (rows(n, m.index, m.index + m[0].length) > 1) bad.push(m[0]);
           for (const e of document.querySelectorAll('.when span, .facts p, .club, #headline, #open')) { const q = e.getBoundingClientRect(); if (q.left < 0 || q.right > innerWidth + .5) bad.push(e.textContent); } return bad; }), []);
         const going = page.locator('.going'); if (await going.count()) assert.ok(!/·\s*$/m.test(await going.innerText()) && !/^\s*·/m.test(await going.innerText()), 'no dot at the end of a line');
+      });
+  });
+  both('SR-5 next year, and a far city, at larger text: a line may break before the end or after the year, never inside a time', async (zh, at) => {
+    const far = Date.parse('2028-02-29T10:00:00+08:00'), day = Date.parse('2028-03-01T10:00:00+08:00'), kl = 'Asia/Kuala_Lumpur';
+    for (const width of [320, 375]) for (const text of [1, 1.5, 2]) for (const club of [{}, { joinMode: 'approval' }]) for (const [event, zone] of [[{ startsAt: far, endsAt: far + 90 * 6e4 }], [{ startsAt: far, endsAt: day }], [{ startsAt: far, endsAt: null, cancelled: true }], [{ startsAt: sg('10T10:00'), endsAt: sg('10T11:30') }], [{ startsAt: far, endsAt: day, zone: 'America/Argentina/Buenos_Aires' }, kl]])
+      await open('event-year-' + width + '-' + text, at + EVENT, eventAnswer(happening({ ...event, ...(club.joinMode && forMembers) }, club)), { zh, width, text, wait: 120, ...onDay(DAY, zone) }, async page => {
+        const bad = await page.evaluate(w => { const bad = [], x = document.createTreeWalker(document.querySelector('.when'), 4);
+          for (let n; (n = x.nextNode());) for (const m of n.data.matchAll(/(凌晨|上午|下午|晚上) \d+:\d+|\d+:\d+ (AM|PM)|\d+ 月 \d+ 日周./g)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const q = [...g.getClientRects()]; if (new Set(q.map(b => Math.round(b.top))).size > 1) bad.push(m[0]); }
+          for (const e of document.querySelectorAll('.when, .when span')) { const q = e.getBoundingClientRect(); if (q.left < -.5 || q.right > w + .5) bad.push(e.textContent + ' ' + q.right); } return bad; }, width);
+        assert.deepEqual(bad, [], `${width} x${text} ${JSON.stringify(event)}`);
       });
   });
   both('SR-5 a slow picture moves nothing', async (zh, at) => {
