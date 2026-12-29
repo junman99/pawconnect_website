@@ -439,6 +439,14 @@
     // square with kind and breed beside it, or under it when large text leaves no room. Runs before the photo is asked for, so nothing moves when it comes.
     let kindParts = [];
     function fit() {
+      try { sizePhoto(); } catch (error) {   // whatever goes wrong with a size, Call, the photo and the rest of the page stay
+        $("first").classList.add("fitted");
+        $("look").className = $("look").classList.contains("hidden") ? "look hidden" : "look under";
+        $("photoBox").style.width = $("photoBox").style.height = "150px";
+        $("kind").textContent = kindParts.join(" · ");
+      }
+    }
+    function sizePhoto() {
       const first = $("first"), look = $("look"), box = $("photoBox"), kind = $("kind"), reach = $("reach");
       reach.classList.remove("wide");
       if (!$("primaryText").classList.contains("hidden") && $("primaryText").offsetTop > $("primaryCall").offsetTop + 10) reach.classList.add("wide");
@@ -463,7 +471,8 @@
         const sort = document.createElement("span");
         sort.className = "sort";
         sort.textContent = kindParts[0];
-        kind.replaceChildren(sort, kindParts[1]);
+        kind.textContent = "";   // not replaceChildren: Safari before 14 doesn't have it
+        kind.append(sort, kindParts[1]);
       }
       kind.classList.add("tight");
       const tooSmall = kind.scrollWidth > kind.clientWidth + 1 || kind.offsetHeight > side;
@@ -514,7 +523,7 @@
       }
 
       const species = clean(payload.species);
-      kindParts = [S.kinds[species] || species, clean(payload.breed)].filter(Boolean);
+      kindParts = [Object.prototype.hasOwnProperty.call(S.kinds, species) ? S.kinds[species] : species, clean(payload.breed)].filter(Boolean);
       const kind = $("kind"), reach = $("reach");
       kind.textContent = kindParts.join(" · ");
       if (!kindParts.length) hide(kind);

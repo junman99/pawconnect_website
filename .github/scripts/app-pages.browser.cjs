@@ -35,7 +35,7 @@ const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Sh
 const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
 
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false } = {}, act) {
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null } = {}, act) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   try {
     const page = await context.newPage(), errors = [], calls = [];
@@ -48,6 +48,7 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
       const a = answer(url, calls.length);
       return a === 'offline' ? route.abort() : a === 'slow' ? undefined : route.fulfill(a);
     });
+    if (first) await page.addInitScript(first);   // runs before the page's own scripts
     if (english) await page.addInitScript(() => localStorage.setItem('pc-lang', 'en'));   // someone with a Chinese phone who chose English
     if (text !== 1) await page.addInitScript(k => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `html,body{-webkit-text-size-adjust:${k * 100}%!important;text-size-adjust:${k * 100}%!important}`; document.head.append(s); }), text);
     // The invitation page asks a local stub when it is previewed locally.
@@ -291,6 +292,16 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
         assert.equal(await page.isVisible('#grow'), !fails); assert.equal(await page.isDisabled('#photoBox'), fails);
       });
     }
+  });
+  both('W-12 an older browser, or a fault while sizing the photo, never costs the finder Call or the photo', async (zh, at) => {
+    const old = () => { for (const p of [Element, Document, DocumentFragment]) delete p.prototype.replaceChildren; }, fault = () => Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get() { throw new Error('made up'); } });
+    for (const first of [old, fault]) for (const owner of [{}, { photoURL: '' }]) await open('finder-old', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh, height: 553, first }, async page => {
+      assert.equal(await page.isVisible('#error'), false); const n = await finderNumbers(page); assert.ok(n.call <= 553, `Call ends at ${n.call}`); assert.ok(await page.isVisible('#medical'));
+      if (first === old && !('photoURL' in owner)) assert.ok(n.call <= 469 && await page.innerText('#kind').then(x => /\n/.test(x)), 'as in a new browser');
+      if (!('photoURL' in owner)) { await page.waitForSelector('#photo:not(.hidden)'); await page.click('#photoBox'); assert.equal(await page.getAttribute('#photoBox', 'aria-expanded'), 'true'); }
+      assert.equal(await page.isVisible('#look'), !('photoURL' in owner));
+    });
+    for (const species of ['constructor', 'toString']) await open('finder-kind', at + TAG, () => pet({ species, breed: '' }), { zh }, async page => assert.equal(await page.innerText('#kind'), species));
   });
   both('W-12 a tap shows the whole photo, a second one makes it small again', async (zh, at) => {
     await open('finder-whole', at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553 }, async page => {
