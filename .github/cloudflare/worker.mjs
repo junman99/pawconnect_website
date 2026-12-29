@@ -7,7 +7,7 @@
 //  3. Answers when a browser asks for part of a recording. Cloudflare sends the whole file, and Safari doesn't play a video without part answers.
 // Whatever goes wrong with a preview, the page goes out exactly as it is in the repository.
 const PAGES = { '/share.html': '', '/zh/share.html': 'zh', '/recovery.html': '', '/zh/recovery.html': 'zh' };
-const SHARED = ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place'];   // join, group, club, walk and badge links are never asked about
+const SHARED = ['post', 'zoomie', 'pet', 'profile', 'milestone', 'place', 'event'];   // join, group, club, walk and badge links are never asked about
 const ID = /^[A-Za-z0-9_-]{6,200}$/;
 // A person opening the link waits 1.2 seconds at most. A message app reading it for a card gets 5: after a quiet spell our server needs longer to wake
 // up (seen on the test copy, 24 Dec 2026), and the app keeps the first card it reads, so a plain one would stay in the chat.
@@ -20,7 +20,9 @@ export function question(url) {
   const lost = url.pathname.endsWith('/recovery.html'), q = url.searchParams;
   const kind = lost ? 'lost' : q.get('k'), id = (lost ? q.get('t') || q.get('token') : q.get('id')) || '';
   if (!(lost || SHARED.includes(kind)) || !ID.test(id)) return null;
-  return new URLSearchParams({ k: kind, id, ...(PAGES[url.pathname] && { l: PAGES[url.pathname] }) });
+  const club = kind === 'event' ? q.get('c') || '' : null;   // an event is found through its club, so its link carries both
+  if (club !== null && !ID.test(club)) return null;
+  return new URLSearchParams({ k: kind, id, ...(club && { c: club }), ...(PAGES[url.pathname] && { l: PAGES[url.pathname] }) });
 }
 
 async function preview({ API, LINK_PREVIEW_KEY }, asked, wait) {

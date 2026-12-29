@@ -16,6 +16,14 @@ test('each kind is asked about by its own id, and the Chinese pages ask in Chine
   assert.equal(String(question(at('/zh/recovery.html?token=' + TOKEN))), `k=lost&id=${TOKEN}&l=zh`);
 });
 
+test('an event is asked about together with its club, and no other kind sends a club', () => {
+  assert.equal(String(question(at('/share.html?k=event&id=abcdef12&c=club1234&utm_source=app_share'))), 'k=event&id=abcdef12&c=club1234');
+  assert.equal(String(question(at('/zh/share.html?k=event&id=abcdef12&c=club1234'))), 'k=event&id=abcdef12&c=club1234&l=zh');
+  for (const c of ['', '&c=', '&c=abc', '&c=../clubs/x', '&c=a%26k%3Dpet%26id']) assert.equal(question(at('/share.html?k=event&id=abcdef12' + c)), null, c);
+  assert.equal(question(at('/share.html?k=event&c=club1234')), null);
+  assert.equal(String(question(at('/share.html?k=pet&id=abcdef12&c=club1234'))), 'k=pet&id=abcdef12');
+});
+
 test('invitations, clubs, other pages and broken links are never asked about', () => {
   for (const k of ['join', 'group', 'club', 'walk', 'badge', 'lost', 'constructor', '']) assert.equal(question(at(`/share.html?k=${k}&id=abcdef12&code=abcdef12`)), null, k);
   for (const path of ['/share.html', '/share.html?k=pet', '/share.html?k=pet&id=../users', '/share.html?k=pet&id=abc', '/recovery.html', '/recovery.html?t=a%20b%20c%20d', '/privacy.html?k=pet&id=abcdef12', '/invite.html?c=K7Q4MZ', '/?k=pet&id=abcdef12'])
@@ -49,7 +57,7 @@ test('any answer but a clear one, or none in time, sends the page as it is', asy
   await worker.fetch(new Request('https://pawconnectsocial.com/share.html?k=join&code=K7M4-QX2P'), env);
 });
 
-test('the question carries the key in a header, only k, id and l in the address, and asks Cloudflare to keep clear answers', async t => {
+test('the question carries the key in a header, only k, id, the club of an event and l in the address, and asks Cloudflare to keep clear answers', async t => {
   const env = { API: 'https://api.example', LINK_PREVIEW_KEY: 'made-up', ASSETS: { fetch: async () => new Response('the page') } }, asks = [];
   t.mock.method(globalThis, 'fetch', async (...ask) => { asks.push(ask); return new Response('{}', { status: 404 }); });
   await worker.fetch(new Request('https://pawconnectsocial.com/zh/share.html?k=pet&id=abcdef12&u=mochi&utm_source=app_share'), env);
