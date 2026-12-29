@@ -551,6 +551,17 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('A change of language keeps what was shared', async (zh, at) => {
     for (const address of [CLUB, PLACE, '/share.html?k=join&code=K7M4QX2P']) await open('language', at + address, () => broken, { zh }, async page => { await page.click('#langlink'); await page.waitForURL(u => u.pathname + u.search === (zh ? '' : '/zh') + address); });
   });
+  // AB-5, 8: the badge comes from a fixed list; a link shared before, or one with anything else in it, keeps today's page.
+  both('AB-5 a badge’s link says what was earned', async (zh, at) => {
+    const link = '/share.html?k=badge&utm_source=app_share&utm_medium=badge', today = zh ? '朋友获得了一枚徽章' : 'A friend earned a badge';
+    for (const [more, en, cn] of [['&b=walks&n=100&u=mei_tan', 'mei_tan earned 100 walks', 'mei_tan 获得了“散步 100 次”徽章'], ['&b=walks&n=1000', 'A friend earned 1,000 walks', '朋友获得了“散步 1,000 次”徽章'], ['&b=care&n=1', 'A friend earned 1 care day', '朋友获得了“照顾 1 天”徽章'], ['&b=posts&n=7', 'A friend earned 7 days of posts', '朋友获得了“发帖 7 天”徽章'],
+      ['&b=posts&n=1', 'A friend earned a badge for a first post', '朋友获得了“第一条帖子”徽章'], ['&b=paws&n=25', 'A friend earned paws from 25 people', '朋友获得了“25 人的爪印”徽章'], ['&b=weeks&n=4', 'A friend earned 4 weeks in a row', '朋友获得了“连续 4 周”徽章'], ['&b=ready&n=1', 'A friend earned the Ready badge', '朋友获得了“准备就绪”徽章'], ['&b=years&n=1&u=mochi', 'mochi earned 1 year together', 'mochi 获得了“相伴 1 年”徽章'],
+      ['&b=walks&n=100&u=Call%20me%20now', 'A friend earned 100 walks', '朋友获得了“散步 100 次”徽章'], ...['paypal.com', 'Mei', 'me', 'mei-tan'].map(u => ['&b=walks&n=100&u=' + u, 'A friend earned 100 walks', '朋友获得了“散步 100 次”徽章']), ['&b=walks&n=100&u=' + 'a'.repeat(31), 'A friend earned 100 walks', '朋友获得了“散步 100 次”徽章'],
+      ['', today, today], ['&u=Mei', today, today], ['&b=walks', today, today], ['&b=walks&n=101', today, today], ['&b=walks&n=100x', today, today], ['&b=years&n=41', today, today], ['&b=constructor&n=1', today, today], ['&b=%3Cb%3Efree%3C/b%3E&n=1', today, today]]) {
+      const seen = await open('badge', at + link + more, () => assert.fail('nothing is asked'), { zh, wait: 60 }); assert.equal(seen.h1, zh ? cn : en, more); assert.ok(seen.title.startsWith(zh ? cn : en)); assert.ok(store(seen)); assert.equal(seen.banner, 'app-id=6760605721');
+    }
+    for (const width of [320, 375]) await open('badge-large', at + link + '&b=paws&n=100&u=' + 'a'.repeat(30), () => missing, { zh, width, text: 2 });
+  });
   // SR-5: the page behind an event's link. The phone's day is fixed, so the year is left out where it should be. Times are Singapore's.
   const EVENT = '/share.html?k=event&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301&c=club123456', sg = t => Date.parse(`2027-01-${t}:00+08:00`), DAY = sg('05T09:00');
   const happening = (event = {}, club = {}) => json({ success: true, club: { id: 'club123456', name: 'East Coast Paws', joinMode: 'open', petKind: 'dogs', photoURL: HOST + 'p4', coverURL: HOST + 'p2', memberCount: 12, ...club },

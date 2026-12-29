@@ -313,9 +313,9 @@
     })();
   </script>
   <script>
-    // Everything on this page that comes from the address is checked against a strict pattern before it is used. The only text taken from
-    // the address and shown is a join code that passed its pattern. No name or sentence from the address is ever displayed: otherwise anyone
-    // could put words on an official-looking page (audit S17-009). The sharer's name is therefore not shown.
+    // Everything on this page that comes from the address is checked against a strict pattern before it is used. The only texts taken from
+    // the address and shown are a join code and, on a badge's page, a username, each only if it passed its pattern. No name or sentence from the
+    // address is ever displayed: otherwise anyone could put words on an official-looking page (audit S17-009). The sharer's name is not shown elsewhere.
     (function () {
       var p = new URLSearchParams(window.location.search);
       var link = window.pcShareLink;   // kind, id or code, and the app address, all checked in the head
@@ -374,6 +374,25 @@
       if (kind === "profile" && p.get("v") === "invite") {
         copy.profile = { chip: "YOU'RE INVITED", head: "Join me on PawConnect", lead: "Meet my pets, share your own pet moments, and find places to explore together." };
         copyZh.profile = { chip: "你受到邀请", head: "和我一起用 PawConnect", lead: "来认识我的宠物，分享你自己的宠物瞬间，一起发现好去处。" };
+      }
+      // AB-5, 8: a badge's link names the badge: b, one of these, and n, one of its numbers. Anything else, and every link shared before, keeps the card above.
+      // u, a username (exactly what firestore.rules allows in one: no dot, so never a web address), is the one thing here that is shown from the address. It is not looked up.
+      if (kind === "badge") {
+        var BADGES = {
+          care:  { n: [1, 7, 30, 90, 180, 365],         en: function (n) { return n === 1 ? "1 care day" : n + " care days"; }, zh: function (n) { return "照顾 " + n + " 天"; } },
+          walks: { n: [10, 50, 100, 250, 500, 1000],    en: function (n) { return n.toLocaleString("en") + " walks"; },          zh: function (n) { return "散步 " + n.toLocaleString("en") + " 次"; } },
+          posts: { n: [1, 7, 30, 90, 180, 365],         en: function (n) { return n === 1 ? "a badge for a first post" : n + " days of posts"; }, zh: function (n) { return n === 1 ? "第一条帖子" : "发帖 " + n + " 天"; } },
+          paws:  { n: [3, 10, 25, 50, 100],             en: function (n) { return "paws from " + n + " people"; },               zh: function (n) { return n + " 人的爪印"; } },
+          weeks: { n: [2, 4, 12, 26, 52],               en: function (n) { return n + " weeks in a row"; },                      zh: function (n) { return "连续 " + n + " 周"; } },
+          ready: { n: [1],                              en: function () { return "the Ready badge"; },                           zh: function () { return "准备就绪"; } },
+          years: { n: null,                             en: function (n) { return n + (n === 1 ? " year" : " years") + " together"; }, zh: function (n) { return "相伴 " + n + " 年"; } }
+        };
+        var which = p.get("b") || "", badge = Object.prototype.hasOwnProperty.call(BADGES, which) ? BADGES[which] : null, number = /^[1-9][0-9]{0,3}$/.test(p.get("n") || "") ? Number(p.get("n")) : 0;
+        if (badge && (badge.n ? badge.n.indexOf(number) >= 0 : number >= 1 && number <= 40)) {   // years: any, one for each year with a pet
+          var by = /^[a-z0-9_]{3,30}$/.test(p.get("u") || "") ? p.get("u") : "";
+          copy.badge.head = (by || "A friend") + " earned " + badge.en(number);
+          copyZh.badge.head = (by ? by + " " : "朋友") + "获得了“" + badge.zh(number) + "”徽章";
+        }
       }
       var c = Object.prototype.hasOwnProperty.call(L === "zh" ? copyZh : copy, kind) ? (L === "zh" ? copyZh : copy)[kind] : null;
       if (c) {
