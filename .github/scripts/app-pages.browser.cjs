@@ -69,7 +69,7 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
         over: document.documentElement.scrollWidth };
     });
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}${zh ? '-zh' : ''}${dark ? '-dark' : ''}.png`) }); }
-    assert.deepEqual(errors, [], name); assert.ok(seen.over <= width, `${name} scrolls sideways: ${seen.over} of ${width}`);   // the width asked for: Chrome's phone mode widens its own when a page is too wide
+    assert.deepEqual(errors, [], name); const asked = page.viewportSize().width; assert.ok(seen.over <= asked, `${name} scrolls sideways: ${seen.over} of ${asked}`);   // the width asked for: Chrome's phone mode widens its own when a page is too wide
     return { ...seen, calls };
   } finally { await context.close(); }
 }
