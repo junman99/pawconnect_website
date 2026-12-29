@@ -35,7 +35,7 @@ const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Sh
 const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
 
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null } = {}, act) {
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null, style = null } = {}, act) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   try {
     const page = await context.newPage(), errors = [], calls = [];
@@ -47,6 +47,10 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
       if (/\.webp/.test(url)) return route.fulfill({ path: path.join(site, 'assets/brand/mascot-shiba.webp'), contentType: 'image/webp' });
       const a = answer(url, calls.length);
       return a === 'offline' ? route.abort() : a === 'slow' ? undefined : route.fulfill(a);
+    });
+    if (style) await page.route(u => u.origin === base && /\.(css|html)$/.test(u.pathname), async route => {   // our own style files as `style` leaves them; null: the file never comes
+      const file = new URL(route.request().url()).pathname, own = await (await route.fetch()).text(), css = file.endsWith('.css');
+      const body = css ? style(own, file) : own.replace(/<style>[^]*?<\/style>/g, x => style(x, file)); return body === null ? route.abort() : route.fulfill({ body, contentType: css ? 'text/css' : 'text/html' });
     });
     if (first) await page.addInitScript(first);   // runs before the page's own scripts
     if (english) await page.addInitScript(() => localStorage.setItem('pc-lang', 'en'));   // someone with a Chinese phone who chose English
@@ -302,6 +306,41 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       assert.equal(await page.isVisible('#look'), !('photoURL' in owner));
     });
     for (const species of ['constructor', 'toString']) await open('finder-kind', at + TAG, () => pet({ species, breed: '' }), { zh }, async page => assert.equal(await page.innerText('#kind'), species));
+  });
+  // What Safari before 14.1 makes of our styles: no inset, no gap, no rule with :is(). Its own block in app-pages.css (@supports not) counts.
+  const before141 = css => css.replace(/@supports not \(inset:0\)/g, '@supports (top:0)').replace(/\/\*[^]*?\*\//g, '').replace(/[^{}]*:is\([^{}]*\{[^{}]*\}/g, '').replace(/\b(inset|gap|row-gap|column-gap):[^;}]*;?/g, '');
+  const whole = page => page.evaluate(() => { const [a, b] = ['#photoBox', '#photo'].map(q => document.querySelector(q).getBoundingClientRect()); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); });
+  both('W-12 an older browser shows the whole photo, and the number under the name on Call', async (zh, at) => {
+    for (const owner of [{}, { species: '' }]) await open('finder-before141', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh, height: 553, style: before141 }, async page => {
+      await page.waitForSelector('#photo:not(.hidden)'); assert.ok(await whole(page) <= 1, 'the photo fills its box');
+      const n = await page.evaluate(() => { const box = e => e.getBoundingClientRect(), call = document.querySelector('#primaryCall'), r = document.createRange(); r.selectNode(call.firstChild); return { name: box(r).bottom, number: box(call.querySelector('small')).top, right: box(call).right, text: box(document.querySelector('#primaryText')).left, photo: box(document.querySelector('#photoBox')).right, kind: box(document.querySelector('#kind')).left }; });
+      assert.ok(n.number >= n.name - 1, 'the number is under the name'); assert.ok(n.text - n.right >= 7, 'room between the buttons'); assert.ok(n.kind - n.photo >= 10, 'room beside the photo ' + JSON.stringify(n));
+      const f = await finderNumbers(page); assert.ok(f.call <= 469 && f.line <= 469, JSON.stringify(f));
+    });
+  });
+  both('W-12 a style file that never comes: the photo stays in its box and Call on the first screen', async (zh, at) => {
+    for (const [lost, files] of [[/app-pages\.css$/, 'app-pages'], [/\/assets\/pc\/.*\.css$/, 'all four']]) await open('finder-nostyle-' + files.replace(' ', '-'), at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553, style: (css, file) => lost.test(file) ? null : css }, async page => {
+      await page.waitForSelector('#photo:not(.hidden)'); assert.ok(await whole(page) <= 8, files); const n = await finderNumbers(page); assert.ok(n.call <= 469, `${files}: Call ends at ${n.call}`);
+      assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('#lostTitle')).color, document.querySelector('#kind').innerText.includes('\n')]), ['rgb(255, 255, 255)', true], 'the red band can be read, kind and breed stand apart');
+    });
+  });
+  both('W-12 the finder\'s form: everything to tap is at least 44 high', async (zh, at) => {
+    for (const width of [320, 375, 440]) await open('finder-form', at + TAG, () => pet(), { zh, width }, async page => {
+      await page.click('#foundButton'); const low = await page.evaluate(() => [...document.querySelectorAll('main a, main button, main .check, main input[type=text], main input[type=tel], main textarea')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43.9).map(e => (e.id || e.className) + ' ' + e.getBoundingClientRect().height)); assert.deepEqual(low, []);
+    });
+  });
+  both('W-12 nothing cuts the edges of the finder\'s buttons and fields, and the example text can be read', async (zh, at) => {
+    for (const dark of [false, true]) for (const width of [320, 375]) await open('finder-edges-' + width, at + TAG, () => pet(), { zh, dark, width, height: 900 }, async page => {
+      await page.click('#foundButton'); await page.focus('#foundMessage');
+      const n = await page.evaluate(() => {
+        const cut = [...document.querySelectorAll('#foundButton, #foundMessage')].flatMap(e => { const out = []; for (let p = e.parentElement; p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') out.push(p.id || p.className); return out; });
+        const light = c => { const [r, g, b] = c.match(/[\d.]+/g).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const e = document.querySelector('#foundMessage'), words = getComputedStyle(e, '::placeholder'), own = document.createElement('span'); own.style.color = 'var(--quiet)'; e.parentElement.append(own);
+        const quiet = getComputedStyle(own).color; own.remove(); const [a, b] = [light(words.color), light(getComputedStyle(e).backgroundColor)].sort((x, y) => y - x);
+        return { cut, ours: words.color === quiet && words.opacity === '1', contrast: (a + 0.05) / (b + 0.05) };
+      });
+      assert.deepEqual(n.cut, []); assert.ok(n.ours, 'our own colour, not the browser\'s'); assert.ok(n.contrast >= 4.5, `contrast ${n.contrast}`);
+    });
   });
   both('NT-02 a poster link says so to the server, also after a change of language; a tag says nothing', async (zh, at) => {
     const asked = seen => seen.calls.filter(u => u.includes('getPetRecoveryPublic')).map(u => u.split('getPetRecoveryPublic')[1]);
