@@ -37,10 +37,11 @@ const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null, style = null, agent = IPHONE, touch = true } = {}, act) {
-  const context = await browser.newContext({ viewport: { width, height }, userAgent: agent, isMobile: touch, hasTouch: touch, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null, style = null, agent = IPHONE, touch = true, day, zone } = {}, act) {
+  const context = await browser.newContext({ viewport: { width, height }, userAgent: agent, isMobile: touch, hasTouch: touch, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce', ...(zone && { timezoneId: zone }) });
   try {
     const page = await context.newPage(), errors = [], calls = [];
+    if (day) await page.addInitScript(ms => { Date.now = () => ms; }, day);
     page.on('pageerror', e => errors.push(e.message));
     await page.route(u => u.origin !== base, async route => {
       const url = route.request().url(); calls.push(url);
@@ -550,6 +551,91 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   both('A change of language keeps what was shared', async (zh, at) => {
     for (const address of [CLUB, PLACE, '/share.html?k=join&code=K7M4QX2P']) await open('language', at + address, () => broken, { zh }, async page => { await page.click('#langlink'); await page.waitForURL(u => u.pathname + u.search === (zh ? '' : '/zh') + address); });
   });
+  // SR-5: the page behind an event's link. The phone's day is fixed, so the year is left out where it should be. Times are Singapore's.
+  const EVENT = '/share.html?k=event&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301&c=club123456', sg = t => Date.parse(`2027-01-${t}:00+08:00`), DAY = sg('05T09:00');
+  const happening = (event = {}, club = {}) => json({ success: true, club: { id: 'club123456', name: 'East Coast Paws', joinMode: 'open', petKind: 'dogs', photoURL: HOST + 'p4', coverURL: HOST + 'p2', memberCount: 12, ...club },
+    event: event && { clubId: 'club123456', clubName: 'East Coast Paws', clubPhotoURL: HOST + 'p4', isVerified: false, title: 'Sunday walk by the sea', startsAt: sg('10T08:00'), endsAt: sg('10T10:00'), cancelled: false, gone: false,
+      zone: 'Asia/Singapore', timeMoved: false, placeForMembers: false, place: 'East Coast Park', placeArea: 'Marine Parade', going: { people: 24, dogs: 19 }, ...event } });
+  const forMembers = { placeForMembers: true, place: null, placeArea: null, going: undefined };
+  const eventAnswer = (answer, bad = {}) => url => { const id = url.split('/').pop(); return bad[id] || PHOTOS[id] || (url.includes('clubPublic') ? answer : missing); };
+  const facts = page => page.evaluate(() => { const on = e => e && e.checkVisibility() ? e.innerText : ''; return { state: on(document.querySelector('.state')), when: on(document.querySelector('.when')), rest: [...document.querySelectorAll('.facts p:not(.when)')].map(e => e.innerText), club: on(document.querySelector('.club')).trim(),
+    struck: !!document.querySelector('.when s'), by: on(document.getElementById('momentBy')), faces: [...document.querySelectorAll('.club img, .club i')].map(e => e.tagName).join(), photo: document.querySelector('#moment').checkVisibility() ? document.getElementById('momentPhoto').src.slice(-2) : '' }; });
+  const onDay = (day = DAY, zone = 'Asia/Singapore') => ({ day, zone });
+  both('SR-5 an event anyone may join: name, time, place, who is going and the club', async (zh, at) => {
+    const seen = await open('event-open', at + EVENT, eventAnswer(happening()), { zh, ...onDay() }, async page => {
+      assert.deepEqual(await facts(page), { state: '', when: zh ? '1 月 10 日周日，上午 8:00 至 10:00' : 'Sun 10 Jan, 8:00 to 10:00 AM', rest: ['East Coast Park', zh ? '24 人 · 19 只狗狗参加' : '24 people · 19 dogs going'], club: 'East Coast Paws', struck: false, by: zh ? 'PawConnect 上的活动' : 'An event on PawConnect', faces: 'IMG', photo: 'p2' });
+      assert.equal(await page.locator('.club').getAttribute('href'), '?k=club&id=club123456'); assert.ok((await page.locator('.club').boundingBox()).height >= 44);
+      await page.click('.club'); await page.waitForURL(/k=club&id=club123456/); await page.waitForFunction(() => document.getElementById('headline').textContent === 'East Coast Paws');
+    });
+    assert.ok(seen.calls.some(u => u.includes('clubPublic?clubId=club123456&postId=3F2504E0-4F89-41D3-9A0C-0305E82C3301&share=1')));
+  });
+  both('SR-5 a club that approves its members: never the place or who is going, even if the server sent them', async (zh, at) => {
+    const place = zh ? '加入俱乐部后可查看地点。' : 'Join the club to see the place.', approval = { joinMode: 'approval', area: 'Marine Parade' };
+    for (const [event, day, rest] of [[forMembers, DAY, [place]], [{ placeForMembers: true }, DAY, [place]], [{ ...forMembers, cancelled: true }, DAY, []], [forMembers, sg('10T10:00'), []]]) await open('event-members', at + EVENT, eventAnswer(happening(event, approval)), { zh, ...onDay(day) }, async page => {
+      assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
+    });
+  });
+  both('SR-5 one line of state: new time, cancelled, over, and cancelled wins', async (zh, at) => {
+    const w = zh ? { moved: '时间已更改', off: '已取消', over: '活动已结束。' } : { moved: 'New time', off: 'Cancelled', over: 'This event is over.' }, later = sg('10T10:00');
+    for (const [event, day, state, numbers] of [[{ timeMoved: true }, DAY, w.moved, true], [{ cancelled: true, timeMoved: true }, DAY, w.off, false], [{ timeMoved: true }, later, w.over, false], [{ cancelled: true }, later, w.off, false],
+      [{ endsAt: null }, sg('10T10:59'), '', true], [{ endsAt: null }, sg('10T11:00'), w.over, false]]) await open('event-state', at + EVENT, eventAnswer(happening(event)), { zh, ...onDay(day) }, async page => {
+      const f = await facts(page); assert.equal(f.state, state); assert.equal(f.struck, state === w.off); assert.equal(f.rest.length, numbers ? 2 : 1); assert.equal(await page.locator('.state').count(), state ? 1 : 0); assert.ok(await page.isVisible('#open'), 'the button stays');
+      if (state) assert.ok(await page.evaluate(() => document.querySelector('.state').nextElementSibling.id === 'headline'), 'heard before the name');
+    });
+  });
+  both('SR-5 the time, on the event’s own clock', async (zh, at) => {
+    const t = (a, b, en, cn, more = {}) => ({ event: { startsAt: a, endsAt: b, ...more.event }, when: zh ? cn : en, ...onDay(more.day, more.zone) });
+    const cases = [t(sg('10T11:00'), sg('10T13:00'), 'Sun 10 Jan, 11:00 AM to 1:00 PM', '1 月 10 日周日，上午 11:00 至 下午 1:00'), t(sg('10T08:00'), null, 'Sun 10 Jan, 8:00 AM', '1 月 10 日周日，上午 8:00'), t(sg('10T08:00'), sg('10T07:00'), 'Sun 10 Jan, 8:00 AM', '1 月 10 日周日，上午 8:00'),
+      t(sg('16T09:00'), sg('17T17:00'), 'Sat 16 Jan, 9:00 AM to Sun 17 Jan, 5:00 PM', '1 月 16 日周六上午 9:00 至 1 月 17 日周日下午 5:00'), t(sg('10T08:00'), sg('10T10:00'), 'Sun 10 Jan 2027, 8:00 to 10:00 AM', '2027 年 1 月 10 日周日，上午 8:00 至 10:00', { day: Date.parse('2026-12-29T00:00:00Z') }),
+      t(sg('10T19:00'), sg('10T20:30'), 'Sun 10 Jan, 7:00 to 8:30 PM, Singapore time', '1 月 10 日周日，晚上 7:00 至 8:30（新加坡时间）', { zone: 'Europe/London' }), t(sg('10T19:00'), sg('10T20:30'), 'Sun 10 Jan, 7:00 to 8:30 PM', '1 月 10 日周日，晚上 7:00 至 8:30', { zone: 'Asia/Kuala_Lumpur' }),
+      t(sg('10T19:00'), null, 'Sun 10 Jan, 7:00 PM', '1 月 10 日周日，晚上 7:00', { event: { zone: null } }), t(sg('10T19:00'), null, 'Sun 10 Jan, 7:00 PM', '1 月 10 日周日，晚上 7:00', { event: { zone: 'Not/A_Zone' } }), t(sg('10T00:30'), null, 'Sun 10 Jan, 12:30 AM', '1 月 10 日周日，凌晨 12:30'), t(sg('10T12:00'), null, 'Sun 10 Jan, 12:00 PM', '1 月 10 日周日，下午 12:00'),
+      t(sg('11T03:00'), null, 'Sun 10 Jan, 2:00 PM, New York time', '1 月 10 日周日，下午 2:00（New York时间）', { event: { zone: 'America/New_York' } })];
+    for (const c of cases) await open('event-time', at + EVENT, eventAnswer(happening(c.event)), { zh, day: c.day, zone: c.zone, width: 375 }, async page => { assert.equal((await facts(page)).when.replace(/\s*\n\s*/g, zh ? '' : ' ').replace(/至\s*/g, '至 '), c.when); });
+  });
+  both('SR-5 who is going, in the club’s own words', async (zh, at) => {
+    for (const [going, kind, en, cn] of [[{ people: 1, dogs: 1 }, 'dogs', '1 person · 1 dog going', '1 人 · 1 只狗狗参加'], [{ people: 3, dogs: 2 }, 'cats', '3 people · 2 cats going', '3 人 · 2 只猫猫参加'], [{ people: 3, dogs: 1 }, 'all', '3 people · 1 pet going', '3 人 · 1 只宠物参加'], [{ people: 5, dogs: 0 }, 'dogs', '5 people going', '5 人参加'], [{ people: 0, dogs: 0 }, 'dogs', undefined, undefined], [undefined, 'dogs', undefined, undefined]])
+      await open('event-going', at + EVENT, eventAnswer(happening({ going }, { petKind: kind })), { zh, ...onDay() }, async page => assert.equal((await facts(page)).rest[1], zh ? cn : en));
+  });
+  both('SR-5 the picture: cover, else the club’s photo without the same face again, else the town', async (zh, at) => {
+    for (const [club, bad, photo, faces, shape] of [[{}, {}, 'p2', 'IMG', 16 / 9], [{ coverURL: null }, {}, 'p4', '', 1], [{}, { p2: missing }, 'p4', '', 1], [{}, { p4: missing }, 'p2', 'I', 16 / 9], [{}, { p2: missing, p4: 'offline' }, '', 'I'], [{ coverURL: null, photoURL: null }, {}, '', 'I'], [{ coverURL: 'https://example.com/a.jpg', photoURL: 'https://example.com/b.jpg' }, {}, '', 'I']])
+      await open('event-picture', at + EVENT, eventAnswer(happening('photoURL' in club ? { clubPhotoURL: club.photoURL } : {}, club), bad), { zh, ...onDay() }, async page => { const f = await facts(page); assert.equal(f.photo, photo); assert.equal(f.faces, faces); assert.equal(await page.isVisible('#chip'), !photo);
+        if (shape) { const b = await page.locator('.photo').boundingBox(); assert.ok(Math.abs(b.height - Math.min(b.width / shape, .46 * 667)) < 1.5, 'as on the club’s own page, never more than 46% of the screen'); } });
+  });
+  both('SR-5 gone, or the club closed or hidden: no name, no club, no photo', async (zh, at) => {
+    const closed = json({ error: 'This club no longer exists.' }, 404);
+    for (const answer of [json({ success: true, club: { name: 'East Coast Paws', joinMode: 'approval', coverURL: HOST + 'p2' }, event: { postId: 'x', cancelled: false, gone: true } }), closed, happening(null)]) {
+      const seen = await open('event-gone', at + EVENT, eventAnswer(answer), { zh, ...onDay() }); assert.equal(seen.h1, zh ? '这个活动已不在这里' : "This event isn't here any more"); assert.ok(seen.text.includes(zh ? '它已被删除，或所属俱乐部已关闭或隐藏。' : 'It was deleted, or its club is closed or hidden.'));
+      assert.ok(!/East Coast|Sunday/.test(seen.text + seen.title)); assert.ok(!inApp(seen)); assert.ok(store(seen)); assert.equal(seen.images, 1); assert.equal(seen.banner, 'app-id=6760605721');
+    }
+  });
+  both('SR-5 before our server knows "share", and when it is busy: nothing untrue', async (zh, at) => {
+    // An open club's event without the new fields: shown, without "New time". A club that approves its members: "no event" says nothing, so the plain card.
+    await open('event-old-server', at + EVENT, eventAnswer(happening({ zone: undefined, timeMoved: undefined, placeForMembers: undefined })), { zh, ...onDay() }, async page => { const f = await facts(page); assert.equal(f.state, ''); assert.equal(f.rest[0], 'East Coast Park'); assert.match(f.when, /8:00/); });
+    for (const answer of [happening(null, { joinMode: 'approval' }), json({ success: true, club: { name: 'East Coast Paws' } }), broken, json({}, 429), missing, 'offline', json(null), happening({ title: '' }), happening({ startsAt: null }), 'slow']) {
+      const seen = await open('event-plain', at + EVENT, eventAnswer(answer), { zh, ...onDay(), wait: answer === 'slow' ? 2900 : 350 });
+      assert.equal(seen.h1, zh ? '朋友分享了一个活动' : 'A friend shared an event'); assert.ok(seen.text.includes(zh ? '在 PawConnect 中打开，看看活动时间。' : 'Open it in PawConnect to see when it is.')); assert.ok(inApp(seen)); assert.ok(!seen.text.includes('East Coast'));
+    }
+    const cut = await open('event-cut', at + '/share.html?k=event&id=3F2504E0-4F89-41D3-9A0C-0305E82C3301', () => assert.fail('nothing is asked'), { zh }); assert.equal(cut.h1, zh ? '此链接不完整' : "This link isn't complete");
+  });
+  both('SR-5 long names, small phones and twice the text: nothing cut, no time broken, nothing sideways', async (zh, at) => {
+    const name = zh ? '新年小型犬与害羞救援犬早餐散步，还有一个长长的活动名称' : 'New Year breakfast walk for small dogs and shy rescues', span = { startsAt: sg('16T09:00'), endsAt: sg('17T17:00') };
+    for (const width of [320, 375]) for (const text of [1, 2]) for (const more of [span, { ...span, cancelled: true }, { startsAt: sg('10T11:00'), endsAt: sg('10T13:00') }, {}]) for (const zone of ['Asia/Singapore', 'Europe/London'])
+      await open('event-long', at + EVENT, eventAnswer(happening({ title: name, place: 'Bishan–Ang Mo Kio Park, Pond Gardens', ...more })), { zh, width, text, ...onDay(DAY, zone) }, async page => {
+        assert.equal(await page.innerText('#headline').then(x => x.replace(/\s+/g, ' ')), name);
+        assert.deepEqual(await page.evaluate(() => { const bad = [], x = document.createTreeWalker(document.querySelector('.when'), 4), rows = (n, from, to) => { const g = document.createRange(); g.setStart(n, from); g.setEnd(n, to); return new Set([...g.getClientRects()].map(q => Math.round(q.top))).size; };
+          for (let n; (n = x.nextNode());) for (const m of n.data.matchAll(/(凌晨|上午|下午|晚上) \d+:\d+|\d+:\d+ (AM|PM)/g)) if (rows(n, m.index, m.index + m[0].length) > 1) bad.push(m[0]);
+          for (const e of document.querySelectorAll('.when span, .facts p, .club, #headline, #open')) { const q = e.getBoundingClientRect(); if (q.left < 0 || q.right > innerWidth + .5) bad.push(e.textContent); } return bad; }), []);
+        const going = page.locator('.going'); if (await going.count()) assert.ok(!/·\s*$/m.test(await going.innerText()) && !/^\s*·/m.test(await going.innerText()), 'no dot at the end of a line');
+      });
+  });
+  both('SR-5 a slow picture moves nothing', async (zh, at) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 553 }, userAgent: IPHONE, isMobile: true, hasTouch: true, timezoneId: 'Asia/Singapore' });
+    try { const page = await context.newPage(); let send; const late = new Promise(ok => { send = ok; });
+      await page.route(u => u.origin !== base, async r => { const url = r.request().url(); if (/\/p\d$/.test(url)) { await late; return r.fulfill(PHOTOS[url.slice(-2)]); } return r.fulfill(eventAnswer(happening())(url)); });
+      await page.goto(base + at + EVENT, { waitUntil: 'commit' }); await page.locator('.facts').waitFor(); await page.waitForTimeout(2700); const y = async () => (await page.locator('#open').boundingBox()).y, before = await y(); assert.ok(await page.evaluate(() => !document.getElementById('card').classList.contains('pending')));
+      send(); await page.waitForFunction(() => document.getElementById('momentPhoto').naturalWidth > 0); assert.equal(await y(), before);
+    } finally { await context.close(); }
+  });
   // SR-4, point 13. `away` and `back` are what Safari tells the page when the app, or another tab, comes in front.
   const GROUP = '/share.html?k=group&code=aB3dE5gH7jK9', WHO = '/share.html?k=profile&id=user123456', said = zh => zh
     ? { none: '没有打开？先获取应用，再回到这里，重新点击按钮。', older: '没有打开？先获取或更新应用，再回到这里，重新点击按钮。', back: '装好了？点击按钮，在应用中查看。', phone: 'PawConnect 是 iPhone 应用。请在 iPhone 上打开此链接。', see: '在 App Store 查看' }
@@ -560,7 +646,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   const stay = page => page.evaluate(() => addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); }));   // the tap counts, but nothing opens
   const quietEnd = { open: true, line: true, badge: false, help: '', old: false };
   both('SR-4 13 every page a friend can look at ends in one button and one line', async (zh, at) => {
-    for (const address of [POST, POST.replace('=post', '=zoomie'), '/share.html?k=pet&id=pet12345', WHO, '/share.html?k=milestone&id=pet12345', PLACE, CLUB, GROUP]) for (const answer of ['slow', broken])
+    for (const address of [POST, POST.replace('=post', '=zoomie'), '/share.html?k=pet&id=pet12345', WHO, '/share.html?k=milestone&id=pet12345', PLACE, CLUB, EVENT, GROUP]) for (const answer of ['slow', broken])
       await open('one-end', at + address, () => answer, { zh, width: 320 }, async page => {
         assert.deepEqual(await end(page), quietEnd, address);
         const line = page.locator('#noapp'); assert.equal((await line.innerText()).replace(/\s+/g, ' ').trim(), quiet(zh)); assert.match(await line.getAttribute('href'), zh ? /apps\.apple\.com.*pc_web_share_zh/ : /apps\.apple\.com.*pc_web_share&/);
@@ -588,7 +674,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     });
   });
   both('SR-4 13 club and group: the help is there on every return after a tap', async (zh, at) => {
-    for (const address of [CLUB, GROUP]) await open('older-app', at + address, () => broken, { zh }, async page => {
+    for (const address of [CLUB, EVENT, GROUP]) await open('older-app', at + address, () => broken, { zh }, async page => {
       const help = { open: true, line: false, badge: true, help: said(zh).older, old: false };
       await stay(page); await away(page); await back(page); assert.deepEqual(await end(page), quietEnd, 'nobody tapped');
       await page.click('#open'); await page.waitForTimeout(200); await away(page); await back(page); assert.deepEqual(await end(page), help, address);
@@ -597,7 +683,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     });
   });
   both('SR-4 13 Safari drops the page while the person is away, and loads it again', async (zh, at) => {
-    for (const [address, tap, help] of [[POST, '#noapp', said(zh).back], [CLUB, '#noapp', said(zh).back], [CLUB, '#open', said(zh).older], [GROUP, '#open', said(zh).older], [POST, '#open', '']]) await open('dropped', at + address, () => broken, { zh }, async page => {
+    for (const [address, tap, help] of [[POST, '#noapp', said(zh).back], [CLUB, '#noapp', said(zh).back], [CLUB, '#open', said(zh).older], [EVENT, '#open', said(zh).older], [GROUP, '#open', said(zh).older], [POST, '#open', '']]) await open('dropped', at + address, () => broken, { zh }, async page => {
       await stay(page); await page.click(tap); await page.waitForTimeout(200); await away(page); await page.reload(); await page.waitForTimeout(300);
       assert.equal((await end(page)).help, help, address + tap);
       await page.reload(); await page.waitForTimeout(300); assert.deepEqual(await end(page), quietEnd, 'then reloaded by hand');
