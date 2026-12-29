@@ -856,7 +856,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
           assert.ok(off.every(v => Math.abs(v) <= 2), `${address} ${width} x ${height}: ${off}`);
         }
         for (const height of [460, 480, 300]) {   // too short for that: the picture fills the screen
-          await page.setViewportSize({ width: 320, height }); await page.waitForTimeout(200);
+          await page.setViewportSize({ width: 320, height }); await page.waitForFunction(() => getComputedStyle(document.getElementById('world')).backgroundSize === 'cover', null, { timeout: 5000 }).catch(() => {});   // the check below says what is wrong
           assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('world')).backgroundSize), 'cover', `${address} 320 x ${height}`);
         }
       }
