@@ -1,4 +1,4 @@
-/* Landing pages people open from the app (Dec 2026): the lost-pet page a finder sees after scanning a tag (recovery), a shared post,
+/* Landing pages people open from the app (Dec 2026): the lost-pet page a finder sees after scanning a tag (recovery, its own rules are in app-pages.css), a shared post,
    place or profile (share), a business owner's invitation (invite) and a business staff invitation (business/join).
    The home page's look: open and type-led, content straight on the page (no card around it), one solid coral action, quiet pills for the
    rest, labels instead of filled boxes. Share and the invitations open under a still of the town; the lost-pet page stays plain and fast.
@@ -29,49 +29,6 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-share,.pc-invite,.pc-join{background:linear-gradient(#fff8f4 0,#fff8f4 60px,#fff8f400 92px,#fff8f400 140px,#fff8f4 228px),url(/assets/pc/town-band.webp) center 60px/auto 220px repeat-x,var(--paper)}
 .pc-share:has(.card.is-moment){background:var(--paper)}   /* a shared moment: the pet's photo is the picture */
 
-/* ---------- Recovery: a stranger is holding someone's pet. The pet first, then one big call button. ---------- */
-.pc-recovery .shell{position:relative;max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 22px 40px}
-.pc-recovery .brand{margin:2px 0 18px}
-.pc-recovery .langlink{position:absolute;right:16px;top:max(8px,env(safe-area-inset-top))}
-.pc-recovery #card{display:flex;flex-direction:column}
-.pc-recovery .hero{order:1;display:block;padding:0}
-.pc-recovery #lost{order:2}
-.pc-recovery .content{order:3;padding:0;display:grid;gap:18px}
-.pc-recovery .photo{width:100%;height:auto;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:var(--blush);box-shadow:none;margin:0 0 18px}
-.pc-recovery .photo img{width:100%;height:100%;object-fit:cover}
-.pc-recovery .fallback-photo{display:grid;place-items:center;width:100%;height:100%;font:600 4rem/1 'Bricolage Grotesque',system-ui;color:var(--coral);background:var(--blush)}
-.pc-recovery h1{font-size:clamp(2.6rem,12vw,3.4rem);line-height:.98;margin:0}
-.pc-recovery .subtitle{margin:6px 0 0;color:var(--quiet);font-size:1.05rem}
-.pc-recovery .banner{margin:14px 0 18px;padding:0 0 0 18px;background:none;border:0;border-radius:0;position:relative;color:var(--coral);font:700 1.1rem/1.35 system-ui,-apple-system,"PingFang SC",sans-serif}
-.pc-recovery .banner::before{content:"";position:absolute;left:0;top:.42em;width:10px;height:10px;border-radius:50%;background:var(--cta);box-shadow:0 0 0 5px #d95a4826}
-.pc-recovery .banner small{display:block;margin-top:4px;font-weight:600;font-size:.95rem;color:var(--quiet)}
-.pc-recovery .alert{background:none;border:0;border-radius:0;padding:0;margin:0;font-size:1.05rem;line-height:1.5;color:var(--ink)}
-.pc-recovery .alert strong{display:block;font-size:.8rem;font-weight:750;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
-.pc-recovery .alert.medical strong{color:#a36a00}
-.pc-recovery .alert.note strong{color:var(--coral)}
-.pc-recovery .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 0}
-.pc-recovery .actions > *{grid-column:1/-1}
-.pc-recovery #primaryText:not(.hidden),.pc-recovery #backupCall:not(.hidden){grid-column:auto}
-.pc-recovery #primaryCall{min-height:60px;font-size:1.15rem}
-.pc-recovery .rows{margin-top:8px;border-top:1px solid var(--line)}
-.pc-recovery .row{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
-.pc-recovery .label{font-size:.9rem;color:var(--quiet);text-transform:none;letter-spacing:0;font-weight:500}
-.pc-recovery .value{font-weight:650;text-align:right}
-.pc-recovery .panel{background:none;border:0;border-radius:0;padding:8px 0 0}
-.pc-recovery .panel h2{font-size:1.6rem;margin:0 0 4px}
-.pc-recovery .panel p{color:var(--quiet);margin:0 0 6px}
-.pc-recovery label{display:block;font-weight:600;font-size:.92rem;margin:14px 0 6px;color:var(--ink)}
-.pc-recovery input[type=text],.pc-recovery input[type=tel],.pc-recovery textarea{width:100%;font:16px/1.4 system-ui,-apple-system,"PingFang SC",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:20px;padding:13px 15px;box-shadow:0 1px 2px #3b2a2512,0 6px 18px #3b2a250d}
-.pc-recovery input:focus,.pc-recovery textarea:focus{outline:2px solid var(--cta);outline-offset:0}
-.pc-recovery .check{display:flex;gap:10px;align-items:flex-start;font-weight:600}
-.pc-recovery .status{border-radius:20px;padding:12px 14px;margin-top:12px;font-weight:600}
-.pc-recovery .status.ok{background:#e6f4e0;color:#2f5a22}
-.pc-recovery .status.err{background:#ffe1d9;color:#a63f31}
-.pc-recovery #openApp{background:none;box-shadow:none;color:var(--coral);min-height:44px;text-decoration:underline;text-underline-offset:4px}
-.pc-recovery .notice{font-size:.88rem;line-height:1.55;margin:4px 0 0}
-.pc-recovery .state{padding:18vh 0 0;text-align:left}
-.pc-recovery .state h1{font-size:clamp(2.2rem,9vw,2.8rem);margin:0 0 12px}
-.pc-recovery .state .notice{font-size:1.05rem}
 
 /* ---------- Share ---------- */
 .pc-share .shell{position:relative;max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 22px 36px}
@@ -133,11 +90,6 @@ html:has(body.pc-landing){background:#fff8f4}
 /* Buttons as on the home page: 44-46 pt, as wide as their words, medium weight. */
 .pc-landing a.button,.pc-landing button.button,.pc-landing .btn{display:inline-flex;width:auto;min-height:46px;padding:0 20px;font:650 .95rem/1.2 system-ui,-apple-system,"PingFang SC",sans-serif;letter-spacing:-.005em}
 .pc-landing .button.secondary,.pc-landing .btn.secondary:not(.ghost):not(.danger),.pc-landing .button.soft{min-height:44px;box-shadow:0 0 0 1px #29262d14}
-/* Recovery: the call stays full width (the one thing a finder needs), slimmer; the rest are small pills in a row. */
-.pc-recovery .actions{display:flex;flex-wrap:wrap;gap:8px}
-.pc-recovery #primaryCall{flex:1 1 100%;width:100%;min-height:50px;font-size:1.02rem}
-.pc-recovery #primaryText,.pc-recovery #backupCall,.pc-recovery #foundButton{flex:0 0 auto}
-.pc-recovery #sendFound{min-height:46px}
 /* Share: no mascot heads; buttons centred under the words; Google Play as a quiet line. */
 .pc-share .faces{display:none}
 .pc-share #card{margin-top:168px}
@@ -149,39 +101,6 @@ html:has(body.pc-landing){background:#fff8f4}
 .pc-invite .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pc-invite .actions .fine{flex-basis:100%}
 .pc-invite .btn{height:auto}
-/* ---------- Recovery, first screen (19 Dec): the order of the Pet ID example page. A red banner when the pet is lost, a small photo
-   beside the name, then Call with the number on it, then the health alert, then "I found ...". All of it fits the first screen of an
-   iPhone SE. The photo opens bigger when tapped, so a finder can still compare it with the pet in front of them. ---------- */
-.pc-recovery .brand{margin:2px 0 12px}
-.pc-recovery #card{overflow:visible}
-.pc-recovery #lost{order:0;margin:0 -22px 18px;padding:13px 22px 14px;background:#b3261e;color:#fff;font:750 1.12rem/1.3 system-ui,-apple-system,"PingFang SC",sans-serif}
-.pc-recovery #lost::before{display:none}
-.pc-recovery #lost small{color:#ffffffe0;font-size:.92rem;margin-top:3px}
-@media (min-width:564px){.pc-recovery #lost{margin:0 0 18px;border-radius:20px}}
-.pc-recovery .hero{order:1;display:flex;align-items:center;gap:14px}
-.pc-recovery .hero > div{min-width:0}
-.pc-recovery .photo{flex:none;width:84px;height:84px;aspect-ratio:auto;margin:0;padding:0;border:0;border-radius:20px;font:inherit;color:inherit;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
-.pc-recovery .photo:disabled{cursor:default}
-.pc-recovery .fallback-photo{font-size:2.2rem}
-.pc-recovery .hero.big{flex-wrap:wrap}
-.pc-recovery .hero.big .photo{width:100%;height:auto;aspect-ratio:4/3;border-radius:20px;cursor:zoom-out}
-.pc-recovery h1{font-size:clamp(2.1rem,10vw,2.8rem);overflow-wrap:break-word}
-.pc-recovery h1.long{font-size:clamp(1.55rem,7vw,2.1rem);line-height:1.05}
-.pc-recovery .subtitle{margin:4px 0 0;font-size:.98rem;line-height:1.35}
-.pc-recovery .content{gap:14px;margin-top:18px}
-.pc-recovery .actions{margin:0}
-.pc-recovery .actions:not(:has(> :not(.hidden))){display:none}
-.pc-recovery #primaryCall{flex-direction:column;gap:2px;min-height:60px;height:auto;padding:10px 22px;font-size:1.08rem}
-.pc-recovery #primaryCall small{font-size:.86rem;font-weight:600;opacity:.9;letter-spacing:.01em}
-.pc-recovery .alert.medical{padding:11px 14px 12px;border-radius:20px;background:#fff3d6;line-height:1.4}
-.pc-recovery .alert.medical strong{color:#8a5a00}
-.pc-recovery #foundButton{flex:1 1 100%;width:100%}
-.pc-recovery .actions.more:has(#primaryText:not(.hidden)) #foundButton,.pc-recovery .actions.more:has(#backupCall:not(.hidden)) #foundButton{margin-bottom:2px}
-.pc-recovery .alert.note{font-size:1rem}
-/* No owner phone, only a backup contact: that call becomes the big button, first in the row. */
-.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){order:-1;flex:1 1 100%;width:100%;min-height:60px;height:auto;padding:10px 22px;background:var(--coral);color:#fff;box-shadow:none;font-size:1.08rem}
-.pc-recovery #backupCall small{display:block;font-size:.86rem;font-weight:600;opacity:.9}
-.pc-recovery .content:has(#primaryCall.hidden) #backupCall:not(.hidden){flex-direction:column;gap:2px}
 /* Invite (19 Dec): the two buttons sit right under the card; the pitch and the steps follow. A shorter picture. */
 .pc-invite main > .actions{order:1;margin-top:0}
 .pc-invite #problem,.pc-invite #pitch,.pc-invite #steps{order:2}

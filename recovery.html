@@ -88,23 +88,6 @@
     .shell { position: relative; }
     .hidden { display: none !important; }
 
-    .banner { display: none; padding: 14px 20px; background: var(--danger-bg); color: var(--danger); font-weight: 800; }
-    .banner small { display: block; margin-top: 3px; font-weight: 600; opacity: 0.9; }
-
-    .hero { display: flex; gap: 16px; align-items: center; padding: 22px 20px 8px; }
-    .photo { width: 92px; height: 92px; flex: 0 0 auto; overflow: hidden; border-radius: 28px; background: var(--soft); }
-    .photo img { width: 100%; height: 100%; object-fit: cover; }
-    .fallback-photo { display: grid; width: 100%; height: 100%; place-items: center; font-size: 40px; font-weight: 900; color: var(--brand); }
-    h1 { margin: 0 0 4px; font-size: clamp(28px, 8vw, 40px); line-height: 1; }
-    .subtitle { margin: 0; color: var(--muted); font-weight: 700; }
-
-    .content { padding: 12px 20px 22px; }
-    .alert { display: none; margin: 12px 0 0; padding: 13px 14px; border-radius: 14px; font-weight: 700; line-height: 1.35; }
-    .alert.medical { background: var(--warn-bg); color: var(--warn); }
-    .alert.note { background: var(--soft); }
-    .alert strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
-
-    .actions { display: grid; gap: 10px; margin-top: 18px; }
     a.button, button.button {
       display: flex; width: 100%; min-height: 54px; align-items: center; justify-content: center; gap: 8px;
       border: 0; border-radius: 999px; color: var(--on-btn); background: var(--btn); font: inherit; font-weight: 800; font-size: 17px;
@@ -135,7 +118,6 @@
 
     .notice { margin: 18px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
     .state { padding: 36px 22px; text-align: center; }
-    .state h1 { font-size: 26px; }
   </style>
 <link rel="alternate" hreflang="en" href="https://pawconnectsocial.com/recovery.html">
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/recovery.html">
@@ -143,44 +125,47 @@
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
 <script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
-<link rel="stylesheet" href="/assets/pc/landing.css?v=4">
+<link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
-<link rel="stylesheet" href="/assets/pc/app-pages.css?v=3">
+<link rel="stylesheet" href="/assets/pc/app-pages.css?v=4">
 </head>
 <body class="pc-landing pc-recovery">
   <main class="shell">
-    <div class="top"><div class="brand"><span class="mark"><img src="assets/logo-primary.svg" alt="" width="34" height="34"></span><span>PawConnect</span></div><a class="langlink" href="/zh/recovery.html" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" id="langlink">中文</a></div>
+    <!-- The first screen. render() fills it and fit() sizes the photo, so that Call stays on it. -->
+    <div class="first" id="first">
+      <div class="top"><div class="brand"><span class="mark"><img src="assets/logo-primary.svg" alt="" width="34" height="34"></span><span>PawConnect</span></div><a class="langlink" href="/zh/recovery.html" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" id="langlink">中文</a></div>
 
-    <section id="loading" class="card state">
-      <h1>Loading</h1>
-      <p class="notice">Checking this pet's recovery page.</p>
-    </section>
+      <section id="loading" class="card state">
+        <h1>Loading</h1>
+        <p class="notice">Checking this pet's recovery page.</p>
+      </section>
 
-    <section id="error" class="card state hidden" role="alert">
-      <h1 id="errorTitle">This page isn't available</h1>
-      <p class="notice" id="errorText">The owner may have turned this tag off or replaced it. If you found a pet, please take it to a nearby vet or shelter and ask them to scan its microchip.</p>
-      <div class="actions"><button id="retryButton" class="button secondary hidden" type="button">Try again</button></div>
-    </section>
+      <section id="error" class="card state hidden" role="alert">
+        <h1 id="errorTitle">This page isn't available</h1>
+        <p class="notice" id="errorText">The owner may have turned this tag off or replaced it. If you found a pet, please take it to a nearby vet or shelter and ask them to scan its microchip.</p>
+        <div class="actions"><button id="retryButton" class="button secondary hidden" type="button">Try again</button></div>
+      </section>
+
+      <div id="lost" class="banner hidden"><h1 id="lostTitle"></h1><span id="lostText"></span></div>
+      <h1 id="petName" class="calm hidden">Pet</h1>
+      <div id="look" class="look full hidden">
+        <button type="button" class="photo" id="photoBox" aria-expanded="false" aria-hidden="true" disabled>
+          <span class="fallback-photo" id="fallbackPhoto"></span><img id="photo" class="hidden" alt="">
+          <span class="grow hidden" id="grow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="more" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/><path class="less" d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></span>
+        </button>
+        <p id="kind" class="kind"></p>
+      </div>
+      <div id="reach" class="reach hidden">
+        <a id="primaryCall" class="button hidden" href="#"></a>
+        <a id="primaryText" class="button secondary hidden" href="#">Send a text</a>
+      </div>
+    </div>
 
     <section id="card" class="card hidden">
-      <div id="lost" class="banner"></div>
-
-      <div class="hero">
-        <button type="button" class="photo" id="photoBox" aria-expanded="false" disabled><span class="fallback-photo" id="fallbackPhoto">P</span><img id="photo" class="hidden" alt=""></button>
-        <div>
-          <h1 id="petName">Pet</h1>
-          <p id="subtitle" class="subtitle"></p>
-        </div>
-      </div>
-
       <div class="content">
-        <div class="actions call">
-          <a id="primaryCall" class="button hidden" href="#"></a>
-        </div>
-        <div id="medical" class="alert medical"><strong>Health alert</strong><span id="medicalText"></span></div>
-        <div class="actions more">
-          <button id="foundButton" class="button secondary" type="button">I found this pet</button>
-          <a id="primaryText" class="button secondary hidden" href="#">Send a text</a>
+        <div id="medical" class="alert medical hidden"><strong>Health alert</strong><span id="medicalText"></span></div>
+        <div id="rest" class="rest">
+          <button id="foundButton" class="button secondary" type="button" aria-expanded="false" aria-controls="foundPanel">I found this pet</button>
           <a id="backupCall" class="button secondary hidden" href="#"></a>
         </div>
 
@@ -197,7 +182,7 @@
           <button id="sendFound" class="button" type="submit" style="margin-top:14px">Send to owner</button>
           <div role="status"><div id="foundStatus" class="status"></div></div>
         </form>
-        <div id="message" class="alert note"><strong>Message from the owner</strong><span id="messageText"></span></div>
+        <div id="message" class="alert note hidden"><strong>Message from the owner</strong><span id="messageText"></span></div>
 
         <div class="rows" id="details"></div>
 
@@ -211,14 +196,15 @@
 
   <script>
     // Every sentence on this page, in both languages. The page picks one from <html lang>. Dynamic sentences are small functions so word order can differ.
+    const CJK = /[\u2e80-\u9fff\uf900-\ufaff]/;
     const STR = {
       en: {
         defaultPet: "Pet", thisPet: "this pet", theOwner: "the owner", backupContact: "backup contact", aContact: "a contact",
         titleSuffix: " | PawConnect",
-        missingFor: (n, unit) => "Missing for " + n + (unit === "min" ? " min" : unit === "hour" ? (n === 1 ? " hour" : " hours") : " days"),
-        lost: name => name + " is lost. Please help get them home.",
+        missingFor: (n, unit) => "Missing for " + n + "\u00a0" + (unit === "min" ? "min" : unit === "hour" ? (n === 1 ? "hour" : "hours") : "days"),
+        lost: name => [name, " is lost."], helpHome: "Please help get them home. ",
         lastSeen: "Last seen: ", photoAlt: name => name + " photo", call: who => "Call " + who, callContact: (who, type) => "Call " + who + (type ? " (" + type + ")" : ""),
-        smsBody: name => "Hi, I found " + name + ".", foundButton: name => "I found " + name, biggerPhoto: "Show a bigger photo", smallerPhoto: "Show a smaller photo",
+        smsBody: name => "Hi, I found " + name + ".", foundButton: name => "I found " + name, wholePhoto: "Show the whole photo", lessPhoto: "Show less of the photo", kinds: {},
         owner: "Owner", microchip: "Microchip",
         needSomething: "Add a message, your phone number, or share your location.", gettingLocation: "Getting your location…", sending: "Sending…", sent: "Sent", sendToOwner: "Send to owner",
         sendFailed: "Couldn't send. Please call the owner instead.",
@@ -238,10 +224,11 @@
       zh: {
         defaultPet: "宠物", thisPet: "这只宠物", theOwner: "主人", backupContact: "备用联系人", aContact: "联系人",
         titleSuffix: " | PawConnect",
-        missingFor: (n, unit) => "已走失 " + n + (unit === "min" ? " 分钟" : unit === "hour" ? " 小时" : " 天"),
-        lost: name => name + " 走失了。请帮忙送它回家。",
+        missingFor: (n, unit) => "已走失 " + n + "\u00a0" + (unit === "min" ? "分钟" : unit === "hour" ? "小时" : "天"),
+        lost: name => [name + (CJK.test(name.slice(-1)) ? "" : " "), "走失了。"], helpHome: "请帮忙送它回家。",
         lastSeen: "最后出现：", photoAlt: name => name + " 的照片", call: who => "致电" + who, callContact: (who, type) => "致电" + who + (type ? "（" + type + "）" : ""),
-        smsBody: name => "你好，我找到了" + name + "。", foundButton: name => "我找到了" + name,
+        smsBody: name => "你好，我找到了" + name + "。", foundButton: name => "我找到了" + name, wholePhoto: "查看完整照片", lessPhoto: "收起照片",
+        kinds: { "Dog": "狗狗", "Cat": "猫猫", "Small Mammal": "小型哺乳动物", "Bird": "鸟类", "Reptile": "爬行动物", "Fish": "鱼类", "Farm Animal": "农场动物", "Exotic": "异宠" },   // the app's own Chinese names
         owner: "主人", microchip: "微芯片",
         needSomething: "请填写留言、你的电话号码，或分享你的位置。", gettingLocation: "正在获取你的位置…", sending: "发送中…", sent: "已发送", sendToOwner: "发送给主人",
         sendFailed: "发送失败。请直接联系主人。",
@@ -334,7 +321,9 @@
       $("foundButton").addEventListener("click", () => {
         const panel = $("foundPanel");
         panel.classList.contains("hidden") ? show(panel) : hide(panel);
-        if (!panel.classList.contains("hidden")) $("foundMessage").focus();
+        const open = !panel.classList.contains("hidden");
+        $("foundButton").setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) $("foundMessage").focus();
       });
       if (payload.allowFinderLocation) show($("locationRow"));
 
@@ -446,76 +435,120 @@
     }
     $("retryButton").addEventListener("click", start);
 
-    function render(payload) {
-      const name = clean(payload.petName) || S.defaultPet;
-      document.title = name + S.titleSuffix;
-      $("petName").textContent = name;
-      $("petName").classList.toggle("long", name.length > 12);
-      $("subtitle").textContent = [payload.species, payload.breed].map(clean).filter(Boolean).join(" · ");
+    // Sizes the photo (W-12). It gets the room the first screen leaves: nearly the whole width when nine tenths of the square fit, else the whole
+    // square with kind and breed beside it, or under it when large text leaves no room. Runs before the photo is asked for, so nothing moves when it comes.
+    let kindParts = [];
+    function fit() {
+      const first = $("first"), look = $("look"), box = $("photoBox"), kind = $("kind"), reach = $("reach");
+      reach.classList.remove("wide");
+      if (!$("primaryText").classList.contains("hidden") && $("primaryText").offsetTop > $("primaryCall").offsetTop + 10) reach.classList.add("wide");
+      if (look.classList.contains("hidden")) return;
+      const oneLine = () => { kind.textContent = kindParts.join(" · "); };
+      const size = (width, height) => { box.style.width = width + "px"; box.style.height = height + "px"; };
+      const width = look.clientWidth, wide = innerWidth >= 700, noCall = reach.classList.contains("hidden"), smallest = innerWidth <= 340 ? 120 : 140;
+      if (first.classList.contains("whole")) { look.className = "look full"; oneLine(); return size(width, width); }
+      // How much room is there? The look fills what is left for a moment.
+      first.classList.remove("fitted");
+      look.className = "look full room";
+      box.style.width = box.style.height = "";
+      oneLine();
+      const besideKind = look.offsetHeight, aboveKind = box.offsetHeight;
+      first.classList.add("fitted");
+      look.className = "look full";
+      if (!wide && !noCall && aboveKind >= width * 0.9) return size(width, Math.min(aboveKind, width));
+      const side = noCall ? 150 : Math.max(smallest, Math.min(besideKind, width - 116, wide ? 357 : Infinity));
+      look.className = "look side";
+      size(side, side);
+      if (kindParts.length > 1) {
+        const sort = document.createElement("span");
+        sort.className = "sort";
+        sort.textContent = kindParts[0];
+        kind.replaceChildren(sort, kindParts[1]);
+      }
+      kind.classList.add("tight");
+      const tooSmall = kind.scrollWidth > kind.clientWidth + 1 || kind.offsetHeight > side;
+      kind.classList.remove("tight");
+      if (tooSmall) { look.className = "look under"; oneLine(); size(150, 150); }
+    }
 
-      if (payload.lostModeEnabled) {
-        const banner = $("lost");
-        banner.textContent = S.lost(name);
+    // A title with a pet's name in it. A name in Chinese makes the whole title use the phone's own font.
+    function setTitle(el, name, end) {
+      el.textContent = name;
+      if (end) {
+        if (CJK.test(end)) {   // a long name breaks before 走失了。, never inside it
+          const tail = document.createElement("span");
+          tail.className = "keep";
+          tail.textContent = end;
+          el.append(tail);
+        } else el.append(end);
+      }
+      el.classList.toggle("phonefont", CJK.test(el.textContent));
+      el.classList.toggle("long", Array.from(name.trim()).length > 12);
+      show(el);
+    }
+
+    function setCall(el, href, words, number) {
+      el.href = href;
+      el.textContent = words;
+      if (number) {
         const small = document.createElement("small");
-        small.textContent = [sinceText(payload.lostSince), clean(payload.lastSeen) ? S.lastSeen + clean(payload.lastSeen) : ""].filter(Boolean).join(" · ");
-        if (small.textContent) banner.appendChild(small);
-        banner.style.display = "block";
+        small.textContent = number;
+        el.appendChild(small);
+      }
+      show(el);
+    }
+
+    function render(payload) {
+      const name = clean(payload.petName) || S.defaultPet, first = $("first");
+      const phone = clean(payload.primaryPhone), backup = clean(payload.backupPhone), photoURL = clean(payload.photoURL);
+      const health = clean(payload.medicalAlert), message = clean(payload.recoveryMessage), canCall = Boolean(phone || backup);
+      document.title = name + S.titleSuffix;
+      hide($("loading"));
+
+      setTitle($("petName"), name);
+      if (payload.lostModeEnabled) {
+        hide($("petName"));
+        setTitle($("lostTitle"), ...S.lost(name));
+        $("lostText").textContent = S.helpHome + [sinceText(payload.lostSince), clean(payload.lastSeen) ? S.lastSeen + clean(payload.lastSeen) : ""].filter(Boolean).join("\u00a0· ");
+        show($("lost"));
       }
 
-      if (clean(payload.medicalAlert)) {
-        $("medicalText").textContent = clean(payload.medicalAlert);
-        $("medical").style.display = "block";
-      }
-      if (clean(payload.recoveryMessage)) {
-        $("messageText").textContent = clean(payload.recoveryMessage);
-        $("message").style.display = "block";
-      }
-
-      const photoURL = clean(payload.photoURL);
+      const species = clean(payload.species);
+      kindParts = [S.kinds[species] || species, clean(payload.breed)].filter(Boolean);
+      const kind = $("kind"), reach = $("reach");
+      kind.textContent = kindParts.join(" · ");
+      if (!kindParts.length) hide(kind);
       if (photoURL) {
-        const photo = $("photo");
-        photo.alt = S.photoAlt(name);
-        photo.onload = () => {
-          hide($("fallbackPhoto")); show(photo);
-          const box = $("photoBox");
-          box.disabled = false;
-          box.setAttribute("aria-label", S.biggerPhoto);
-          box.addEventListener("click", () => {
-            const big = box.closest(".hero").classList.toggle("big");
-            box.setAttribute("aria-expanded", big ? "true" : "false");
-            box.setAttribute("aria-label", big ? S.smallerPhoto : S.biggerPhoto);
-          });
-        };
-        photo.src = photoURL;
-      } else {
-        $("fallbackPhoto").textContent = name.charAt(0).toUpperCase();
-      }
+        first.classList.add("pic");
+        $("fallbackPhoto").textContent = Array.from(name)[0].toUpperCase();
+        show($("look"));
+      } else reach.before(kind);   // no photo, no frame: kind and breed lead
 
-      const phone = clean(payload.primaryPhone);
+      if (health) { $("medicalText").textContent = health; show($("medical")); }
+      if (message) { $("messageText").textContent = message; show($("message")); }
+
+      const digits = number => number.replace(/[^\d+]/g, "");
       if (phone) {
-        const call = $("primaryCall");
-        call.href = telHref(phone);
-        call.textContent = S.call(clean(payload.ownerName) || S.theOwner);
-        const number = document.createElement("small");
-        number.textContent = phone;
-        call.appendChild(number);
-        show(call);
-        const text = $("primaryText");
-        text.href = "sms:" + phone.replace(/[^\d+]/g, "") + "?&body=" + encodeURIComponent(S.smsBody(name));
-        show(text);
+        setCall($("primaryCall"), telHref(phone), S.call(clean(payload.ownerName) || S.theOwner), phone);
+        setCall($("primaryText"), "sms:" + digits(phone) + "?&body=" + encodeURIComponent(S.smsBody(name)), $("primaryText").textContent);
       }
-      const backup = clean(payload.backupPhone);
       if (backup) {
-        const call = $("backupCall");
-        call.href = telHref(backup);
         const who = clean(payload.backupContactName);
-        call.textContent = phone ? S.call(who || S.backupContact) : S.callContact(who || S.aContact, clean(payload.backupContactType));
-        if (!phone) {
-          const number = document.createElement("small");
-          number.textContent = backup;
-          call.appendChild(number);
+        if (phone) setCall($("backupCall"), telHref(backup), S.call(who || S.backupContact));
+        else {   // the only number there is: the coral button
+          setCall($("backupCall"), telHref(backup), S.callContact(who || S.aContact, clean(payload.backupContactType)), backup);
+          $("backupCall").classList.remove("secondary");
+          reach.append($("backupCall"));
         }
-        show(call);
+      }
+      if (canCall) {
+        show(reach);
+        first.classList.toggle("med", Boolean(health));
+        if (!photoURL) reach.before($("message"));   // colour and marks can only stand in the owner's words
+      } else {   // no number: the health alert, the owner's words, then the form, already open
+        first.append($("medical"), $("message"));
+        hide($("rest"));
+        show($("foundPanel"));
       }
 
       addDetail(S.owner, payload.ownerName);
@@ -527,8 +560,31 @@
         openApp.href = "pawconnect://recovery?t=" + encodeURIComponent(token);
         show(openApp);
       }
-      hide($("loading"));
       show($("card"));
+
+      fit();
+      let lastWidth = innerWidth;
+      addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(); } });   // turned; not Safari's bars coming and going
+      if (document.fonts) document.fonts.ready.then(fit);
+
+      if (!photoURL) return;
+      const photo = $("photo"), box = $("photoBox");
+      photo.alt = S.photoAlt(name);
+      photo.onload = () => {
+        hide($("fallbackPhoto"));
+        show(photo);
+        show($("grow"));
+        box.disabled = false;
+        box.removeAttribute("aria-hidden");
+        box.setAttribute("aria-label", S.wholePhoto);
+      };
+      box.addEventListener("click", () => {
+        const whole = first.classList.toggle("whole");
+        box.setAttribute("aria-expanded", whole ? "true" : "false");
+        box.setAttribute("aria-label", whole ? S.lessPhoto : S.wholePhoto);
+        fit();
+      });
+      photo.src = photoURL;
     }
 
     start();
