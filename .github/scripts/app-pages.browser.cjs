@@ -582,7 +582,9 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   });
   both('SR-5 a club that approves its members: never the place or who is going, even if the server sent them', async (zh, at) => {
     const place = zh ? '加入俱乐部后可查看地点。' : 'Join the club to see the place.', approval = { joinMode: 'approval', area: 'Marine Parade' };
-    for (const [event, day, rest] of [[forMembers, DAY, [place]], [{ placeForMembers: true }, DAY, [place]], [{ ...forMembers, cancelled: true }, DAY, []], [forMembers, sg('10T10:00'), []]]) await open('event-members', at + EVENT, eventAnswer(happening(event, approval)), { zh, ...onDay(day) }, async page => {
+    // The last three: an answer that doesn't say it clearly counts as members only.
+    for (const [event, day, rest, club = approval] of [[forMembers, DAY, [place]], [{ placeForMembers: true }, DAY, [place]], [{ ...forMembers, cancelled: true }, DAY, []], [forMembers, sg('10T10:00'), []],
+      [{ placeForMembers: undefined }, DAY, [place]], [{ placeForMembers: false }, DAY, [place]], [{ placeForMembers: undefined }, DAY, [place], { ...approval, joinMode: undefined }]]) await open('event-members', at + EVENT, eventAnswer(happening(event, club)), { zh, ...onDay(day) }, async page => {
       assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
     });
   });

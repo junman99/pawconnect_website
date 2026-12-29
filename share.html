@@ -613,9 +613,10 @@
             if (state) h.parentNode.insertBefore(make("p", "state" + (off ? " bad" : over ? " past" : ""), state), h);
             writeTime(off ? when.appendChild(document.createElement("s")) : when, e.startsAt, ends, e.zone);
             facts.appendChild(when);
-            var open = !off && !over, place = e.placeForMembers === true ? (open ? W.members : "") : clean(e.place, 200);
+            var forAll = club.joinMode === "open" && e.placeForMembers !== true;   // unclear counts as members only
+            var open = !off && !over, place = !forAll ? (open ? W.members : "") : clean(e.place, 200);
             if (place) facts.appendChild(make("p", "", place));
-            var go = (e.placeForMembers !== true && open && e.going) || {}, count = function (v) { return Number.isInteger(v) && v > 0 ? v : 0; };
+            var go = (forAll && open && e.going) || {}, count = function (v) { return Number.isInteger(v) && v > 0 ? v : 0; };
             var going = count(go.people) ? W.going(go.people, count(go.dogs), club.petKind) : "";
             if (going) {
               var line = facts.appendChild(make("p", "going"));
