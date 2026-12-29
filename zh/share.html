@@ -708,6 +708,10 @@
             clearTimeout(resting);
             resting = setTimeout(function () {
               if (held) return;
+              if (!settle()) {   // moved already, but a busy phone hasn't told us yet: never pull it back
+                var here = Math.max(0, Math.min(pages.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)));
+                if (here !== at) { at = here; show(); }
+              }
               goal = at;
               var to = at * strip.clientWidth;
               if (Math.abs(strip.scrollLeft - to) > 1) strip.scrollTo({ left: to, behavior: calm.matches ? "auto" : "smooth" });
