@@ -66,10 +66,12 @@ async function open(name, address, answer = () => missing, { zh = false, dark = 
       return { path: location.pathname, text: document.body.innerText.replace(/\s+/g, ' '), h1: [...document.querySelectorAll('h1')].filter(shown).map(e => e.innerText.replace(/\s+/g, ' ')).join('|'),
         links: [...document.querySelectorAll('main a[href], main button')].filter(shown).map(e => e.getAttribute('href') || e.innerText), title: document.title,
         images: [...document.querySelectorAll('main img')].filter(shown).length, banner: document.querySelector('meta[name=apple-itunes-app]')?.content || '',
-        over: document.documentElement.scrollWidth };
+        over: document.documentElement.scrollWidth,
+        fonts: [...document.querySelectorAll('.pc-share h1')].filter(e => e.textContent && /[\u2e80-\u9fff]/.test(e.textContent) === /Bricolage|Noto/.test(getComputedStyle(e).fontFamily)).map(e => e.textContent) };
     });
     if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}${zh ? '-zh' : ''}${dark ? '-dark' : ''}.png`) }); }
-    assert.deepEqual(errors, [], name); const asked = page.viewportSize().width; assert.ok(seen.over <= asked, `${name} scrolls sideways: ${seen.over} of ${asked}`);   // the width asked for: Chrome's phone mode widens its own when a page is too wide
+    assert.deepEqual(errors, [], name); assert.deepEqual(seen.fonts, [], name + ': a headline with Chinese in it uses the phone\'s font, any other one ours');   // EV-1: on every shared page opened here
+    const asked = page.viewportSize().width; assert.ok(seen.over <= asked, `${name} scrolls sideways: ${seen.over} of ${asked}`);   // the width asked for: Chrome's phone mode widens its own when a page is too wide
     return { ...seen, calls };
   } finally { await context.close(); }
 }
@@ -655,9 +657,26 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
       await open('event-year-' + width + '-' + text, at + EVENT, eventAnswer(happening({ ...event, ...(club.joinMode && forMembers) }, club)), { zh, width, text, wait: 120, ...onDay(DAY, zone) }, async page => {
         const bad = await page.evaluate(w => { const bad = [], x = document.createTreeWalker(document.querySelector('.when'), 4);
           for (let n; (n = x.nextNode());) for (const m of n.data.matchAll(/(凌晨|上午|下午|晚上) \d+:\d+|\d+:\d+ (AM|PM)|\d+ 月 \d+ 日周./g)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const q = [...g.getClientRects()]; if (new Set(q.map(b => Math.round(b.top))).size > 1) bad.push(m[0]); }
-          for (const e of document.querySelectorAll('.when, .when span')) { const q = e.getBoundingClientRect(); if (q.left < -.5 || q.right > w + .5) bad.push(e.textContent + ' ' + q.right); } return bad; }, width);
+          for (const e of document.querySelectorAll('.when, .when span')) { const q = e.getBoundingClientRect(); if (q.left < 21.5 || q.right > w - 21.5) bad.push(e.textContent + ' ' + q.right); } return bad; }, width);
         assert.deepEqual(bad, [], `${width} x${text} ${JSON.stringify(event)}`);
       });
+  });
+  both('EV-1 a name in Chinese is set whole in the phone’s font, on a page in either language', async (zh, at) => {
+    const font = page => page.evaluate(() => { const c = getComputedStyle(document.getElementById('headline')); return [c.fontFamily.split(',')[0], c.fontWeight, c.letterSpacing]; }), phones = ['system-ui', '650', 'normal'];
+    const is = async (address, answer, h1, more = {}) => { let got; const seen = await open('font', at + address, answer, { zh, ...more }, async page => { got = await font(page); }); assert.equal(seen.h1, h1); return got; };
+    for (const name of ['周日海边散步', 'East Coast 海边散步']) {
+      assert.deepEqual(await is(EVENT, eventAnswer(happening({ title: name })), name, onDay()), phones);
+      assert.deepEqual(await is(CLUB, () => club({ name }), name), phones);
+      assert.deepEqual(await is(PLACE, () => json({ fields: { name: s(name) } }), name), phones);
+    }
+    assert.notDeepEqual(await is(EVENT, eventAnswer(happening()), 'Sunday walk by the sea', onDay()), phones);
+  });
+  both('EV-2, EV-4 a long club name starts beside its photo, and an event’s name has one size on a computer', async (zh, at) => {
+    await open('event-club-long', at + EVENT, eventAnswer(happening({ clubName: 'The East Coast Morning Paws and Slow Walkers Club' }, { name: 'The East Coast Morning Paws and Slow Walkers Club' })), { zh, width: 320, ...onDay() }, async page => {
+      const n = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.club span')); return { lines: [...g.getClientRects()].map(q => q.left), photo: document.querySelector('.club img').getBoundingClientRect().right }; });
+      assert.ok(n.lines.length > 1); for (const left of n.lines) assert.ok(Math.abs(left - n.photo - 8) < 1, JSON.stringify(n));
+    });
+    for (const club of [{}, { coverURL: null, photoURL: null }]) await open('event-computer' + (club.photoURL === null ? '-plain' : ''), at + EVENT, eventAnswer(happening(club.photoURL === null ? { clubPhotoURL: null } : {}, club)), { zh, width: 1280, height: 800, touch: false, agent: MAC, ...onDay() }, async page => assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('headline')).fontSize), '40px'));
   });
   both('SR-5 a slow picture moves nothing', async (zh, at) => {
     const context = await browser.newContext({ viewport: { width: 375, height: 553 }, userAgent: IPHONE, isMobile: true, hasTouch: true, timezoneId: 'Asia/Singapore' });

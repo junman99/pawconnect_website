@@ -220,6 +220,7 @@
     .state.bad { color: var(--kit-red); }
     .state.past { color: var(--kit-quiet); }
     .pc-share .card h1.name { margin-top: 0; }
+    @media (min-width: 464px) { .pc-share .card h1.name { font-size: 2.5rem; } }   /* as with a photo */
     .facts { margin: 0 auto 8px; color: var(--kit-quiet); font: 400 1.0625rem/1.45 var(--kit-text); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
     .facts p { margin: 0 0 4px; white-space: pre-line; }
     .facts .when { color: var(--ink); font-weight: 600; white-space: normal; }
@@ -229,7 +230,7 @@
     .when span { white-space: nowrap; }   /* a line never breaks inside a time */
     .when .days { display: inline-block; max-width: 100%; white-space: normal; }
     .club { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto 12px; color: var(--ink); font: 600 .9375rem/1.3 var(--kit-text); text-decoration: none; }
-    .club span { min-width: 0; overflow-wrap: anywhere; }
+    .club span { min-width: 0; text-align: left; overflow-wrap: anywhere; }
     .club img, .club i { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
     .club i { display: grid; place-items: center; background: var(--kit-blush); color: var(--kit-coral); }
     .club svg { flex: none; }
@@ -240,6 +241,7 @@
     .pc-share .top .brand { margin: 0; }
     .pc-share .top .toolbar { position: static; margin-left: auto; }
     .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
+    .pc-share .card h1.phonefont { font-family: var(--kit-text); font-weight: 650; letter-spacing: 0; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
@@ -271,7 +273,7 @@
         <div class="photo"><img id="momentPhoto" alt=""><button type="button" class="play hidden" id="momentPlay"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span><b aria-hidden="true" id="playWord"></b></button><div role="status"><p class="no-film hidden" id="noFilm"></p></div></div>
       </div>
       <span class="chip" id="chip">PAWCONNECT</span>
-      <h1 id="headline">和毛孩子的每一天，都在这里。</h1>
+      <h1 id="headline" class="phonefont">和毛孩子的每一天，都在这里。</h1>
       <p class="lead" id="lead">把兽医报告、体重和提醒放在一起。问 PawAI，回看宠物的照护记录。</p>
       <p class="shelf-head hidden" id="shelfHead"></p>
       <ul class="shelf hidden" id="shelf"></ul>
@@ -322,6 +324,14 @@
       var link = window.pcShareLink;   // kind, id or code, and the app address, all checked in the head
       var kind = link.kind, valid = link.valid;
       function $(name) { return document.getElementById(name); }
+      // Every headline is written here. Our Chinese web font holds only the website's own older headings, so a headline with any Chinese in it is set
+      // whole in the phone's own font: never two fonts in one line. `piece`, a badge's name, stays together where there is room.
+      function setHead(words, piece) {
+        var h = $("headline"), at = piece ? words.indexOf(piece) : -1;
+        h.textContent = at < 0 ? words : words.slice(0, at);
+        if (at >= 0) { var x = document.createElement("span"); x.className = "keep"; x.textContent = piece; h.append(x, words.slice(at + piece.length)); }
+        h.classList.toggle("phonefont", /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(words));
+      }
 
       // Fixed copy per kind. Walks and badges have no place in the app (pcShareLink.opens is false), so the page does not promise to open them.
       var copy = {
@@ -398,9 +408,7 @@
       var c = Object.prototype.hasOwnProperty.call(L === "zh" ? copyZh : copy, kind) ? (L === "zh" ? copyZh : copy)[kind] : null;
       if (c) {
         $("chip").textContent = c.chip;
-        var parts = kind === "badge" && /^(.*)(“.*”)(.*)$/.exec(c.head);   // in Chinese a badge's name stays in one piece where there is room
-        $("headline").textContent = parts ? parts[1] : c.head;
-        if (parts) { var name = document.createElement("span"); name.className = "keep"; name.textContent = parts[2]; $("headline").append(name, parts[3]); }
+        setHead(c.head, kind === "badge" && (/“.*”/.exec(c.head) || [])[0]);   // in Chinese the badge's name stands in “ ”
         $("lead").textContent = c.lead;
         document.title = c.head + " | PawConnect";
       }
@@ -414,7 +422,7 @@
       function showBroken() {
         if (end) end.off();
         $("chip").classList.add("hidden");
-        $("headline").textContent = UI[L].brokenHead;
+        setHead(UI[L].brokenHead);
         $("lead").textContent = UI[L].broken;
         $("open").textContent = UI[L].open;
         $("open").setAttribute("href", "pawconnect://");
@@ -535,7 +543,7 @@
         var words = UI[L].gone[kind];
         end.off();
         ["chip", "features", "get", "open"].forEach(function (x) { $(x).classList.add("hidden"); });
-        $("headline").textContent = words[0];
+        setHead(words[0]);
         $("lead").textContent = words[1];
         $("momentNote").textContent = UI[L].more;
         $("getMoment").textContent = UI[L].get;
@@ -559,7 +567,7 @@
             if (!name) throw new Error("read");
             var n = Number.isInteger(club.memberCount) && club.memberCount > 0 ? club.memberCount : 0;
             var members = !n ? "" : L === "zh" ? n + " 名成员" : n.toLocaleString("en") + (n === 1 ? " member" : " members");
-            $("headline").textContent = name;
+            setHead(name);
             var line = [members, clean(club.area, 40)].filter(Boolean).join(" · ");
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
@@ -609,7 +617,7 @@
             var off = e.cancelled === true, over = !off && (ends || e.startsAt + 3 * 36e5) <= Date.now();   // without an end: three hours, as in the app
             var make = function (tag, cls, words) { var x = document.createElement(tag); x.className = cls; if (words) x.textContent = words; return x; };
             var h = $("headline"), lead = $("lead"), facts = make("div", "facts"), when = make("p", "when" + (over ? " past" : ""));
-            h.textContent = name;
+            setHead(name);
             h.classList.add("name");
             document.title = name + " | PawConnect";
             var state = off ? W.off : over ? W.over : e.timeMoved === true ? W.moved : "";
@@ -694,18 +702,21 @@
         var a = read(start, zone), b = end ? read(end, zone) : null, year = a.year !== read(Date.now(), zone).year || (!!b && b.year !== a.year);
         function day(t) {
           var w = days[new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay()];
-          return zh ? t.month + " 月 " + t.day + " 日周" + w : w + " " + t.day + " " + months[t.month - 1] + (year ? " " + t.year : "");
+          return zh ? t.month + " 月 " + t.day + " 日周" + w : w + " " + t.day + " " + months[t.month - 1];
         }
         function half(t) { return zh ? (t.hour < 5 ? "凌晨" : t.hour < 12 ? "上午" : t.hour < 18 ? "下午" : "晚上") : t.hour < 12 ? "AM" : "PM"; }
         function clock(t, plain) { var c = (t.hour % 12 || 12) + ":" + t.minute; return plain ? c : zh ? half(t) + " " + c : c + " " + half(t); }
         function piece(words, into) { var x = document.createElement("span"); x.textContent = words; (into || box).appendChild(x); return x; }
         function gap(into) { (into || box).appendChild(zh ? document.createElement("wbr") : document.createTextNode(" ")); }
-        // Pieces that stay together where there is room, and otherwise break between them. In Chinese a year, and the end after 至, may take their own line.
+        // Pieces that stay together where there is room, and otherwise break between them. A year may take its own line too.
         function group(into) { var x = piece("", into); x.className = "days"; return x; }
         function space(into) { into.appendChild(document.createTextNode(" ")); }
         function date(t, end, into) {
-          if (!zh || !year) { piece(day(t) + end, into); return; }
-          var x = group(into); piece(t.year + " 年", x); space(x); piece(day(t) + end, x);
+          if (!year) { piece(day(t) + end, into); return; }
+          var x = group(into);
+          if (zh) { piece(t.year + " 年", x); space(x); }
+          piece(day(t) + (zh ? end : ""), x);
+          if (!zh) { space(x); piece(t.year + end, x); }
         }
         function together(t, words) { var x = group(); if (t.year) date(t, zh ? "" : ",", x); else piece(t, x); gap(x); piece(words, x); }
         var away = read(start).all !== a.all || (!!end && read(end).all !== b.all), tail = away && !zh ? "," : "", to = zh ? " 至" : " to";
@@ -717,9 +728,8 @@
           date(a, zh ? "，" : ",");
           gap();
           if (!b) piece(clock(a) + tail);
-          else if (half(a) === half(b)) {
-            if (zh) { var x = group(); piece(clock(a) + to, x); space(x); piece(clock(b, true), x); }
-            else piece(clock(a, true) + to + " " + clock(b) + tail);
+          else if (half(a) === half(b)) {   // the end may take its own line
+            var x = group(); piece(clock(a, !zh) + to, x); space(x); piece(clock(b, zh) + tail, x);
           }
           else together(clock(a) + to, clock(b) + tail);
         }
@@ -734,7 +744,7 @@
       function showPreview() {
         var tag = function (name) { return document.querySelector('meta[property="og:' + name + '"]').getAttribute("content"); };
         var said = $("headline").textContent, photo = tag("image"), reveal = hold();
-        $("headline").textContent = tag("title");
+        setHead(tag("title"));
         $("chip").classList.add("hidden");   // the heading already says "on PawConnect"
         document.title = tag("title") + " | PawConnect";
         if (!ours(photo)) { reveal("shown"); return; }
@@ -764,7 +774,7 @@
             if (!name) { reveal("plain"); return; }
             var cats = f.categories && f.categories.arrayValue && f.categories.arrayValue.values ? f.categories.arrayValue.values.map(function (x) { return x.stringValue; }) : [];
             var line = [kinds[cats[0]] || "", clean(f.areaName, 40) || clean(f.address, 80)].filter(Boolean).join(" · ");
-            $("headline").textContent = name;
+            setHead(name);
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
             showShelf(f);
@@ -1085,7 +1095,7 @@
               // The person's own words lead; without them the pets' names do. Nothing of ours fills a gap.
               if (words) showWords(words, names, place, function () { return box.offsetWidth; });
               else {
-                $("headline").textContent = names || place;
+                setHead(names || place);
                 $("lead").textContent = names ? place : "";
                 $("lead").classList.toggle("hidden", !names || !place);
               }
