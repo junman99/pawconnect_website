@@ -35,20 +35,28 @@ const pet = (more = {}) => json({ petName: 'Biscuit', species: 'Dog', breed: 'Sh
 const invite = json({ success: true, invite: { code: 'K7Q4MZ', name: 'Happy Paws Grooming', category: 'grooming', area: 'Bishan', marketId: 'sg', photo: null, expiresAt: Date.now() + 9 * 864e5, state: 'open', taken: false } });
 
 /** Opens a page on a small iPhone. `answer(url, count)` gives the made-up answer, or 'offline', or 'slow' (never answers). */
-async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, wait = 350, noPhoto = false } = {}, act) {
-  const context = await browser.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+async function open(name, address, answer = () => missing, { zh = false, dark = false, width = 375, height = 667, wait = 350, noPhoto = false, photo = null, text = 1, english = false, first = null, style = null } = {}, act) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: shots ? 2 : 1, locale: zh ? 'zh-CN' : 'en-SG', colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
   try {
     const page = await context.newPage(), errors = [], calls = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route(u => u.origin !== base, route => {
+    await page.route(u => u.origin !== base, async route => {
       const url = route.request().url(); calls.push(url);
+      if (photo && /\.webp/.test(url)) await photo;   // a slow photo: it comes when the test says so
       if (/\.webp/.test(url) && noPhoto) return route.abort();
       if (/\.webp/.test(url)) return route.fulfill({ path: path.join(site, 'assets/brand/mascot-shiba.webp'), contentType: 'image/webp' });
       const a = answer(url, calls.length);
       return a === 'offline' ? route.abort() : a === 'slow' ? undefined : route.fulfill(a);
     });
+    if (style) await page.route(u => u.origin === base && /\.(css|html)$/.test(u.pathname), async route => {   // our own style files as `style` leaves them; null: the file never comes
+      const file = new URL(route.request().url()).pathname, own = await (await route.fetch()).text(), css = file.endsWith('.css');
+      const body = css ? style(own, file) : own.replace(/<style>[^]*?<\/style>/g, x => style(x, file)); return body === null ? route.abort() : route.fulfill({ body, contentType: css ? 'text/css' : 'text/html' });
+    });
+    if (first) await page.addInitScript(first);   // runs before the page's own scripts
+    if (english) await page.addInitScript(() => localStorage.setItem('pc-lang', 'en'));   // someone with a Chinese phone who chose English
+    if (text !== 1) await page.addInitScript(k => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = `html,body{-webkit-text-size-adjust:${k * 100}%!important;text-size-adjust:${k * 100}%!important}`; document.head.append(s); }), text);
     // The invitation page asks a local stub when it is previewed locally.
-    await page.goto(base + address); await page.waitForTimeout(wait);
+    await page.goto(base + address, photo ? { waitUntil: 'domcontentloaded' } : {}); await page.waitForTimeout(wait);
     if (act) await act(page);
     const seen = await page.evaluate(() => {
       const shown = e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().height > 0;
@@ -259,6 +267,136 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const seen = await open('photo-fails', at + POST, url => url.includes('/posts/') ? post : missing, { zh, noPhoto: true });
     assert.equal(seen.h1, zh ? '朋友分享了一个瞬间' : 'A friend shared a moment'); assert.equal(seen.images, 2, 'only the logo and the App Store badge'); assert.ok(inApp(seen));
   });
+  const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'];
+  // ---------- W-12: the finder's page, Help and the legal pages (docs/design/website-finder in the app repository) ----------
+  const PHOTO = 'https://media.pawconnectsocial.com/pets/made-up.webp', TAG = '/recovery.html?t=madeup', LONGEST = 'Epilepsy: tablets at 8 am and 8 pm. If she shakes or falls, keep her cool, put nothing in her mouth, go to the nearest vet. Allergic to chicken and penicillin.';
+  const finderNumbers = page => page.evaluate(() => {
+    const seen = q => [...document.querySelectorAll(q)].find(e => e.checkVisibility()), box = q => seen(q) && seen(q).getBoundingClientRect(), photo = box('#photoBox'), words = seen('#medicalText');
+    const line = words && (() => { const r = document.createRange(); r.selectNodeContents(words); return r.getClientRects()[0].bottom; })();
+    return { call: (box('#primaryCall') || box('.reach #backupCall') || {}).bottom, photo: photo && [photo.width, photo.height, photo.top], line, order: [...document.querySelectorAll('#lost,#petName,#photoBox,#kind,#primaryCall,#primaryText,#medical,#foundButton,#backupCall,#foundPanel,#message,#details')].filter(e => e.checkVisibility()).map(e => e.id).join(' ') };
+  });
+  // Safari's app banner takes 84 of the first screen from people without the app: Call and the health alert's first line must fit with it.
+  both('W-12 Call and the health alert are on the first screen, and the photo is the whole square', async (zh, at) => {
+    const plain = { photoURL: PHOTO, medicalAlert: '' };
+    for (const [name, owner, width, height] of [['lost', plain, 375, 553], ['calm', { ...plain, lostModeEnabled: false }, 375, 553], ['alert', { photoURL: PHOTO }, 375, 553], ['alert-long', { photoURL: PHOTO, medicalAlert: LONGEST }, 375, 553], ['wide', plain, 393, 659], ['wide-alert', { photoURL: PHOTO }, 393, 659], ['large', { photoURL: PHOTO }, 430, 740], ['narrow', plain, 320, 454]])
+      await open('finder-' + name, at + TAG, () => pet(owner), { zh, width, height }, async page => {
+        const n = await finderNumbers(page), first = height - 84, note = `${name} ${JSON.stringify(n)} of ${first}`;
+        assert.ok(n.call <= first + 0.5, note); if (n.line) assert.ok(n.line <= first + 0.5, note);
+        assert.ok(Math.min(n.photo[0], n.photo[1]) / Math.max(n.photo[0], n.photo[1]) >= 0.9, 'cut ' + note); assert.ok(n.photo[0] >= (width === 320 ? 120 : 140), note);
+      });
+  });
+  both('W-12 nothing moves when a slow photo comes, or never comes', async (zh, at) => {
+    for (const fails of [false, true]) for (const owner of [{}, { medicalAlert: '', lostModeEnabled: false }, { primaryPhone: '', backupPhone: '' }]) for (const width of [375, 393]) {
+      let come; const photo = new Promise(ok => { come = ok; });
+      await open('finder-slow', at + TAG, () => pet({ photoURL: PHOTO, petName: 'Luna', ...owner }), { zh, width, height: 553, photo, noPhoto: fails }, async page => {
+        const before = await finderNumbers(page), shape = await page.evaluate(() => document.documentElement.scrollHeight);
+        assert.equal(await page.locator('#fallbackPhoto').innerText(), 'L', "the pet's own letter"); assert.equal(await page.isVisible('#grow'), false); assert.equal(await page.isDisabled('#photoBox'), true);
+        come(); await page.waitForTimeout(300); if (!fails) await page.waitForSelector('#photo:not(.hidden)');
+        assert.deepEqual(await finderNumbers(page), before); assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), shape);
+        assert.equal(await page.isVisible('#grow'), !fails); assert.equal(await page.isDisabled('#photoBox'), fails);
+      });
+    }
+  });
+  both('W-12 an older browser, or a fault while sizing the photo, never costs the finder Call or the photo', async (zh, at) => {
+    const old = () => { for (const p of [Element, Document, DocumentFragment]) delete p.prototype.replaceChildren; }, fault = () => Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get() { throw new Error('made up'); } });
+    for (const first of [old, fault]) for (const owner of [{}, { photoURL: '' }]) await open('finder-old', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh, height: 553, first }, async page => {
+      assert.equal(await page.isVisible('#error'), false); const n = await finderNumbers(page); assert.ok(n.call <= 553, `Call ends at ${n.call}`); assert.ok(await page.isVisible('#medical'));
+      if (first === old && !('photoURL' in owner)) assert.ok(n.call <= 469 && await page.innerText('#kind').then(x => /\n/.test(x)), 'as in a new browser');
+      if (!('photoURL' in owner)) { await page.waitForSelector('#photo:not(.hidden)'); await page.click('#photoBox'); assert.equal(await page.getAttribute('#photoBox', 'aria-expanded'), 'true'); }
+      assert.equal(await page.isVisible('#look'), !('photoURL' in owner));
+    });
+    for (const species of ['constructor', 'toString']) await open('finder-kind', at + TAG, () => pet({ species, breed: '' }), { zh }, async page => assert.equal(await page.innerText('#kind'), species));
+  });
+  // What Safari before 14.1 makes of our styles: no inset, no gap, no rule with :is(). Its own block in app-pages.css (@supports not) counts.
+  const before141 = css => css.replace(/@supports not \(inset:0\)/g, '@supports (top:0)').replace(/\/\*[^]*?\*\//g, '').replace(/[^{}]*:is\([^{}]*\{[^{}]*\}/g, '').replace(/\b(inset|gap|row-gap|column-gap):[^;}]*;?/g, '');
+  const whole = page => page.evaluate(() => { const [a, b] = ['#photoBox', '#photo'].map(q => document.querySelector(q).getBoundingClientRect()); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); });
+  both('W-12 an older browser shows the whole photo, and the number under the name on Call', async (zh, at) => {
+    for (const owner of [{}, { species: '' }]) await open('finder-before141', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh, height: 553, style: before141 }, async page => {
+      await page.waitForSelector('#photo:not(.hidden)'); assert.ok(await whole(page) <= 1, 'the photo fills its box');
+      const n = await page.evaluate(() => { const box = e => e.getBoundingClientRect(), call = document.querySelector('#primaryCall'), r = document.createRange(); r.selectNode(call.firstChild); return { name: box(r).bottom, number: box(call.querySelector('small')).top, right: box(call).right, text: box(document.querySelector('#primaryText')).left, photo: box(document.querySelector('#photoBox')).right, kind: box(document.querySelector('#kind')).left }; });
+      assert.ok(n.number >= n.name - 1, 'the number is under the name'); assert.ok(n.text - n.right >= 7, 'room between the buttons'); assert.ok(n.kind - n.photo >= 10, 'room beside the photo ' + JSON.stringify(n));
+      const f = await finderNumbers(page); assert.ok(f.call <= 469 && f.line <= 469, JSON.stringify(f));
+    });
+  });
+  both('W-12 a style file that never comes: the photo stays in its box and Call on the first screen', async (zh, at) => {
+    for (const [lost, files] of [[/app-pages\.css$/, 'app-pages'], [/\/assets\/pc\/.*\.css$/, 'all four']]) await open('finder-nostyle-' + files.replace(' ', '-'), at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553, style: (css, file) => lost.test(file) ? null : css }, async page => {
+      await page.waitForSelector('#photo:not(.hidden)'); assert.ok(await whole(page) <= 8, files); const n = await finderNumbers(page); assert.ok(n.call <= 469, `${files}: Call ends at ${n.call}`);
+      assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.querySelector('#lostTitle')).color, document.querySelector('#kind').innerText.includes('\n')]), ['rgb(255, 255, 255)', true], 'the red band can be read, kind and breed stand apart');
+    });
+  });
+  both('W-12 the finder\'s form: everything to tap is at least 44 high', async (zh, at) => {
+    for (const width of [320, 375, 440]) await open('finder-form', at + TAG, () => pet(), { zh, width }, async page => {
+      await page.click('#foundButton'); const low = await page.evaluate(() => [...document.querySelectorAll('main a, main button, main .check, main input[type=text], main input[type=tel], main textarea')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 43.9).map(e => (e.id || e.className) + ' ' + e.getBoundingClientRect().height)); assert.deepEqual(low, []);
+    });
+  });
+  both('W-12 nothing cuts the edges of the finder\'s buttons and fields, and the example text can be read', async (zh, at) => {
+    for (const dark of [false, true]) for (const width of [320, 375]) await open('finder-edges-' + width, at + TAG, () => pet(), { zh, dark, width, height: 900 }, async page => {
+      await page.click('#foundButton'); await page.focus('#foundMessage');
+      const n = await page.evaluate(() => {
+        const cut = [...document.querySelectorAll('#foundButton, #foundMessage')].flatMap(e => { const out = []; for (let p = e.parentElement; p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') out.push(p.id || p.className); return out; });
+        const light = c => { const [r, g, b] = c.match(/[\d.]+/g).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const e = document.querySelector('#foundMessage'), words = getComputedStyle(e, '::placeholder'), own = document.createElement('span'); own.style.color = 'var(--quiet)'; e.parentElement.append(own);
+        const quiet = getComputedStyle(own).color; own.remove(); const [a, b] = [light(words.color), light(getComputedStyle(e).backgroundColor)].sort((x, y) => y - x);
+        return { cut, ours: words.color === quiet && words.opacity === '1', contrast: (a + 0.05) / (b + 0.05) };
+      });
+      assert.deepEqual(n.cut, []); assert.ok(n.ours, 'our own colour, not the browser\'s'); assert.ok(n.contrast >= 4.5, `contrast ${n.contrast}`);
+    });
+  });
+  both('NT-02 a poster link says so to the server, also after a change of language; a tag says nothing', async (zh, at) => {
+    const asked = seen => seen.calls.filter(u => u.includes('getPetRecoveryPublic')).map(u => u.split('getPetRecoveryPublic')[1]);
+    for (const [more, sent] of [['&s=p', '&s=p'], ['', ''], ['&s=', ''], ['&s=x', ''], ['&s=p%26token=other', '']]) assert.deepEqual(asked(await open('finder-poster', at + TAG + more, () => pet(), { zh, wait: 150 })), ['?token=madeup' + sent], more);
+    const both = asked(await open('finder-poster-language', at + TAG + '&s=p', () => pet(), { zh }, async page => { await page.click('#langlink'); await page.waitForURL(zh ? /[0-9]\/recovery\.html/ : /zh\/recovery\.html/); await page.waitForSelector('#primaryCall:not(.hidden)'); }));
+    assert.deepEqual(both, ['?token=madeup&s=p', '?token=madeup&s=p']);
+  });
+  both('W-12 a tap shows the whole photo, a second one makes it small again', async (zh, at) => {
+    await open('finder-whole', at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553 }, async page => {
+      const box = page.locator('#photoBox'), size = async () => { const b = await box.boundingBox(); return [b.width, b.height, b.y]; }, small = await size();
+      assert.equal(await box.getAttribute('aria-label'), zh ? '查看完整照片' : 'Show the whole photo'); assert.equal(await box.getAttribute('aria-expanded'), 'false');
+      await box.click(); assert.deepEqual((await size()).slice(0, 2), [331, 331]); assert.equal(await box.getAttribute('aria-label'), zh ? '收起照片' : 'Show less of the photo'); assert.equal(await box.getAttribute('aria-expanded'), 'true');
+      await box.click(); assert.deepEqual(await size(), small);
+    });
+  });
+  both('W-12 what the owner shares decides the order', async (zh, at) => {
+    const none = { primaryPhone: '', backupPhone: '' }, order = async owner => { let n; const seen = await open('finder-order', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh }, async page => { n = await finderNumbers(page); }); return [n.order, seen]; };
+    assert.equal((await order({}))[0], 'lost photoBox kind primaryCall primaryText medical foundButton backupCall message details');
+    assert.equal((await order({ lostModeEnabled: false, medicalAlert: '', backupPhone: '' }))[0], 'petName photoBox kind primaryCall primaryText foundButton message details');
+    assert.equal((await order({ photoURL: '' }))[0], 'lost kind message primaryCall primaryText medical foundButton backupCall details');
+    assert.equal((await order({ primaryPhone: '' }))[0], 'lost photoBox kind backupCall medical foundButton message details');
+    const [ids, seen] = await order({ ...none, recoveryMessage: 'He is shy.' }); assert.equal(ids, 'lost photoBox kind medical message foundPanel details'); assert.doesNotMatch(seen.text, /\bcall\b|致电|打电话/i);
+    assert.equal((await order({ ...none, photoURL: '' }))[0], 'lost kind medical message foundPanel details');
+    assert.equal((await order({ species: '', breed: '' }))[0], 'lost photoBox primaryCall primaryText medical foundButton backupCall message details');
+    // Nothing of the owner shows that the server didn't send.
+    const [, bare] = await order({ ...none, ownerName: '', backupContactName: '', recoveryMessage: '', microchipId: '', medicalAlert: '' }); assert.doesNotMatch(bare.text, /Alex|Sam|8000|900000/);
+  });
+  both('W-12 turned sideways, and at larger text, the photo keeps its shape and no word is cut', async (zh, at) => {
+    await open('finder-turn', at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553 }, async page => {
+      const before = await finderNumbers(page); await page.setViewportSize({ width: 667, height: 325 }); await page.waitForTimeout(100); const side = await finderNumbers(page); assert.equal(side.photo[0], side.photo[1]); assert.ok(side.photo[0] >= 140);
+      await page.setViewportSize({ width: 375, height: 553 }); await page.waitForTimeout(100); assert.deepEqual(await finderNumbers(page), before);
+    });
+    const names = { petName: 'Sir Barksalot the Second', breed: 'Nova Scotia Duck Tolling Retriever', ownerName: 'Alexandra Tan-Williams' }, chinese = { petName: '小小的大饼干和奶油泡芙小王子殿下', breed: '彭布罗克威尔士柯基犬', ownerName: '美琳' };
+    for (const owner of [{}, names, chinese]) for (const [width, text] of [[320, 1], [375, 1.3], [375, 1.5], [375, 2], [320, 2]]) await open('finder-large', at + TAG, () => pet({ photoURL: PHOTO, ...owner }), { zh, width, height: 553, text }, async page => {
+      const cut = await page.evaluate(() => [...document.querySelectorAll('h1,h2,.button,.kind,.value,.alert')].filter(e => e.checkVisibility() && e.scrollWidth > e.clientWidth + 2).map(e => e.textContent)); assert.deepEqual(cut, [], `${width} ${text}`);
+      const lines = await page.evaluate(() => { const e = document.querySelector('.keep'); return e ? [e.textContent, e.getClientRects().length, getComputedStyle(e.parentElement).fontFamily.includes('Noto Sans SC PC')] : null; }); if (zh) assert.deepEqual(lines, ['走失了。', 1, false]);
+      const n = await finderNumbers(page); assert.equal(n.photo[0], n.photo[1]);
+    });
+  });
+  both('W-12 the title of a lost pet: one space where it belongs', async (zh, at) => {
+    for (const [petName, words] of [['Biscuit', zh ? 'Biscuit 走失了。' : 'Biscuit is lost.'], ['饼干', zh ? '饼干走失了。' : '饼干 is lost.']]) { const seen = await open('finder-title', at + TAG, () => pet({ petName }), { zh }); assert.equal(seen.h1, words); assert.ok(seen.text.includes(zh ? '请帮忙送它回家。' : 'Please help get them home. Missing for')); }
+  });
+  both('W-12 Help and legal pages: a quiet "Get the app", plain rows, no town on legal pages', async (zh, at) => {
+    for (const dark of [false, true]) for (const name of DOCS) await open('w12-' + name, `${at}/${name}.html`, undefined, { zh, dark }, async page => {
+      const seen = await page.evaluate(() => { const town = getComputedStyle(document.querySelector('.gt-stage'), '::after'), get = getComputedStyle(document.querySelector('.pc-actions .pc-cta')), row = document.querySelector('.top-q a'), box = document.querySelector('.plain'); return { get: get.backgroundColor, town: town.display === 'none' ? '' : town.backgroundImage.replace(/.*\/|"\)/g, ''), rows: row && [getComputedStyle(row).borderRadius, row.getBoundingClientRect().height >= 44, getComputedStyle(row).color], box: box && getComputedStyle(box).backgroundColor, line: !!document.querySelector('.zhline')?.checkVisibility(), note: !!document.querySelector('.zh-note') }; });
+      const legal = name === 'privacy' || name === 'terms';
+      assert.equal(seen.get, 'rgba(0, 0, 0, 0)', name); assert.equal(seen.town, legal ? '' : dark ? 'town-band-dusk.webp' : 'town-band.webp', name); assert.equal(seen.line, false); assert.equal(seen.note, legal && zh, name);
+      if (name === 'support') assert.deepEqual(seen.rows, ['0px', true, dark ? 'rgb(246, 236, 231)' : 'rgb(41, 38, 45)']); if (seen.box) assert.equal(seen.box, dark ? 'rgb(36, 28, 27)' : 'rgb(255, 255, 255)');
+    });
+  });
+  test('W-12 the English legal pages point to the Chinese summary only on a phone in Chinese', async () => {
+    for (const name of ['privacy', 'terms']) await open('w12-zhline', `/${name}.html`, undefined, { zh: true, english: true }, async page => {
+      assert.equal(new URL(page.url()).pathname, `/${name}.html`); assert.equal((await page.innerText('.zhline')).replace(/\s/g, ''), '本页面以英文为准。查看中文摘要');
+      await page.click('.zhline a'); await page.waitForURL(`**/zh/${name}.html`);
+    });
+  });
   both('W-07 PawAI\'s privacy link opens at the PawAI part', async (zh, at) => {
     for (const hash of zh ? ['pawai-assistant', 's6'] : ['pawai-assistant']) await open('pawai', `${at}/privacy.html#${hash}`, undefined, { zh }, async page => {
       const top = await page.locator('h2#pawai-assistant').evaluate(e => e.getBoundingClientRect().top); assert.ok(top > -30 && top < 334, `${hash}: ${top}`);
@@ -270,7 +408,8 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const many = json({ error: 'Too many reports. The owner has already been notified.' }, 429), noPhone = { primaryPhone: '', backupPhone: '' }, onlyBackup = { primaryPhone: '' };
     const cases = [['offline', call], [many, call], [broken, call, onlyBackup], ['offline', retry, noPhone], [broken, retry, noPhone], [many, later, noPhone], [json({ ok: true }), sent], [json({ ok: true }), sent, noPhone]];
     for (const [answer, words, owner] of cases) await open('finder-send', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? answer : pet(owner), { zh }, async page => {
-      await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me');
+      if (await page.isVisible('#foundButton')) await page.click('#foundButton');   // without a number the form is already open
+      await page.fill('#foundMessage', 'Safe with me');
       await page.locator('#sendFound').evaluate(e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight)); await page.locator('#sendFound').click(); await page.waitForTimeout(250);
       const status = page.getByRole('status'); assert.ok((await status.innerText()).startsWith(words), await status.innerText());
       const box = await status.boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= 667, 'on the screen: ' + (box.y + box.height)); assert.equal(await page.inputValue('#foundMessage'), 'Safe with me');
@@ -489,7 +628,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
         const box = words.getBoundingClientRect(); return [box.left < 0 || box.right > innerWidth ? 'heading cut off' : '', skip && skip.getBoundingClientRect().bottom > 0 ? '"Skip to content" shows' : ''].filter(Boolean);
       }, scale); assert.deepEqual(cut, [], `${address} ${width} ${scale}`); });
   });
-  const DOCS = ['support', 'report-a-problem', 'privacy', 'terms'], states = [];
+  const states = [];
   for (const at of ['', '/zh']) {
     for (const d of DOCS) states.push([d, `${at}/${d}.html`, () => missing, at]);
     states.push(['finder-lost', at + '/recovery.html?t=madeup', url => url.includes('reportPetFound') ? json({ ok: true }) : pet(), at, async page => { await page.click('#foundButton'); await page.fill('#foundMessage', 'Safe with me'); await page.click('#sendFound'); await page.waitForTimeout(200); }]);
