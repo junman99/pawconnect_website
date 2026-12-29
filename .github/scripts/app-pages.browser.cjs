@@ -303,6 +303,12 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     });
     for (const species of ['constructor', 'toString']) await open('finder-kind', at + TAG, () => pet({ species, breed: '' }), { zh }, async page => assert.equal(await page.innerText('#kind'), species));
   });
+  both('NT-02 a poster link says so to the server, also after a change of language; a tag says nothing', async (zh, at) => {
+    const asked = seen => seen.calls.filter(u => u.includes('getPetRecoveryPublic')).map(u => u.split('getPetRecoveryPublic')[1]);
+    for (const [more, sent] of [['&s=p', '&s=p'], ['', ''], ['&s=', ''], ['&s=x', ''], ['&s=p%26token=other', '']]) assert.deepEqual(asked(await open('finder-poster', at + TAG + more, () => pet(), { zh, wait: 150 })), ['?token=madeup' + sent], more);
+    const both = asked(await open('finder-poster-language', at + TAG + '&s=p', () => pet(), { zh }, async page => { await page.click('#langlink'); await page.waitForURL(zh ? /[0-9]\/recovery\.html/ : /zh\/recovery\.html/); await page.waitForSelector('#primaryCall:not(.hidden)'); }));
+    assert.deepEqual(both, ['?token=madeup&s=p', '?token=madeup&s=p']);
+  });
   both('W-12 a tap shows the whole photo, a second one makes it small again', async (zh, at) => {
     await open('finder-whole', at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553 }, async page => {
       const box = page.locator('#photoBox'), size = async () => { const b = await box.boundingBox(); return [b.width, b.height, b.y]; }, small = await size();

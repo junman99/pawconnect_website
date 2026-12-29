@@ -123,7 +123,7 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/recovery.html">
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/recovery.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
 <link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
@@ -250,6 +250,7 @@
     const base = "https://asia-southeast1-pawconnect-72d74.cloudfunctions.net";
     const params = new URLSearchParams(window.location.search);
     const token = params.get("t") || params.get("token") || "";
+    const poster = params.get("s") === "p" ? "&s=p" : "";   // NT-02: a poster or a shared link, not the tag itself. The server alerts the owner only for the tag.
     const $ = id => document.getElementById(id);
 
     function show(el) { el.classList.remove("hidden"); }
@@ -400,7 +401,7 @@
       const timer = setTimeout(() => controller.abort(), 15000);
       let response;
       try {
-        response = await fetch(base + "/getPetRecoveryPublic?token=" + encodeURIComponent(token), { cache: "no-store", signal: controller.signal });
+        response = await fetch(base + "/getPetRecoveryPublic?token=" + encodeURIComponent(token) + poster, { cache: "no-store", signal: controller.signal });
       } catch (error) {
         throw new LoadProblem("offline");
       } finally {
