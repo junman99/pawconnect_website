@@ -229,7 +229,7 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/share.html">
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
 <link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
@@ -708,6 +708,10 @@
             clearTimeout(resting);
             resting = setTimeout(function () {
               if (held) return;
+              if (!settle()) {   // moved already, but a busy phone hasn't told us yet: never pull it back
+                var here = Math.max(0, Math.min(pages.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)));
+                if (here !== at) { at = here; show(); }
+              }
               goal = at;
               var to = at * strip.clientWidth;
               if (Math.abs(strip.scrollLeft - to) > 1) strip.scrollTo({ left: to, behavior: calm.matches ? "auto" : "smooth" });

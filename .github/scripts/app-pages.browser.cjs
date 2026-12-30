@@ -149,6 +149,18 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
   const sharedAnswer = (post, bad = {}) => url => { const id = url.split('/').pop(); return bad[id] || PHOTOS[id] || (url.endsWith('/still') ? STILL : url.endsWith('film.mp4') ? { contentType: 'video/webm', body: FILM } : url.includes('/posts/') ? post : url.includes('/pets/') ? json({ fields: { name: s(NAMES[id.split('?')[0]] || 'Biscuit') } }) : url.includes('/users/') ? json({ fields: { displayName: s('Mei Tan') } }) : missing); };
   const asked = calls => calls.filter(u => /\/p\d$/.test(u)).map(u => u.slice(-2)), at1 = (page, n) => page.waitForFunction(x => document.querySelector('.count')?.textContent === x, n);
   const swipe = (page, i) => page.evaluate(n => { const e = document.querySelector('.strip'); e.scrollTo({ left: n * e.clientWidth }); }, i);
+  both('SR-4 a photo swiped to is never pulled back when a busy phone tells the page late', async (zh, at) => {
+    await open('photos-late', at + POST, sharedAnswer(shared()), { zh, width: 375 }, async page => {
+      await at1(page, '1/4'); await swipe(page, 1); await at1(page, '2/4'); await page.waitForTimeout(400);
+      const left = await page.evaluate(async () => {
+        const e = document.querySelector('.strip'); let deaf = true;
+        window.addEventListener('scroll', x => { if (deaf) x.stopImmediatePropagation(); }, true);   // the phone hasn't told the page yet
+        e.dispatchEvent(new TouchEvent('touchstart')); e.dispatchEvent(new TouchEvent('touchend')); e.scrollTo({ left: 2 * e.clientWidth });
+        await new Promise(r => setTimeout(r, 500)); deaf = false; return e.scrollLeft / e.clientWidth;
+      });
+      assert.equal(Math.round(left), 2, 'stays on the third photo'); await at1(page, '3/4');
+    });
+  });
   both('SR-4 all photos of a post, in order, and nothing under them moves', async (zh, at) => {
     for (const width of [320, 375, 440]) await open('photos-' + width, at + POST, sharedAnswer(shared({ words: WORDS })), { zh, width }, async page => {
       const box = await page.locator('.photo').boundingBox(), y = async () => (await page.locator('#open').boundingBox()).y, first = await y();
@@ -534,6 +546,9 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     assert.equal(seen.h1, zh ? '你被邀请加入 PawConnect 上的一个群聊' : "You're invited to a group chat on PawConnect");
     assert.ok(seen.links.includes('pawconnect://group?code=aB3dE5gH7jK9')); assert.ok(store(seen)); assert.ok(seen.text.includes(quiet(zh)));
     assert.equal(seen.calls.length, 0, 'asks the server nothing');
+  });
+  both('A change of language keeps what was shared', async (zh, at) => {
+    for (const address of [CLUB, PLACE, '/share.html?k=join&code=K7M4QX2P']) await open('language', at + address, () => broken, { zh }, async page => { await page.click('#langlink'); await page.waitForURL(u => u.pathname + u.search === (zh ? '' : '/zh') + address); });
   });
   // SR-4, point 13. `away` and `back` are what Safari tells the page when the app, or another tab, comes in front.
   const GROUP = '/share.html?k=group&code=aB3dE5gH7jK9', WHO = '/share.html?k=profile&id=user123456', said = zh => zh
