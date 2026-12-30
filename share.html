@@ -40,6 +40,7 @@
         milestone: { opens: "milestone", from: "id",   ok: ID },
         place:     { opens: "place",     from: "id",   ok: ID },
         club:      { opens: "club",      from: "id",   ok: ID },
+        event:     { opens: "event",     from: "id",   ok: ID, club: true },   // and its club, c: the app and our server need both
         join:      { opens: "join",      from: "code", ok: /^[A-Za-z0-9-]{4,32}$/ },
         group:     { opens: "group",     from: "code", ok: /^[A-Za-z0-9]{8,32}$/ }
       };
@@ -47,9 +48,10 @@
       var kind = p.get("k") || "";
       var rule = Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind] : null;
       var value = rule ? p.get(rule.from) || "" : "";
-      var valid = !!rule && rule.ok.test(value);
-      return { kinds: Object.keys(KINDS), kind: kind, opens: !!rule, valid: valid, odd: valid && !!rule.whole && !rule.whole.test(value), value: valid ? value : "",
-               app: valid ? "pawconnect://" + rule.opens + "?" + rule.from + "=" + encodeURIComponent(value) : "" };
+      var club = rule && rule.club ? p.get("c") || "" : "";
+      var valid = !!rule && rule.ok.test(value) && (!rule.club || ID.test(club));
+      return { kinds: Object.keys(KINDS), kind: kind, opens: !!rule, valid: valid, odd: valid && !!rule.whole && !rule.whole.test(value), value: valid ? value : "", club: valid ? club : "",
+               app: valid ? "pawconnect://" + rule.opens + "?" + rule.from + "=" + encodeURIComponent(value) + (club ? "&c=" + encodeURIComponent(club) : "") : "" };
     })();
     if (window.pcShareLink.app) document.querySelector('meta[name="apple-itunes-app"]').setAttribute("content", "app-id=6760605721, app-argument=" + window.pcShareLink.app);
   </script>
@@ -213,11 +215,33 @@
     #open.hidden ~ .help { margin-top: 0; }
     .helpbadge { display: block; width: fit-content; margin: 12px auto 0; line-height: 0; }
     .helpbadge img { width: auto; height: 44px; }
+    /* SR-5: a club's event. Its state, name, day and time, place and who is going, then the club. */
+    .state { margin: 0 0 6px; color: var(--ink); font: 600 .9375rem/1.4 var(--kit-text); }
+    .state.bad { color: var(--kit-red); }
+    .state.past { color: var(--kit-quiet); }
+    .pc-share .card h1.name { margin-top: 0; }
+    @media (min-width: 464px) { .pc-share .card h1.name { font-size: 2.5rem; } }   /* as with a photo */
+    .facts { margin: 0 auto 8px; color: var(--kit-quiet); font: 400 1.0625rem/1.45 var(--kit-text); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+    .facts p { margin: 0 0 4px; white-space: pre-line; }
+    .facts .when { color: var(--ink); font-weight: 600; white-space: normal; }
+    .facts .when.past, .facts .when s { color: var(--kit-quiet); font-weight: 400; }
+    #headline .keep { display: inline-block; max-width: 100%; }
+    .when s, .when s .days { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+    .when span { white-space: nowrap; }   /* a line never breaks inside a time */
+    .when .days { display: inline-block; max-width: 100%; white-space: normal; }
+    .club { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto 12px; color: var(--ink); font: 600 .9375rem/1.3 var(--kit-text); text-decoration: none; }
+    .club span { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+    .club img, .club i { flex: none; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+    .club i { display: grid; place-items: center; background: var(--kit-blush); color: var(--kit-coral); }
+    .club svg { flex: none; }
+    .club .go { margin-left: -2px; color: var(--kit-quiet); }
+    :lang(zh-Hans) #open { word-break: keep-all; }
     /* The language link is level with the logo, and takes its own line when large text leaves no room. The paper colour keeps it off the picture. */
     .pc-share .top { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 2px -22px 0; padding: 0 16px 0 22px; background: var(--paper); }
     .pc-share .top .brand { margin: 0; }
     .pc-share .top .toolbar { position: static; margin-left: auto; }
     .pc-share h1 { overflow-wrap: break-word; }   /* very large text */
+    .pc-share .card h1.phonefont { font-family: var(--kit-text); font-weight: 650; line-height: 1.12; letter-spacing: 0; }
     .note { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
     .langlink { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--peach); color: var(--coral-dark); font-weight: 800; font-size: 14px; text-decoration: none; }
     body { position: relative; }
@@ -229,7 +253,7 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://pawconnectsocial.com/zh/share.html">
 <link rel="alternate" hreflang="x-default" href="https://pawconnectsocial.com/share.html">
 <script>(function(){try{if(localStorage.getItem("pc-lang"))return;var l=(navigator.languages&&navigator.languages[0])||navigator.language||"";var want=/^zh/i.test(l)?"zh":"en";var here=document.documentElement.lang.indexOf("zh")===0?"zh":"en";if(want==="zh"&&here==="en")location.replace(document.documentElement.getAttribute("data-alt")+location.search+location.hash)}catch(e){}})()</script>
-<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}})</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lang]");if(a){a.search=location.search;try{localStorage.setItem("pc-lang",a.getAttribute("data-lang"))}catch(x){}}});document.addEventListener("DOMContentLoaded",function(){var a=document.getElementById("langlink");if(a)a.search=location.search})</script>
 <link rel="stylesheet" href="/assets/pc/pc.css?v=10">
 <link rel="stylesheet" href="/assets/pc/landing.css?v=5">
 <link rel="stylesheet" href="/assets/pc/kit.css?v=9">
@@ -292,14 +316,22 @@
     })();
   </script>
   <script>
-    // Everything on this page that comes from the address is checked against a strict pattern before it is used. The only text taken from
-    // the address and shown is a join code that passed its pattern. No name or sentence from the address is ever displayed: otherwise anyone
-    // could put words on an official-looking page (audit S17-009). The sharer's name is therefore not shown.
+    // Everything on this page that comes from the address is checked against a strict pattern before it is used. The only texts taken from
+    // the address and shown are a join code and, on a badge's page, a username, each only if it passed its pattern. No name or sentence from the
+    // address is ever displayed: otherwise anyone could put words on an official-looking page (audit S17-009). The sharer's name is not shown elsewhere.
     (function () {
       var p = new URLSearchParams(window.location.search);
       var link = window.pcShareLink;   // kind, id or code, and the app address, all checked in the head
       var kind = link.kind, valid = link.valid;
       function $(name) { return document.getElementById(name); }
+      // Every headline is written here. Our Chinese web font holds only the website's own older headings, so a headline with any Chinese in it is set
+      // whole in the phone's own font: never two fonts in one line. `piece`, a badge's name, stays together where there is room.
+      function setHead(words, piece) {
+        var h = $("headline"), at = piece ? words.indexOf(piece) : -1;
+        h.textContent = at < 0 ? words : words.slice(0, at);
+        if (at >= 0) { var x = document.createElement("span"); x.className = "keep"; x.textContent = piece; h.append(x, words.slice(at + piece.length)); }
+        h.classList.toggle("phonefont", /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(words));
+      }
 
       // Fixed copy per kind. Walks and badges have no place in the app (pcShareLink.opens is false), so the page does not promise to open them.
       var copy = {
@@ -313,6 +345,7 @@
         join:      { chip: "YOU'RE INVITED", head: "Care for a pet together", lead: "A friend invited you to share a pet on PawConnect." },
         place:     { chip: "A PLACE FOR PETS", head: "A friend shared a place", lead: "Open it in PawConnect to see its menu, prices, hours and the pets who've been there." },
         club:      { chip: "A CLUB FOR PETS", head: "A friend shared a club", lead: "Open it in PawConnect to see what the club is up to and join in." },
+        event:     { chip: "A CLUB EVENT", head: "A friend shared an event", lead: "Open it in PawConnect to see when it is." },
         group:     { chip: "YOU'RE INVITED", head: "You're invited to a group chat on PawConnect", lead: "Open it in PawConnect to take a look before you join." }
       };
       var copyZh = {
@@ -326,6 +359,7 @@
         join:      { chip: "你受到邀请", head: "一起照顾一只宠物", lead: "朋友邀请你在 PawConnect 上共同照顾一只宠物。" },
         place:     { chip: "宠物好去处", head: "朋友分享了一个地点", lead: "在 PawConnect 中打开，查看价目、营业时间和去过那里的宠物。" },
         club:      { chip: "宠物俱乐部", head: "朋友分享了一个俱乐部", lead: "在 PawConnect 中打开，看看俱乐部的动态，一起加入。" },
+        event:     { chip: "俱乐部活动", head: "朋友分享了一个活动", lead: "在 PawConnect 中打开，看看活动时间。" },
         group:     { chip: "你受到邀请", head: "你被邀请加入 PawConnect 上的一个群聊", lead: "在 PawConnect 中打开，先看看再决定是否加入。" }
       };
       var UI = {
@@ -335,14 +369,16 @@
               iphone: "PawConnect is an iPhone app. Open this link on your iPhone.", see: "See it on the App Store", more: "See more pets on PawConnect",
               gone: { post: ["This post isn't here any more", "It was deleted, or its owner made it private."],
                       zoomie: ["This Zoomie isn't here any more", "It was deleted, or its owner made it private."],
-                      place: ["This place isn't here any more", "It was taken off PawConnect."] } },
+                      place: ["This place isn't here any more", "It was taken off PawConnect."],
+                      event: ["This event isn't here any more", "It was deleted, or its club is closed or hidden."] } },
         zh: { brokenHead: "此链接不完整", broken: "请让对方重新发送一次。", openIn: "在 PawConnect 中打开", open: "打开 PawConnect", get: "获取 PawConnect",
               ask: "还没有应用？", free: "免费获取", none: "没有打开？先获取应用，再回到这里，重新点击按钮。",
               noneOrOld: "没有打开？先获取或更新应用，再回到这里，重新点击按钮。", back: "装好了？点击按钮，在应用中查看。",
               iphone: "PawConnect 是 iPhone 应用。请在 iPhone 上打开此链接。", see: "在 App Store 查看", more: "在 PawConnect 上认识更多宠物",
               gone: { post: ["这条动态已不在这里", "它已被删除，或主人已将它设为私密。"],
                       zoomie: ["这个 Zoomie 已不在这里", "它已被删除，或主人已将它设为私密。"],
-                      place: ["这个地点已不在这里", "它已从 PawConnect 移除。"] } }
+                      place: ["这个地点已不在这里", "它已从 PawConnect 移除。"],
+                      event: ["这个活动已不在这里", "它已被删除，或所属俱乐部已关闭或隐藏。"] } }
       };
       var L = document.documentElement.lang.indexOf("zh") === 0 ? "zh" : "en";
       // CREATE2 step 4: "Invite a friend" in the app sends the inviter's profile with v=invite. Fixed words, chosen by a flag; nothing from the address is shown.
@@ -350,10 +386,29 @@
         copy.profile = { chip: "YOU'RE INVITED", head: "Join me on PawConnect", lead: "Meet my pets, share your own pet moments, and find places to explore together." };
         copyZh.profile = { chip: "你受到邀请", head: "和我一起用 PawConnect", lead: "来认识我的宠物，分享你自己的宠物瞬间，一起发现好去处。" };
       }
+      // AB-5, 8: a badge's link names the badge: b, one of these, and n, one of its numbers. Anything else, and every link shared before, keeps the card above.
+      // u, a username (exactly what firestore.rules allows in one: no dot, so never a web address), is the one thing here that is shown from the address. It is not looked up.
+      if (kind === "badge") {
+        var BADGES = {
+          care:  { n: [1, 7, 30, 90, 180, 365],         en: function (n) { return n === 1 ? "1 care day" : n + " care days"; }, zh: function (n) { return "照顾 " + n + " 天"; } },
+          walks: { n: [10, 50, 100, 250, 500, 1000],    en: function (n) { return n.toLocaleString("en") + " walks"; },          zh: function (n) { return "散步 " + n.toLocaleString("en") + " 次"; } },
+          posts: { n: [1, 7, 30, 90, 180, 365],         en: function (n) { return n === 1 ? "a badge for a first post" : n + " days of posts"; }, zh: function (n) { return n === 1 ? "第一条帖子" : "发帖 " + n + " 天"; } },
+          paws:  { n: [3, 10, 25, 50, 100],             en: function (n) { return "paws from " + n + " people"; },               zh: function (n) { return n + " 人的爪印"; } },
+          weeks: { n: [2, 4, 12, 26, 52],               en: function (n) { return n + " weeks in a row"; },                      zh: function (n) { return "连续 " + n + " 周"; } },
+          ready: { n: [1],                              en: function () { return "the Ready badge"; },                           zh: function () { return "准备就绪"; } },
+          years: { n: null,                             en: function (n) { return n + (n === 1 ? " year" : " years") + " together"; }, zh: function (n) { return "相伴 " + n + " 年"; } }
+        };
+        var which = p.get("b") || "", badge = Object.prototype.hasOwnProperty.call(BADGES, which) ? BADGES[which] : null, number = /^[1-9][0-9]{0,3}$/.test(p.get("n") || "") ? Number(p.get("n")) : 0;
+        if (badge && (badge.n ? badge.n.indexOf(number) >= 0 : number >= 1 && number <= 40)) {   // years: any, one for each year with a pet
+          var by = /^[a-z0-9_]{3,30}$/.test(p.get("u") || "") ? p.get("u") : "";
+          copy.badge.head = (by || "A friend") + " earned " + badge.en(number);
+          copyZh.badge.head = (by ? by + " " : "朋友") + "获得了“" + badge.zh(number) + "”徽章";
+        }
+      }
       var c = Object.prototype.hasOwnProperty.call(L === "zh" ? copyZh : copy, kind) ? (L === "zh" ? copyZh : copy)[kind] : null;
       if (c) {
         $("chip").textContent = c.chip;
-        $("headline").textContent = c.head;
+        setHead(c.head, kind === "badge" && (/“.*”/.exec(c.head) || [])[0]);   // in Chinese the badge's name stands in “ ”
         $("lead").textContent = c.lead;
         document.title = c.head + " | PawConnect";
       }
@@ -367,7 +422,7 @@
       function showBroken() {
         if (end) end.off();
         $("chip").classList.add("hidden");
-        $("headline").textContent = UI[L].brokenHead;
+        setHead(UI[L].brokenHead);
         $("lead").textContent = UI[L].broken;
         $("open").textContent = UI[L].open;
         $("open").setAttribute("href", "pawconnect://");
@@ -392,9 +447,9 @@
       function oneButton() {
         var words = UI[L], opened = "", timer, closing = false, key = "pc-open";
         var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
-        // W-02: App Store 2.1 opens on a club or a group and shows nothing. Only this page can say "update", so there the help also waits for them when
-        // they come back. Goes when 2.1 is no longer in use.
-        var older = kind === "club" || kind === "group";
+        // W-02: App Store 2.1 opens on a club, a group or an event and shows nothing (2.2 too, on an event). Only this page can say "update", so there the help also waits for them when
+        // they come back. Goes when those are no longer in use.
+        var older = kind === "club" || kind === "group" || kind === "event";
         function keep(what) { opened = what; try { sessionStorage.setItem(key, what + " " + link.app); } catch (e) {} }   // Safari may load the page anew while they are away
         function show(state) {
           var line = $("noapp"), b = document.createElement("b");
@@ -451,6 +506,7 @@
       if ((kind === "post" || kind === "zoomie") && valid) showMoment(link.value);
       if (kind === "place" && valid) showPlace(link.value);
       if (kind === "club" && valid) showClub(link.value);
+      if (kind === "event" && valid) showEvent(link.value, link.club);
       if ((kind === "pet" || kind === "profile" || kind === "milestone") && valid && document.documentElement.hasAttribute("data-preview")) showPreview();
 
       // While the page asks what was shared, the card waits (unseen) so an invitation never flashes before "it isn't here any more".
@@ -487,7 +543,7 @@
         var words = UI[L].gone[kind];
         end.off();
         ["chip", "features", "get", "open"].forEach(function (x) { $(x).classList.add("hidden"); });
-        $("headline").textContent = words[0];
+        setHead(words[0]);
         $("lead").textContent = words[1];
         $("momentNote").textContent = UI[L].more;
         $("getMoment").textContent = UI[L].get;
@@ -511,7 +567,7 @@
             if (!name) throw new Error("read");
             var n = Number.isInteger(club.memberCount) && club.memberCount > 0 ? club.memberCount : 0;
             var members = !n ? "" : L === "zh" ? n + " 名成员" : n.toLocaleString("en") + (n === 1 ? " member" : " members");
-            $("headline").textContent = name;
+            setHead(name);
             var line = [members, clean(club.area, 40)].filter(Boolean).join(" · ");
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
@@ -533,12 +589,162 @@
           .catch(function () { reveal("plain"); });
       }
 
+      // SR-5: a club's event, from the club's public answer. In a club that approves its members the server sends name, day and time, and never the
+      // place or who is going. An answer that isn't clear keeps the plain card, and the app decides.
+      function showEvent(postId, clubId) {
+        var W = {
+          en: { on: "An event on PawConnect", moved: "New time", off: "Cancelled", over: "This event is over.", members: "Join the club to see the place.",
+                going: function (n, pets, kind) { var who = n === 1 ? "1 person" : n.toLocaleString("en") + " people", one = { cats: "cat", all: "pet" }[kind] || "dog"; return pets ? who + " · " + pets.toLocaleString("en") + " " + one + (pets === 1 ? "" : "s") + " going" : who + " going"; } },
+          zh: { on: "PawConnect 上的活动", moved: "时间已更改", off: "已取消", over: "活动已结束。", members: "加入俱乐部后可查看地点。",
+                going: function (n, pets, kind) { return pets ? n + " 人 · " + pets + " 只" + ({ cats: "猫猫", all: "宠物" }[kind] || "狗狗") + "参加" : n + " 人参加"; } }
+        }[L];
+        var reveal = hold();
+        fetch("https://asia-southeast1-pawconnect-72d74.cloudfunctions.net/clubPublic?clubId=" + encodeURIComponent(clubId) + "&postId=" + encodeURIComponent(postId) + "&share=1", { credentials: "omit" })
+          .then(function (r) {
+            if (r.ok) return r.json();
+            if (r.status !== 404) throw new Error("read");
+            return r.json().then(function (a) { throw new Error(a && typeof a.error === "string" ? "gone" : "read"); });   // our server's own "this club no longer exists"
+          })
+          .then(function (answer) {
+            var club = (answer && answer.club) || {}, e = answer && answer.event;
+            // No event: the club has just closed. But a server that doesn't know "share" yet says the same of every event in a club that approves its members.
+            if (e === null && club.joinMode === "open") throw new Error("gone");
+            if (e && e.gone === true) throw new Error("gone");
+            var clean = function (v, max) { var s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim() : ""; return s.length > max ? s.slice(0, max - 1) + "…" : s; };
+            var name = clean(e && e.title, 400), host = clean(e && e.clubName, 80) || clean(club.name, 80);   // the name is never cut; 400 is far above what the app lets a club type
+            if (!name || !host || !Number.isFinite(e.startsAt)) throw new Error("read");
+            var ends = Number.isFinite(e.endsAt) && e.endsAt > e.startsAt ? e.endsAt : 0;
+            var off = e.cancelled === true, over = !off && (ends || e.startsAt + 3 * 36e5) <= Date.now();   // without an end: three hours, as in the app
+            var make = function (tag, cls, words) { var x = document.createElement(tag); x.className = cls; if (words) x.textContent = words; return x; };
+            var h = $("headline"), lead = $("lead"), facts = make("div", "facts"), when = make("p", "when" + (over ? " past" : ""));
+            setHead(name);
+            h.classList.add("name");
+            document.title = name + " | PawConnect";
+            var state = off ? W.off : over ? W.over : e.timeMoved === true ? W.moved : "";
+            if (state) h.parentNode.insertBefore(make("p", "state" + (off ? " bad" : over ? " past" : ""), state), h);
+            writeTime(off ? when.appendChild(document.createElement("s")) : when, e.startsAt, ends, e.zone);
+            facts.appendChild(when);
+            var forAll = club.joinMode === "open" && e.placeForMembers !== true;   // unclear counts as members only
+            var open = !off && !over, place = !forAll ? (open ? W.members : "") : clean(e.place, 200);
+            if (place) facts.appendChild(make("p", "", place));
+            var go = (forAll && open && e.going) || {}, count = function (v) { return Number.isInteger(v) && v > 0 ? v : 0; };
+            var going = count(go.people) ? W.going(go.people, count(go.dogs), club.petKind) : "";
+            if (going) {
+              var line = facts.appendChild(make("p", "going"));
+              // Too long for one line: it becomes two, without the dot.
+              var lay = function () { line.textContent = going; if (line.offsetHeight / parseFloat(getComputedStyle(line).lineHeight) > 1.5) line.textContent = going.replace(" · ", "\n"); };
+              window.addEventListener("resize", lay);
+            }
+            lead.parentNode.insertBefore(facts, lead);
+            lead.classList.add("hidden");
+            $("features").classList.add("hidden");
+            var row = make("a", "club"), label = make("span", "", host), face = ours(e.clubPhotoURL || club.photoURL), cover = ours(club.coverURL);
+            row.href = "?k=club&id=" + encodeURIComponent(clubId);
+            row.appendChild(label);
+            row.insertAdjacentHTML("beforeend", '<svg class="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>');
+            lead.parentNode.insertBefore(row, lead);
+            if (lay) lay();
+            function sign() {
+              if (row.querySelector("i")) return;
+              row.insertAdjacentHTML("afterbegin", '<i aria-hidden="true"><svg width="19" height="15" viewBox="0 0 38 30" fill="currentColor" focusable="false"><circle cx="19" cy="8" r="6"/><path d="M8 28c0-8 5-11 11-11s11 3 11 11z"/><circle cx="6" cy="11" r="4.2"/><circle cx="32" cy="11" r="4.2"/><path d="M0 26c0-6 3-9 7-9-2 2-3 5-3 9zM38 26c0-6-3-9-7-9 2 2 3 5 3 9z"/></svg></i>');
+            }
+            function small() {
+              if (!face) { sign(); return; }
+              var img = document.createElement("img");
+              img.alt = "";
+              img.onerror = function () { img.remove(); face = ""; sign(); };
+              img.src = face;
+              row.insertBefore(img, label);
+            }
+            // The cover, wide. Without one the club's photo, square, and then the same face doesn't stand beside its name again. Neither: the town. The frame
+            // stands before its picture is there, so nothing under it moves.
+            function picture(wide) {
+              var photo = wide ? cover : face, img = $("momentPhoto");
+              if (!photo) {
+                if (wide) { picture(false); return; }
+                $("moment").classList.add("hidden");
+                $("card").classList.remove("is-moment");
+                sign(); reveal("shown");
+                return;
+              }
+              if (wide) small();
+              img.alt = "";
+              img.parentNode.style.aspectRatio = wide ? "16 / 9" : "1";
+              $("momentBy").textContent = W.on;
+              $("moment").classList.remove("hidden");
+              $("card").classList.add("is-moment");
+              img.onload = function () { reveal("shown"); };
+              img.onerror = function () {
+                if (!wide) face = "";
+                else { cover = ""; var had = row.querySelector("img"); if (had) had.remove(); }
+                picture(false);
+              };
+              img.src = photo;
+            }
+            picture(true);
+          })
+          .catch(function (error) { if (error.message === "gone") { showGone(); reveal("gone"); } else reveal("plain"); });
+      }
+
+      // Day and time on the event's own clock. Its city is named only when this phone's clock reads something else at that moment.
+      function writeTime(box, start, end, zone) {
+        var zh = L === "zh", days = zh ? "日一二三四五六" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+        function read(ms, timeZone) {
+          var o = {};
+          new Intl.DateTimeFormat("en-US", { timeZone: timeZone, calendar: "gregory", numberingSystem: "latn", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })
+            .formatToParts(new Date(ms)).forEach(function (part) { o[part.type] = part.value; });
+          o.hour = Number(o.hour) % 24;
+          o.all = [o.year, o.month, o.day, o.hour, o.minute].join(" ");
+          return o;
+        }
+        zone = typeof zone === "string" && /^[A-Za-z]+(?:[\/_+-][A-Za-z0-9]+)*$/.test(zone) ? zone : "Asia/Singapore";
+        try { read(start, zone); } catch (e) { zone = "Asia/Singapore"; }
+        var a = read(start, zone), b = end ? read(end, zone) : null, year = a.year !== read(Date.now(), zone).year || (!!b && b.year !== a.year);
+        function day(t) {
+          var w = days[new Date(Date.UTC(t.year, t.month - 1, t.day)).getUTCDay()];
+          return zh ? t.month + " 月 " + t.day + " 日周" + w : w + " " + t.day + " " + months[t.month - 1];
+        }
+        function half(t) { return zh ? (t.hour < 5 ? "凌晨" : t.hour < 12 ? "上午" : t.hour < 18 ? "下午" : "晚上") : t.hour < 12 ? "AM" : "PM"; }
+        function clock(t, plain) { var c = (t.hour % 12 || 12) + ":" + t.minute; return plain ? c : zh ? half(t) + " " + c : c + " " + half(t); }
+        function piece(words, into) { var x = document.createElement("span"); x.textContent = words; (into || box).appendChild(x); return x; }
+        function gap(into) { (into || box).appendChild(zh ? document.createElement("wbr") : document.createTextNode(" ")); }
+        // Pieces that stay together where there is room, and otherwise break between them. A year may take its own line too.
+        function group(into) { var x = piece("", into); x.className = "days"; return x; }
+        function space(into) { into.appendChild(document.createTextNode(" ")); }
+        function date(t, end, into) {
+          if (!year) { piece(day(t) + end, into); return; }
+          var x = group(into);
+          if (zh) { piece(t.year + " 年", x); space(x); }
+          piece(day(t) + (zh ? end : ""), x);
+          if (!zh) { space(x); piece(t.year + end, x); }
+        }
+        function together(t, words) { var x = group(); if (t.year) date(t, zh ? "" : ",", x); else piece(t, x); gap(x); piece(words, x); }
+        var away = read(start).all !== a.all || (!!end && read(end).all !== b.all), tail = away && !zh ? "," : "", to = zh ? " 至" : " to";
+        if (b && (b.day !== a.day || b.month !== a.month || b.year !== a.year)) {
+          together(a, clock(a) + to);
+          space(box);
+          together(b, clock(b) + tail);
+        } else {
+          date(a, zh ? "，" : ",");
+          gap();
+          if (!b) piece(clock(a) + tail);
+          else if (half(a) === half(b)) {   // the end may take its own line
+            var x = group(); piece(clock(a, !zh) + to, x); space(x); piece(clock(b, zh) + tail, x);
+          }
+          else together(clock(a) + to, clock(b) + tail);
+        }
+        if (!away) return;
+        var city = zone.split("/").pop().replace(/_/g, " ");
+        gap();
+        piece(zh ? "（" + ({ "Asia/Singapore": "新加坡", "Asia/Kuala_Lumpur": "吉隆坡" }[zone] || city + " ") + "时间）" : city + " time").className = "days";   // a long city may break
+      }
+
       // W-04: a shared pet, person or milestone shows the name and picture its preview has in the chat. The server piece already wrote them into the
       // page's own tags (.github/cloudflare/worker.mjs), so nothing more is asked. Without them the plain card stays.
       function showPreview() {
         var tag = function (name) { return document.querySelector('meta[property="og:' + name + '"]').getAttribute("content"); };
         var said = $("headline").textContent, photo = tag("image"), reveal = hold();
-        $("headline").textContent = tag("title");
+        setHead(tag("title"));
         $("chip").classList.add("hidden");   // the heading already says "on PawConnect"
         document.title = tag("title") + " | PawConnect";
         if (!ours(photo)) { reveal("shown"); return; }
@@ -568,7 +774,7 @@
             if (!name) { reveal("plain"); return; }
             var cats = f.categories && f.categories.arrayValue && f.categories.arrayValue.values ? f.categories.arrayValue.values.map(function (x) { return x.stringValue; }) : [];
             var line = [kinds[cats[0]] || "", clean(f.areaName, 40) || clean(f.address, 80)].filter(Boolean).join(" · ");
-            $("headline").textContent = name;
+            setHead(name);
             if (line) $("lead").textContent = line;
             document.title = name + " | PawConnect";
             showShelf(f);
@@ -889,7 +1095,7 @@
               // The person's own words lead; without them the pets' names do. Nothing of ours fills a gap.
               if (words) showWords(words, names, place, function () { return box.offsetWidth; });
               else {
-                $("headline").textContent = names || place;
+                setHead(names || place);
                 $("lead").textContent = names ? place : "";
                 $("lead").classList.toggle("hidden", !names || !place);
               }
