@@ -602,7 +602,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     // The last three: an answer that doesn't say it clearly counts as members only.
     for (const [event, day, rest, club = approval] of [[forMembers, DAY, [place]], [{ placeForMembers: true }, DAY, [place]], [{ ...forMembers, cancelled: true }, DAY, []], [forMembers, sg('10T10:00'), []],
       [{ placeForMembers: undefined }, DAY, [place]], [{ placeForMembers: false }, DAY, [place]], [{ placeForMembers: undefined }, DAY, [place], { ...approval, joinMode: undefined }]]) await open('event-members', at + EVENT, eventAnswer(happening(event, club)), { zh, ...onDay(day) }, async page => {
-      assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
+      assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replaceAll(location.origin, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
     });
   });
   both('SR-5 one line of state: new time, cancelled, over, and cancelled wins', async (zh, at) => {
