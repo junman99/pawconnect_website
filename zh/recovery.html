@@ -14,7 +14,7 @@
     (function() {
       var params = new URLSearchParams(window.location.search);
       var token = params.get("t") || params.get("token") || "";
-      var argument = token ? "pawconnect://recovery?t=" + encodeURIComponent(token) : "pawconnect://recovery";
+      var argument = token ? "pawconnect://recovery?t=" + encodeURIComponent(token) + (params.get("s") === "p" ? "&s=p" : "") : "pawconnect://recovery";   // a poster's mark goes along, as on the button below (W-13)
       var meta = document.createElement("meta");
       meta.name = "apple-itunes-app";
       meta.content = "app-id=6760605721, app-argument=" + argument;
@@ -577,7 +577,7 @@
       wireFoundForm(payload);
       if (token) {
         const openApp = $("openApp");
-        openApp.href = "pawconnect://recovery?t=" + encodeURIComponent(token);
+        openApp.href = "pawconnect://recovery?t=" + encodeURIComponent(token) + poster;
         show(openApp);
       }
       show($("card"));

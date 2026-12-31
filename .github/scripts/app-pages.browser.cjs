@@ -366,6 +366,13 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     const both = asked(await open('finder-poster-language', at + TAG + '&s=p', () => pet(), { zh }, async page => { await page.click('#langlink'); await page.waitForURL(zh ? /[0-9]\/recovery\.html/ : /zh\/recovery\.html/); await page.waitForSelector('#primaryCall:not(.hidden)'); }));
     assert.deepEqual(both, ['?token=madeup&s=p', '?token=madeup&s=p']);
   });
+  both("W-13 the button and Safari's banner hand a poster's mark to the app; a tag's addresses stay as they were", async (zh, at) => {
+    const APP = 'pawconnect://recovery?t=madeup', addresses = seen => [seen.links.filter(l => l.startsWith('pawconnect:')), seen.banner];
+    for (const [more, mark] of [['&s=p', '&s=p'], ['', ''], ['&s=', ''], ['&s=x', ''], ['&s=P', ''], ['&s=p%26t=other', '']]) assert.deepEqual(addresses(await open('finder-app', at + TAG + more, () => pet(), { zh, wait: 150 })), [[APP + mark], 'app-id=6760605721, app-argument=' + APP + mark], more);
+    const after = await open('finder-app-language', at + TAG + '&s=p', () => pet(), { zh }, async page => { await page.click('#langlink'); await page.waitForURL(zh ? /[0-9]\/recovery\.html/ : /zh\/recovery\.html/); await page.waitForSelector('#openApp:not(.hidden)'); });
+    assert.deepEqual(addresses(after), [[APP + '&s=p'], 'app-id=6760605721, app-argument=' + APP + '&s=p'], 'after a change of language');
+    assert.equal((await open('finder-app-no-tag', at + '/recovery.html?s=p', () => pet(), { zh, wait: 150 })).banner, 'app-id=6760605721, app-argument=pawconnect://recovery', 'no tag in the address');
+  });
   both('W-12 a tap shows the whole photo, a second one makes it small again', async (zh, at) => {
     await open('finder-whole', at + TAG, () => pet({ photoURL: PHOTO }), { zh, height: 553 }, async page => {
       const box = page.locator('#photoBox'), size = async () => { const b = await box.boundingBox(); return [b.width, b.height, b.y]; }, small = await size();
@@ -595,7 +602,7 @@ test.describe('pages opened from the app', { concurrency: 4 }, () => {
     // The last three: an answer that doesn't say it clearly counts as members only.
     for (const [event, day, rest, club = approval] of [[forMembers, DAY, [place]], [{ placeForMembers: true }, DAY, [place]], [{ ...forMembers, cancelled: true }, DAY, []], [forMembers, sg('10T10:00'), []],
       [{ placeForMembers: undefined }, DAY, [place]], [{ placeForMembers: false }, DAY, [place]], [{ placeForMembers: undefined }, DAY, [place], { ...approval, joinMode: undefined }]]) await open('event-members', at + EVENT, eventAnswer(happening(event, club)), { zh, ...onDay(day) }, async page => {
-      assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
+      assert.deepEqual((await facts(page)).rest, rest); assert.ok(!/East Coast Park|Marine Parade|24|19/.test(await page.evaluate(() => document.documentElement.outerHTML.replaceAll(location.origin, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).then(h => h.replace(/<svg[\s\S]*?<\/svg>|(width|height)="\d+"/g, ''))), 'nowhere on the page');
     });
   });
   both('SR-5 one line of state: new time, cancelled, over, and cancelled wins', async (zh, at) => {
